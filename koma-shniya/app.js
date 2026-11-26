@@ -13,8 +13,9 @@ const FOLDERS = [
   { key: 'approvals', name: 'אישורים', id: '1gxLwjfsOOp4nZ5iVEx2n7Me8nGlcPHYB' },
   { key: 'ideas', name: 'דוגמאות ורצונות שלנו', id: '1TdNxxJsejb6EtkrRGlfiKJuVG0PiBLZH' }
 ];
-const DEFAULT_FOLDER = { task: 'plan', decision: 'approvals', cost: 'receipts', update: 'plan' };
-const TABLE = { task: 'sf_tasks', decision: 'sf_decisions', cost: 'sf_costs', group: 'sf_groups', stage: 'sf_stages', update: 'sf_updates', extra: 'sf_extras', source: 'sf_sources' };
+const DEFAULT_FOLDER = { wish: 'ideas', task: 'plan', decision: 'approvals', cost: 'receipts', update: 'plan' };
+const TABLE = { task: 'sf_tasks', decision: 'sf_decisions', cost: 'sf_costs', group: 'sf_groups', stage: 'sf_stages', update: 'sf_updates', extra: 'sf_extras', source: 'sf_sources', wish: 'sf_wishes' };
+const AREAS = ['כללי', 'כניסה וחניה', 'מטבח', 'סלון', 'מדרגות', 'חדרים ואחסון', 'אמבטיה ושירותים', 'כביסה', 'ניקיון', 'גג ומרפסות'];
 
 const BASE = location.origin + location.pathname.replace(/[^/]*$/, '');
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
@@ -22,7 +23,7 @@ const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true,
 const S = {
   session: null, me: null, members: [], ready: false,
   tab: 'home', viewStage: null, manage: false,
-  stages: [], tasks: [], decisions: [], costs: [], updates: [], groups: [], fin: {}, extras: [], sources: [],
+  stages: [], tasks: [], decisions: [], costs: [], updates: [], groups: [], fin: {}, extras: [], sources: [], wishes: [], wishArea: 'all',
   edit: null, d: {}, sheet: null, finOpen: { est: true, fund: false, paid: false },
   toast: null, undo: null, busy: false
 };
@@ -64,6 +65,7 @@ const I = {
   steps: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4v-5h4v-5h4V5h4"/></svg>',
   dec: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>',
   money: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>',
+  wish: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>',
   links: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>'
 };
 
@@ -121,7 +123,7 @@ async function calSync(task) {
 /* ---------- data ---------- */
 async function q(p) { const { data, error } = await p; if (error) throw error; return data; }
 async function loadAll() {
-  const [stages, tasks, decisions, costs, updates, groups, fin, extras, sources] = await Promise.all([
+  const [stages, tasks, decisions, costs, updates, groups, fin, extras, sources, wishes] = await Promise.all([
     q(sb.from('sf_stages').select('*').order('position')),
     q(sb.from('sf_tasks').select('*').order('position').order('created_at')),
     q(sb.from('sf_decisions').select('*').order('updated_at', { ascending: false })),
@@ -130,9 +132,10 @@ async function loadAll() {
     q(sb.from('sf_groups').select('*').order('position').order('created_at')),
     q(sb.from('sf_finance').select('*').eq('id', 1).maybeSingle()),
     q(sb.from('sf_extras').select('*').order('position').order('created_at')),
-    q(sb.from('sf_sources').select('*').order('position').order('created_at'))
+    q(sb.from('sf_sources').select('*').order('position').order('created_at')),
+    q(sb.from('sf_wishes').select('*').order('position').order('created_at'))
   ]);
-  Object.assign(S, { stages, tasks, decisions, costs, updates, groups, fin: fin || {}, extras, sources });
+  Object.assign(S, { stages, tasks, decisions, costs, updates, groups, fin: fin || {}, extras, sources, wishes });
   if (!S.viewStage || !stages.find((s) => s.id === S.viewStage)) S.viewStage = (stages.find((s) => s.is_current) || stages[0] || {}).id;
 }
 async function run(fn, okMsg) {
@@ -182,7 +185,7 @@ function toast(text, action) {
 }
 async function removeWithUndo(kind, id, label) {
   const table = TABLE[kind];
-  const row = (kind === 'stage' ? S.stages : kind === 'task' ? S.tasks : kind === 'decision' ? S.decisions : kind === 'cost' ? S.costs : kind === 'group' ? S.groups : kind === 'extra' ? S.extras : S.sources).find((x) => x.id === id);
+  const row = (kind === 'stage' ? S.stages : kind === 'task' ? S.tasks : kind === 'decision' ? S.decisions : kind === 'cost' ? S.costs : kind === 'group' ? S.groups : kind === 'extra' ? S.extras : kind === 'wish' ? S.wishes : S.sources).find((x) => x.id === id);
   if (!row) return;
   const children = kind === 'stage' ? tasksOf(id) : [];
   await run(async () => { await q(sb.from(table).delete().eq('id', id)); });
@@ -206,7 +209,7 @@ function render() {
   if (!S.session) { root.innerHTML = loginView(); return; }
   if (!S.me) { root.innerHTML = noAccessView(); return; }
   const scrollY = window.scrollY;
-  root.innerHTML = headerView() + '<main>' + ({ home: homeView, stages: S.manage ? manageView : stagesView, decisions: decisionsView, finance: financeView, links: linksView }[S.tab])() + '</main>' + navView() + sheetView() + toastView();
+  root.innerHTML = headerView() + '<main>' + ({ home: homeView, stages: S.manage ? manageView : stagesView, decisions: decisionsView, wishes: wishesView, finance: financeView, links: linksView }[S.tab])() + '</main>' + navView() + sheetView() + toastView();
   window.scrollTo(0, scrollY);
 }
 
@@ -234,8 +237,9 @@ function headerView() {
 }
 function navView() {
   const t = (k, label, ic) => `<button data-a="tab" data-v="${k}" class="${S.tab === k ? 'on' : ''}" aria-current="${S.tab === k ? 'page' : 'false'}">${ic}${label}</button>`;
-  return `<nav class="tabs">${t('home', 'בית', I.home)}${t('stages', 'שלבים', I.steps)}${t('decisions', 'החלטות', I.dec)}${t('finance', 'כספים', I.money)}${t('links', 'קישורים', I.links)}</nav>
-    ${S.tab === 'home' || S.tab === 'decisions' ? `<button class="fab" data-a="sheet" data-v="add">${I.plus}הוספה</button>` : ''}`;
+  return `<nav class="tabs">${t('home', 'בית', I.home)}${t('stages', 'שלבים', I.steps)}${t('decisions', 'החלטות', I.dec)}${t('wishes', 'רצונות', I.wish)}${t('finance', 'כספים', I.money)}${t('links', 'קישורים', I.links)}</nav>
+    ${S.tab === 'home' || S.tab === 'decisions' ? `<button class="fab" data-a="sheet" data-v="add">${I.plus}הוספה</button>` : ''}
+    ${S.tab === 'wishes' ? `<button class="fab" data-a="sheet" data-v="wish">${I.plus}רצון חדש</button>` : ''}`;
 }
 function toastView() {
   if (!S.toast) return '';
@@ -413,6 +417,52 @@ function refreshFinOut() {
   S.sources.forEach((s) => set('monthly-' + s.id, 'החזר חודשי: ' + shekel(c.monthly(s))));
 }
 
+/* --- wishes --- */
+function wishAreas() {
+  const used = S.wishes.map((w) => w.area);
+  return AREAS.filter((a) => used.includes(a)).concat(used.filter((a, i) => !AREAS.includes(a) && used.indexOf(a) === i));
+}
+function areaPicker() {
+  const all = AREAS.concat(S.wishes.map((w) => w.area).filter((a, i, arr) => !AREAS.includes(a) && arr.indexOf(a) === i));
+  const cur = S.d.area || '';
+  const custom = cur && !all.includes(cur);
+  return `<div style="display:flex;flex-direction:column;gap:6px"><span class="lbl">אזור</span>
+    <div class="row" style="flex-wrap:wrap;gap:6px">${all.map((a) => `<button class="chip ${cur === a ? 'on' : ''}" data-a="draft" data-f="area" data-v="${esc(a)}" aria-pressed="${cur === a}">${esc(a)}</button>`).join('')}</div>
+    <input data-f="area" value="${custom ? esc(cur) : ''}" placeholder="או אזור אחר (למשל חדר שינה)" aria-label="אזור אחר"></div>`;
+}
+function wishEditor(w) {
+  const d = S.d;
+  return `<div class="editor"><textarea data-f="text" aria-label="הרצון" style="min-height:64px">${esc(d.text)}</textarea>
+    ${areaPicker()}
+    <label class="f">הערה<textarea data-f="note" placeholder="פירוט, מידות, קישור לדוגמה" style="min-height:64px">${esc(d.note)}</textarea></label>
+    <button class="toggle ${d.important ? 'on' : ''}" data-a="draftToggle" data-f="important" aria-pressed="${!!d.important}">${I.wish}${d.important ? 'מסומן כחשוב במיוחד' : 'לסמן כחשוב במיוחד?'}</button>
+    ${filesView(w.files)}${attachRow('wish', w.id)}
+    <div class="actions"><button class="btn sm" data-a="saveWish" data-id="${w.id}">שמור</button><button class="btn link sm" data-a="cancel">ביטול</button>
+    <button class="btn danger sm push" data-a="remove" data-k="wish" data-id="${w.id}">מחק</button></div></div>`;
+}
+function wishRow(w) {
+  if (S.edit && S.edit.kind === 'wish' && S.edit.id === w.id) return wishEditor(w);
+  const meta = [w.created_by === 'Claude' ? '' : w.created_by, w.files && w.files.length ? w.files.length + ' קבצים' : ''].filter(Boolean).join(' · ');
+  return `<button class="tbody" data-a="edit" data-k="wish" data-id="${w.id}" style="flex-direction:row;align-items:center;gap:10px;padding:10px 12px;width:100%">
+    <span style="display:flex;flex-direction:column;gap:3px;flex:1;min-width:0"><b style="line-height:1.4">${esc(w.text)}</b>${w.note ? `<span style="font-size:14px;line-height:1.4;color:#3B3934">${esc(w.note)}</span>` : ''}${meta ? `<span class="small">${esc(meta)}</span>` : ''}</span>
+    ${w.important ? '<span class="pill open">חשוב</span>' : ''}</button>`;
+}
+function wishesView() {
+  const areas = wishAreas();
+  if (S.wishArea !== 'all' && !areas.includes(S.wishArea)) S.wishArea = 'all';
+  const shown = S.wishArea === 'all' ? areas : [S.wishArea];
+  const chip = (v, label, n) => `<button class="chip ${S.wishArea === v ? 'on' : ''}" data-a="wishArea" data-v="${esc(v)}" aria-pressed="${S.wishArea === v}">${esc(label)} · ${n}</button>`;
+  return `<h2 class="big">הרצונות שלנו</h2>
+  <p class="small" style="margin:0">כל מה שחשוב לנו בבית, לפי אזורים. לחיצה על רצון פותחת עריכה.</p>
+  <div class="row" style="flex-wrap:wrap;gap:6px">${chip('all', 'הכל', S.wishes.length)}${areas.map((a) => chip(a, a, S.wishes.filter((w) => w.area === a).length)).join('')}</div>
+  ${shown.map((a) => {
+    const ws = S.wishes.filter((w) => w.area === a).sort((x, y) => (y.important - x.important) || 0);
+    return `<h2>${esc(a)}</h2><div class="box list">${ws.map(wishRow).join('')}</div>
+      <form data-form="addWish" data-area="${esc(a)}" class="row"><input name="text" placeholder="רצון חדש ל${esc(a)}" aria-label="רצון חדש ל${esc(a)}" style="flex:1" required><button class="btn sm" type="submit" style="min-height:44px">הוסף</button></form>`;
+  }).join('')}
+  ${S.wishes.length ? '' : '<p class="empty">אין רצונות עדיין. לחצו "רצון חדש".</p>'}`;
+}
+
 /* --- links --- */
 function linksView() {
   const grp = (g) => {
@@ -456,6 +506,13 @@ function sheetView() {
       <div class="grid2"><label class="f">תיקייה ב־Drive<select data-f="folder">${FOLDERS.map((f) => `<option value="${f.key}" ${f.key === (S.d.folder || DEFAULT_FOLDER[type === 'הוצאה' ? 'cost' : type === 'החלטה' ? 'decision' : 'update']) ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></label>
         <label class="btn ghost" style="display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;font-size:14px">${I.clip}${S.pendingFile ? esc(S.pendingFile.name.slice(0, 18)) : 'צרף קובץ'}<input type="file" hidden data-pick="1"></label></div>
       <button class="btn wide" data-a="saveAdd">שמור</button>`;
+  } else if (S.sheet === 'wish') {
+    body = `<h2 class="big">רצון חדש</h2>
+      <textarea data-f="text" placeholder="מה חשוב לנו? (למשל מעקה זכוכית במדרגות)" aria-label="הרצון" style="min-height:72px">${esc(S.d.text || '')}</textarea>
+      ${areaPicker()}
+      <label class="f">הערה (לא חובה)<textarea data-f="note" placeholder="פירוט, מידות, קישור לדוגמה" style="min-height:64px">${esc(S.d.note || '')}</textarea></label>
+      <button class="toggle ${S.d.important ? 'on' : ''}" data-a="draftToggle" data-f="important" aria-pressed="${!!S.d.important}">${I.wish}${S.d.important ? 'מסומן כחשוב במיוחד' : 'לסמן כחשוב במיוחד?'}</button>
+      <button class="btn wide" data-a="saveNewWish">שמור</button>`;
   } else if (S.sheet === 'me') {
     const g = !!gToken(); const viaGoogle = (S.session.user.app_metadata.providers || []).includes('google');
     body = `<div class="row"><span class="avatar" style="width:44px;height:44px;border-radius:22px;font-size:18px">${esc(initial(S.me.name))}</span>
@@ -472,20 +529,33 @@ function sheetView() {
 
 /* ---------- actions ---------- */
 function startEdit(kind, id) {
-  const list = { task: S.tasks, decision: S.decisions, cost: S.costs, group: S.groups }[kind];
+  const list = { task: S.tasks, decision: S.decisions, cost: S.costs, group: S.groups, wish: S.wishes }[kind];
   const x = list.find((r) => r.id === id); if (!x) return;
   S.edit = { kind: kind, id: id };
   S.d = kind === 'task' ? { text: x.text, owner: x.owner, due: x.due || '', remind: x.remind, cal: x.cal }
     : kind === 'decision' ? { title: x.title, note: x.note || '', status: x.status }
       : kind === 'cost' ? { what: x.what, amount: x.amount, paid_on: x.paid_on || '' }
-        : { name: x.name, url: x.url || '' };
+        : kind === 'wish' ? { text: x.text, area: x.area, note: x.note || '', important: x.important }
+          : { name: x.name, url: x.url || '' };
   render();
 }
 const A = {
   google: () => googleLogin(),
   logout: async () => { lsSet('sf_gtoken', null); await sb.auth.signOut(); S.me = null; S.sheet = null; render(); },
   tab: (el) => { S.tab = el.dataset.v; S.edit = null; S.manage = false; window.scrollTo(0, 0); render(); },
-  sheet: (el) => { S.sheet = el.dataset.v; if (el.dataset.v === 'add' || el.dataset.v === 'reason') { S.d = {}; S.pendingFile = null; } render(); },
+  sheet: (el) => { S.sheet = el.dataset.v; if (el.dataset.v === 'add' || el.dataset.v === 'reason') { S.d = {}; S.pendingFile = null; } if (el.dataset.v === 'wish') { S.edit = null; S.d = { area: S.wishArea === 'all' ? 'כללי' : S.wishArea }; } render(); },
+  wishArea: (el) => { S.wishArea = el.dataset.v; S.edit = null; render(); },
+  saveWish: (el) => {
+    const w = S.wishes.find((x) => x.id === el.dataset.id); const d = S.d;
+    const text = (d.text || '').trim(); const area = (d.area || '').trim() || 'כללי';
+    if (!text) return toast('חסר תוכן לרצון');
+    run(async () => { await q(sb.from('sf_wishes').update({ text: text, area: area, note: (d.note || '').trim(), important: !!d.important }).eq('id', w.id)); S.edit = null; }, 'נשמר');
+  },
+  saveNewWish: () => {
+    const d = S.d; const text = (d.text || '').trim(); const area = (d.area || '').trim() || 'כללי';
+    if (!text) return toast('כתבו את הרצון קודם');
+    run(async () => { await addWish(area, text, (d.note || '').trim(), !!d.important); S.sheet = null; S.d = {}; S.wishArea = area; }, 'הרצון נשמר');
+  },
   closeSheet: () => { S.sheet = null; render(); },
   scrim: (el, ev) => { if (ev.target === el) { S.sheet = null; render(); } },
   toastAct: () => { const a = S.toast && S.toast.action; S.toast = null; render(); if (a) a.fn(); },
@@ -501,7 +571,7 @@ const A = {
   finToggle: (el) => { S.finOpen[el.dataset.v] = !S.finOpen[el.dataset.v]; render(); },
   hidePushHint: () => { lsSet('sf_push_hint', 'off'); render(); },
   remove: (el) => {
-    const k = el.dataset.k; const labels = { task: 'המשימה', decision: 'ההחלטה', cost: 'התשלום', group: 'הקבוצה', stage: 'השלב', extra: 'הפריט', source: 'מקור המימון' };
+    const k = el.dataset.k; const labels = { wish: 'הרצון', task: 'המשימה', decision: 'ההחלטה', cost: 'התשלום', group: 'הקבוצה', stage: 'השלב', extra: 'הפריט', source: 'מקור המימון' };
     removeWithUndo(k, el.dataset.id, labels[k]);
   },
   toggleTask: (el) => {
@@ -571,12 +641,22 @@ const A = {
   enablePush: () => enablePush()
 };
 
+async function addWish(area, text, note, important) {
+  const pos = S.wishes.filter((w) => w.area === area).reduce((m, w) => Math.max(m, w.position), 0) + 1;
+  await q(sb.from('sf_wishes').insert({ area: area, text: text, note: note || '', important: !!important, position: pos }));
+  await logUpdate('רצון', area + ': ' + text);
+}
+
 /* forms */
 const FORMS = {
   magic: async (fd) => {
     const email = String(fd.get('email') || '').trim().toLowerCase();
     const { error } = await sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: BASE } });
     toast(error ? 'שליחה נכשלה: ' + error.message : 'נשלח קישור ל־' + email);
+  },
+  addWish: (fd, f) => {
+    const text = String(fd.get('text') || '').trim(); if (!text) return;
+    run(async () => { await addWish(f.dataset.area, text, '', false); });
   },
   addTask: (fd) => {
     const text = String(fd.get('text') || '').trim(); if (!text) return;
@@ -608,11 +688,12 @@ document.addEventListener('click', (ev) => {
 document.addEventListener('submit', (ev) => {
   const f = ev.target.closest('[data-form]'); if (!f) return;
   ev.preventDefault();
-  const fn = FORMS[f.dataset.form]; if (fn) fn(new FormData(f));
+  const fn = FORMS[f.dataset.form]; if (fn) fn(new FormData(f), f);
 });
 document.addEventListener('input', (ev) => {
   const el = ev.target;
   if (el.dataset.f) S.d[el.dataset.f] = el.value;
+  if (el.dataset.f === 'area') document.querySelectorAll('button[data-f="area"]').forEach((b) => { const on = b.dataset.v === el.value.trim(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   if (el.dataset.fin) { S.fin[el.dataset.fin] = el.value; refreshFinOut(); }
   if (el.dataset.save === 'extra' || el.dataset.save === 'source') {
     const list = el.dataset.save === 'extra' ? S.extras : S.sources;
@@ -640,7 +721,7 @@ document.addEventListener('change', async (ev) => {
     const file = el.files[0]; if (!file) return;
     const kind = el.dataset.upload; const id = el.dataset.id;
     if (!gToken()) return needGoogle('להעלות קבצים ל־Drive');
-    const list = { task: S.tasks, decision: S.decisions, cost: S.costs }[kind];
+    const list = { task: S.tasks, decision: S.decisions, cost: S.costs, wish: S.wishes }[kind];
     const row = list.find((r) => r.id === id);
     toast('מעלה ל־Drive…');
     run(async () => {
