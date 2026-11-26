@@ -96,6 +96,32 @@ async function driveUpload(file, folderKey) {
   const res = await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,webViewLink', { method: 'POST', body: form });
   return { id: res.id, name: res.name, url: res.webViewLink, folder: f.name };
 }
+function makeThumb(file, max) {
+  return new Promise((res) => {
+    if (!file || !/^image\//.test(file.type)) return res('');
+    const img = new Image(); const u = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, (max || 480) / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      try { res(c.toDataURL('image/jpeg', 0.72)); } catch (e) { res(''); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(u); res(''); };
+    img.src = u;
+  });
+}
+async function uploadImage(file) {
+  const thumb = await makeThumb(file, 480);
+  const f = await driveUpload(file, 'ideas');
+  return { ...f, kind: 'image', thumb: thumb };
+}
+async function linkPreview(url) {
+  const { data, error } = await sb.functions.invoke('sf-link-preview', { body: { url: url } });
+  if (error || !data || data.error) return { url: url, name: hostOf(url), kind: 'link', thumb: '' };
+  return { url: data.url || url, name: data.title || hostOf(url), kind: 'link', thumb: data.image || '' };
+}
+const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
+const noThumb = (files) => (files || []).map((f) => { const c = { ...f }; delete c.thumb; return c; });
 async function calSync(task) {
   const base = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
   if (!task.cal || !task.due) {
@@ -148,7 +174,7 @@ async function run(fn, okMsg) {
     else toast('משהו לא נשמר: ' + (e.message || e));
   } finally { S.busy = false; render(); }
 }
-const logUpdate = (kind, text, files) => q(sb.from('sf_updates').insert({ kind: kind, text: text, files: files || [] }));
+const logUpdate = (kind, text, files) => q(sb.from('sf_updates').insert({ kind: kind, text: text, files: noThumb(files) }));
 
 /* ---------- computed ---------- */
 const curStage = () => S.stages.find((s) => s.is_current) || S.stages[0];
@@ -430,22 +456,39 @@ function areaPicker() {
     <div class="row" style="flex-wrap:wrap;gap:6px">${all.map((a) => `<button class="chip ${cur === a ? 'on' : ''}" data-a="draft" data-f="area" data-v="${esc(a)}" aria-pressed="${cur === a}">${esc(a)}</button>`).join('')}</div>
     <input data-f="area" value="${custom ? esc(cur) : ''}" placeholder="או אזור אחר (למשל חדר שינה)" aria-label="אזור אחר"></div>`;
 }
+function thumbsView(files, opts) {
+  const o = opts || {};
+  if (!files || !files.length) return '';
+  return `<div class="thumbs">${files.map((f, i) => {
+    const inner = f.thumb ? `<img src="${esc(f.thumb)}" alt="${esc(f.name || '')}" loading="lazy" referrerpolicy="no-referrer">`
+      : `<span class="th-txt">${f.kind === 'link' ? I.links : I.clip}<span>${esc(f.kind === 'link' ? hostOf(f.url) : f.name)}</span></span>`;
+    const open = `<button class="th" data-a="viewMedia" data-src="${o.src}" data-id="${o.id || ''}" data-i="${i}" aria-label="פתח ${esc(f.name || '')}">${inner}</button>`;
+    return `<span class="thw">${open}${o.edit ? `<button class="th-x" data-a="rmMedia" data-src="${o.src}" data-id="${o.id || ''}" data-i="${i}" aria-label="הסר">×</button>` : ''}</span>`;
+  }).join('')}</div>`;
+}
+function mediaEditor(src, id, files) {
+  return `<div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">תמונות וקישורים</span>
+    ${thumbsView(files, { src: src, id: id, edit: true })}
+    <label class="btn ghost" style="display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;font-size:14px">${I.plus}הוספת תמונה מהטלפון<input type="file" accept="image/*" multiple hidden data-media="${src}" data-id="${id || ''}"></label>
+    <div class="row"><input data-f="link" dir="ltr" inputmode="url" value="${esc(S.d.link || '')}" placeholder="הדבקת קישור מפינטרסט או מאתר" aria-label="קישור" style="flex:1;text-align:right"><button class="btn sm" data-a="addLink" data-src="${src}" data-id="${id || ''}" style="min-height:44px">הוסף</button></div>
+    <span class="small">תמונות נשמרות בתיקיית "דוגמאות ורצונות שלנו" בדרייב.</span></div>`;
+}
 function wishEditor(w) {
   const d = S.d;
   return `<div class="editor"><textarea data-f="text" aria-label="הרצון" style="min-height:64px">${esc(d.text)}</textarea>
     ${areaPicker()}
     <label class="f">הערה<textarea data-f="note" placeholder="פירוט, מידות, קישור לדוגמה" style="min-height:64px">${esc(d.note)}</textarea></label>
     <button class="toggle ${d.important ? 'on' : ''}" data-a="draftToggle" data-f="important" aria-pressed="${!!d.important}">${I.wish}${d.important ? 'מסומן כחשוב במיוחד' : 'לסמן כחשוב במיוחד?'}</button>
-    ${filesView(w.files)}${attachRow('wish', w.id)}
+    ${mediaEditor('wish', w.id, w.files)}
     <div class="actions"><button class="btn sm" data-a="saveWish" data-id="${w.id}">שמור</button><button class="btn link sm" data-a="cancel">ביטול</button>
     <button class="btn danger sm push" data-a="remove" data-k="wish" data-id="${w.id}">מחק</button></div></div>`;
 }
 function wishRow(w) {
   if (S.edit && S.edit.kind === 'wish' && S.edit.id === w.id) return wishEditor(w);
-  const meta = [w.created_by === 'Claude' ? '' : w.created_by, w.files && w.files.length ? w.files.length + ' קבצים' : ''].filter(Boolean).join(' · ');
-  return `<button class="tbody" data-a="edit" data-k="wish" data-id="${w.id}" style="flex-direction:row;align-items:center;gap:10px;padding:10px 12px;width:100%">
+  const meta = w.created_by === 'Claude' ? '' : w.created_by;
+  return `<div><button class="tbody" data-a="edit" data-k="wish" data-id="${w.id}" style="flex-direction:row;align-items:center;gap:10px;padding:10px 12px;width:100%">
     <span style="display:flex;flex-direction:column;gap:3px;flex:1;min-width:0"><b style="line-height:1.4">${esc(w.text)}</b>${w.note ? `<span style="font-size:14px;line-height:1.4;color:#3B3934">${esc(w.note)}</span>` : ''}${meta ? `<span class="small">${esc(meta)}</span>` : ''}</span>
-    ${w.important ? '<span class="pill open">חשוב</span>' : ''}</button>`;
+    ${w.important ? '<span class="pill open">חשוב</span>' : ''}</button>${w.files && w.files.length ? `<div style="padding:0 12px 12px">${thumbsView(w.files, { src: 'wish', id: w.id })}</div>` : ''}</div>`;
 }
 function wishesView() {
   const areas = wishAreas();
@@ -512,7 +555,14 @@ function sheetView() {
       ${areaPicker()}
       <label class="f">הערה (לא חובה)<textarea data-f="note" placeholder="פירוט, מידות, קישור לדוגמה" style="min-height:64px">${esc(S.d.note || '')}</textarea></label>
       <button class="toggle ${S.d.important ? 'on' : ''}" data-a="draftToggle" data-f="important" aria-pressed="${!!S.d.important}">${I.wish}${S.d.important ? 'מסומן כחשוב במיוחד' : 'לסמן כחשוב במיוחד?'}</button>
+      ${mediaEditor('new', '', S.d.media || [])}
       <button class="btn wide" data-a="saveNewWish">שמור</button>`;
+  } else if (S.sheet === 'media' && S.media) {
+    const f = S.media;
+    body = `${f.thumb ? `<img src="${esc(f.thumb)}" alt="${esc(f.name || '')}" referrerpolicy="no-referrer" style="width:100%;max-height:62dvh;object-fit:contain;border-radius:14px;background:#FFF">` : ''}
+      ${f.name && f.kind === 'link' ? `<b style="font-size:16px;line-height:1.4">${esc(f.name)}</b>` : ''}
+      ${f.url ? `<a class="btn wide" href="${esc(f.url)}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">${f.kind === 'link' ? 'פתיחת הקישור המקורי' : 'פתיחה בדרייב'}</a>` : ''}
+      <button class="btn link" data-a="closeSheet">סגירה</button>`;
   } else if (S.sheet === 'me') {
     const g = !!gToken(); const viaGoogle = (S.session.user.app_metadata.providers || []).includes('google');
     body = `<div class="row"><span class="avatar" style="width:44px;height:44px;border-radius:22px;font-size:18px">${esc(initial(S.me.name))}</span>
@@ -544,6 +594,31 @@ const A = {
   logout: async () => { lsSet('sf_gtoken', null); await sb.auth.signOut(); S.me = null; S.sheet = null; render(); },
   tab: (el) => { S.tab = el.dataset.v; S.edit = null; S.manage = false; window.scrollTo(0, 0); render(); },
   sheet: (el) => { S.sheet = el.dataset.v; if (el.dataset.v === 'add' || el.dataset.v === 'reason') { S.d = {}; S.pendingFile = null; } if (el.dataset.v === 'wish') { S.edit = null; S.d = { area: S.wishArea === 'all' ? 'כללי' : S.wishArea }; } render(); },
+  viewMedia: (el) => {
+    const files = el.dataset.src === 'new' ? (S.d.media || []) : ((S.wishes.find((w) => w.id === el.dataset.id) || {}).files || []);
+    const f = files[Number(el.dataset.i)]; if (!f) return;
+    if (!f.thumb && f.url) { window.open(f.url, '_blank', 'noopener'); return; }
+    S.media = f; S.prevSheet = S.sheet; S.sheet = 'media'; render();
+  },
+  rmMedia: (el) => {
+    const i = Number(el.dataset.i);
+    if (el.dataset.src === 'new') { S.d.media.splice(i, 1); render(); return; }
+    const w = S.wishes.find((x) => x.id === el.dataset.id); if (!w) return;
+    run(async () => { await q(sb.from('sf_wishes').update({ files: w.files.filter((_, k) => k !== i) }).eq('id', w.id)); }, 'הוסר (הקובץ נשאר בדרייב)');
+  },
+  addLink: (el) => {
+    const url = (S.d.link || '').trim();
+    if (!/^https?:\/\//i.test(url)) return toast('הדביקו קישור שמתחיל ב־https://');
+    const src = el.dataset.src; const id = el.dataset.id;
+    toast('מביא תמונה מהקישור…');
+    run(async () => {
+      const f = await linkPreview(url);
+      S.d.link = '';
+      if (src === 'new') { S.d.media = (S.d.media || []).concat([f]); return; }
+      const w = S.wishes.find((x) => x.id === id);
+      await q(sb.from('sf_wishes').update({ files: (w.files || []).concat([f]) }).eq('id', id));
+    }, 'הקישור נוסף');
+  },
   wishArea: (el) => { S.wishArea = el.dataset.v; S.edit = null; render(); },
   saveWish: (el) => {
     const w = S.wishes.find((x) => x.id === el.dataset.id); const d = S.d;
@@ -554,10 +629,17 @@ const A = {
   saveNewWish: () => {
     const d = S.d; const text = (d.text || '').trim(); const area = (d.area || '').trim() || 'כללי';
     if (!text) return toast('כתבו את הרצון קודם');
-    run(async () => { await addWish(area, text, (d.note || '').trim(), !!d.important); S.sheet = null; S.d = {}; S.wishArea = area; }, 'הרצון נשמר');
+    const media = d.media || [];
+    if (media.some((m) => m.file) && !gToken()) return needGoogle('לשמור תמונות בדרייב');
+    run(async () => {
+      const files = [];
+      for (const m of media) files.push(m.file ? { ...(await driveUpload(m.file, 'ideas')), kind: 'image', thumb: m.thumb } : m);
+      await addWish(area, text, (d.note || '').trim(), !!d.important, files);
+      S.sheet = null; S.d = {}; S.wishArea = area;
+    }, 'הרצון נשמר');
   },
-  closeSheet: () => { S.sheet = null; render(); },
-  scrim: (el, ev) => { if (ev.target === el) { S.sheet = null; render(); } },
+  closeSheet: () => { S.sheet = S.sheet === 'media' ? (S.prevSheet || null) : null; S.media = null; render(); },
+  scrim: (el, ev) => { if (ev.target === el) { S.sheet = S.sheet === 'media' ? (S.prevSheet || null) : null; S.media = null; render(); } },
   toastAct: () => { const a = S.toast && S.toast.action; S.toast = null; render(); if (a) a.fn(); },
   openCurrent: () => { S.tab = 'stages'; S.viewStage = curStage().id; render(); },
   stageStep: (el) => { const i = S.stages.findIndex((s) => s.id === S.viewStage) + Number(el.dataset.v); if (S.stages[i]) { S.viewStage = S.stages[i].id; S.edit = null; render(); } },
@@ -641,10 +723,10 @@ const A = {
   enablePush: () => enablePush()
 };
 
-async function addWish(area, text, note, important) {
+async function addWish(area, text, note, important, files) {
   const pos = S.wishes.filter((w) => w.area === area).reduce((m, w) => Math.max(m, w.position), 0) + 1;
-  await q(sb.from('sf_wishes').insert({ area: area, text: text, note: note || '', important: !!important, position: pos }));
-  await logUpdate('רצון', area + ': ' + text);
+  await q(sb.from('sf_wishes').insert({ area: area, text: text, note: note || '', important: !!important, position: pos, files: files || [] }));
+  await logUpdate('רצון', area + ': ' + text, files);
 }
 
 /* forms */
@@ -715,6 +797,24 @@ document.addEventListener('change', async (ev) => {
     const { error } = await sb.from(TABLE[el.dataset.save]).update({ [el.dataset.col]: v }).eq('id', el.dataset.id);
     if (error) toast('לא נשמר: ' + error.message);
     else if (el.dataset.save === 'stage') { const s = S.stages.find((r) => r.id === el.dataset.id); if (s) s.name = v; }
+  }
+  if (el.dataset.media) {
+    const list = Array.from(el.files || []); if (!list.length) return;
+    if (el.dataset.media === 'new') {
+      for (const file of list) S.d.media = (S.d.media || []).concat([{ kind: 'image', name: file.name, file: file, thumb: await makeThumb(file, 480) }]);
+      render(); return;
+    }
+    if (!gToken()) return needGoogle('לשמור תמונות בדרייב');
+    const id = el.dataset.id;
+    toast('מעלה ' + (list.length > 1 ? list.length + ' תמונות' : 'תמונה') + ' לדרייב…');
+    run(async () => {
+      const added = [];
+      for (const file of list) added.push(await uploadImage(file));
+      const w = S.wishes.find((x) => x.id === id);
+      await q(sb.from('sf_wishes').update({ files: (w.files || []).concat(added) }).eq('id', id));
+      await logUpdate('רצון', 'נוספו תמונות: ' + w.text, added);
+    }, 'התמונה נשמרה');
+    return;
   }
   if (el.dataset.pick) { S.pendingFile = el.files[0] || null; render(); }
   if (el.dataset.upload) {
