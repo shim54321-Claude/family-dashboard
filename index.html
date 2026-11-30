@@ -299,7 +299,8 @@ table.chweek td.chnow{background:var(--card);border-radius:0 0 1.1rem 1.1rem}
    עמודות ב-grid; הקווים ב-SVG נמתח (viewBox 1000×100), הנקודות והמספרים
    ב-HTML עם left באחוזים — כך שום עיגול/טקסט לא נמתח בשום רוחב מסך. */
 :root{--wx-hot:#B4561C;--wx-cold:#2F5F96;--wx-chip-up:#B4561C;--wx-chip-down:#2F5F96;--wx-chip-big:#9C3D0C}
-body.night{--wx-hot:#E59A62;--wx-cold:#8FB4E0}
+body.night{--wx-hot:#E59A62;--wx-cold:#8FB4E0;--wx-low:#D4E6FB}
+:root{--wx-low:#1F4E79}
 .fc{flex:1 1 auto;min-width:0;background:color-mix(in srgb,var(--card) 40%,var(--bg));
   border:1px solid var(--line);border-radius:1.6rem;padding:.8rem .9vw;
   display:flex;flex-direction:column;gap:.35rem}
@@ -794,9 +795,13 @@ body.shabbat.night .sbart svg{opacity:.2}
 .w3a .w3ic{font-size:5rem}
 .w3b{display:flex;flex-direction:column;align-items:center;flex:none}
 .w3big{font-family:var(--font-display);font-weight:900;font-size:6.8rem;line-height:.95;color:var(--wx-hot)}
-.w3low{font-family:var(--font-display);font-weight:800;font-size:3rem;color:var(--wx-cold)}
-.w3t.rainy .w3big,.w3t.rainy .w3low{text-shadow:0 0 .6rem #DCE3EC,0 0 .6rem #DCE3EC}
-.w3chg{margin-top:.5rem;color:#FFFFFF;border-radius:999px;padding:.25rem 1.1rem;font-weight:800;font-size:1.6rem;white-space:nowrap;
+.w3low{font-family:var(--font-display);font-weight:800;font-size:4.2rem;line-height:1.05;color:var(--wx-low)}
+/* 30.11.2026: מספרים חדים בלי הילה; יום/לילה עם תווית; הטיפות תמיד מאחורי המספרים */
+.w3t .drops{z-index:0}
+.w3big,.w3low{display:flex;align-items:baseline;gap:.6rem;text-shadow:none}
+.w3big bdi,.w3low bdi{direction:ltr;unicode-bidi:isolate}
+.w3tl{font-family:var(--font-body,inherit);font-weight:800;font-size:1.8rem;color:var(--ink);line-height:1}
+.w3chg{margin-top:1.2rem;color:#FFFFFF;border-radius:999px;padding:.25rem 1.1rem;font-weight:800;font-size:1.6rem;white-space:nowrap;
   display:inline-flex;align-items:center;gap:.3rem;background:var(--wx-chip-down)}
 .w3chg svg{width:1.6rem;height:1.6rem}
 .w3chg.up{background:var(--wx-chip-up)}
@@ -913,7 +918,8 @@ body.night .pscol .psd b{color:color-mix(in srgb,var(--c) 45%,#FFFFFF)}
   .w3sl{font-size:11px;padding:1px 6px}
   .w3t{border-width:2px;border-radius:16px;padding:8px;gap:8px;flex-wrap:wrap;justify-content:center}
   .w3pill{font-size:13px;padding:2px 10px}.w3a .w3ic{font-size:30px}
-  .w3big{font-size:38px}.w3low{font-size:18px}
+  .w3big{font-size:38px}.w3low{font-size:24px}.w3tl{font-size:11px}.w3big,.w3low{gap:4px}
+  .w3chg{margin-top:6px}
   .w3chg{font-size:11px;padding:2px 7px}.w3chg svg{width:11px;height:11px}
   .w3c{margin-inline-start:0;gap:6px}
   .w3wear{border-radius:10px;padding:4px 10px;gap:4px}.w3wear .wi{font-size:18px}.w3wear .wt{font-size:20px}
@@ -2033,7 +2039,7 @@ function renderForecast(){
     ? `<div class="w3umb">☂️ מטרייה · <bdi dir="ltr">${Math.round(T.rain)}%</bdi></div>` : '';
   h+=`<div class="w3t${wet?' rainy':''}" data-d="t">${wet?rainDrops():''}`+
     `<div class="w3a"><span class="w3pill">היום ${dayName(T)}</span><span class="w3ic">${WCODE[T.code]||'🌡️'}</span></div>`+
-    `<div class="w3b"><div class="w3big">${Math.round(T.max)}°</div><div class="w3low">${Math.round(T.min)}°</div>${chg}</div>`+
+    `<div class="w3b"><div class="w3big"><span class="w3tl">יום</span><bdi>${Math.round(T.max)}°</bdi></div><div class="w3low"><span class="w3tl">לילה</span><bdi>${Math.round(T.min)}°</bdi></div>${chg}</div>`+
     `<div class="w3c"><div class="w3wear ${w.cls}${sev?' severe':''}"><span class="wi">${sev?'⚠️':''}${w.icon}</span><span class="wt">${w.text}</span></div>${umb}</div></div>`;
   if(M){
     const mw=sleeveFor(M.max);
