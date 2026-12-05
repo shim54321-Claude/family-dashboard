@@ -1041,7 +1041,10 @@ body.night .nwe i{color:#8FC3DD}
 .vcol.today{box-shadow:inset 0 0 0 calc(.4*var(--u)) var(--vt-acc,#F2C35B)}
 .vdh{display:flex;justify-content:space-between;align-items:flex-start;gap:.5vw}
 .vdn{font-family:var(--font-display);font-size:calc(3.1*var(--u));font-weight:900;line-height:1.1}
-.vdd{font-size:calc(1.95*var(--u));color:var(--ink-soft);white-space:nowrap}
+.vdd{font-size:calc(1.95*var(--u));color:var(--ink-soft);white-space:nowrap;display:flex;align-items:center;gap:.4vw;min-width:0}
+.vdd .vddt{min-width:0}
+.vdd .vnow{margin-inline-start:auto;flex:none}
+.vdh>div{flex:1 1 auto;min-width:0}
 .vdd .n{direction:ltr;unicode-bidi:isolate}
 .vner{font-size:calc(2.3*var(--u));font-weight:800;color:#9A6A08;white-space:nowrap}
 body.night .vner{color:#F2C35B}
@@ -3387,8 +3390,8 @@ function vacDayHtml(d,ctx){
   const dayNer=(k>=1 && k<=8)?`<span class="vner"> · נר ${VAC_NER[k-1]}</span>`:'';
   const ush=ushpizinOf(d);
   let h=`<div class="vdh"><div><div class="vdn">${DAY_FULL[DAYS[dow]]}${dayNer}</div>`+
-        `<div class="vdd"><span class="n">${d.getDate()}.${d.getMonth()+1}</span> · ${esc(hebShortDate(d))}</div>`+
-        (ush?`<div class="vush">אושפיזין: ${esc(ush)}</div>`:'')+`</div>${badge}</div>`;
+        `<div class="vdd"><span class="vddt"><span class="n">${d.getDate()}.${d.getMonth()+1}</span> · ${esc(hebShortDate(d))}</span>${badge}</div>`+
+        (ush?`<div class="vush">אושפיזין: ${esc(ush)}</div>`:'')+`</div></div>`;
 
   const rc=roshChodeshTag(d);
   if(rc) h+=`<span class="vtag">${esc(rc)}</span>`;
