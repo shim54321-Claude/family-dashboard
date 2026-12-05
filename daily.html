@@ -371,6 +371,9 @@ button.ghost{background:transparent;color:var(--ink-soft);border:1px solid var(-
       <div class="qpfoot"><a href="points.html">לאפליקציה המלאה ›</a></div>
     </div>
 
+    <!-- לוח חופש — אירועים, הדלקות נרות, הדלקה/כיבוי ידני (5.12.2026) -->
+    <div class="card" id="vacEditor"></div>
+
     <!-- הערה לילדים -->
     <div class="card">
       <h2>הערה לילדים</h2>
@@ -1273,6 +1276,198 @@ async function photosCleanupOnce(settings){
 }
 
 /* ---------- הפעלה ---------- */
+/* ============================================================
+   לוח חופש — עריכה (5.12.2026). אותו קוד בלוח הבקרה ובמסך "היום".
+   אירועים: טבלת vacation_plan (activity_type 'event' / 'candle').
+   הדלקה/כיבוי ידני: settings.vacation_board_manual (JSON).
+   ============================================================ */
+const VE={rows:[],manual:[],kids:[],editId:null,type:'event',mmode:'on',src:'',el:null};
+const veEsc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const VE_DAY=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+function veFmt(iso){ const [y,m,d]=String(iso).split('-').map(Number); const dt=new Date(y,m-1,d);
+  return `יום ${VE_DAY[dt.getDay()]} ${d}.${m}`; }
+function veTodayIso(){ const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem'}).format(new Date()); return p; }
+async function veAudit(intent,action,prev,next){
+  try{ await db.from('audit_log').insert({intent,entity:intent.includes('manual')?'settings':'vacation_plan',action,
+    previous_value:prev||null,new_value:next||null,verification_result:'ok',source:VE.src}); }catch(_){}
+}
+async function initVacEditor(containerId,src){
+  if(VE.el && VE.el.id===containerId && document.getElementById('veList')){ await veLoad(); return; }
+  VE.el=document.getElementById(containerId); if(!VE.el) return;
+  VE.src=src;
+  VE.el.innerHTML=`
+  <style>
+    #${containerId} .ve-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    #${containerId} .ve-grid .full{grid-column:1/-1}
+    #${containerId} .ve-seg{display:flex;gap:6px;margin:6px 0 10px}
+    #${containerId} .ve-seg button{flex:1;background:transparent;color:inherit;border:1.5px solid currentColor;opacity:.6}
+    #${containerId} .ve-seg button.on{opacity:1;font-weight:800;box-shadow:inset 0 0 0 1px currentColor}
+    #${containerId} .ve-kids{display:flex;flex-wrap:wrap;gap:6px}
+    #${containerId} .ve-kids label{display:flex;align-items:center;gap:6px;margin:0;font-weight:600;
+      border:1px solid rgba(0,0,0,.15);border-radius:999px;padding:4px 12px}
+    #${containerId} .ve-kids input{width:auto;margin:0}
+    #${containerId} .ve-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid rgba(0,0,0,.08)}
+    #${containerId} .ve-row .t{flex:1;min-width:0;line-height:1.35}
+    #${containerId} .ve-row .t b{display:block}
+    #${containerId} .ve-row .t small{opacity:.7}
+    #${containerId} .ve-row button{padding:6px 12px;font-size:14px}
+    #${containerId} .ve-day{margin-top:12px;font-weight:800;opacity:.75;font-size:14px}
+    #${containerId} .ve-hint{font-size:13px;opacity:.7;margin:4px 0 8px;line-height:1.4}
+    #${containerId} h3{margin:18px 0 6px;font-size:17px}
+    #${containerId} .ve-actions{display:flex;gap:8px;margin-top:10px}
+    #${containerId} .ve-actions button{flex:1}
+    #${containerId} button.danger{background:transparent;color:#B3261E;border:1px solid rgba(0,0,0,.15)}
+    #${containerId} button.ghost{background:transparent;color:inherit;border:1px solid rgba(0,0,0,.15)}
+  </style>
+  <h2>לוח חופש</h2>
+  <div class="ve-hint">בחופשות של משרד החינוך הלוח השבועי מופיע לבד במקום מערכת השעות. כאן מוסיפים אירועים והדלקות נרות, ואפשר גם להדליק או לכבות אותו ידנית.</div>
+  <h3>אירועים והדלקות נרות</h3>
+  <div class="ve-seg" id="veType"><button type="button" data-t="event" class="on">אירוע</button><button type="button" data-t="candle">הדלקת נרות</button></div>
+  <div class="ve-grid">
+    <div><label>תאריך</label><input type="date" id="veDate"></div>
+    <div><label>שעה</label><input type="time" id="veTime"></div>
+    <div class="full"><label id="veActLbl">מה</label><input type="text" id="veAct" placeholder="למשל: יום הולדת לבארי"></div>
+    <div class="full"><label>פרטים (רשות)</label><input type="text" id="veNote" placeholder="שורה קטנה מתחת"></div>
+    <div class="full" id="veKidsWrap"><label>של מי (רשות)</label><div class="ve-kids" id="veKids"></div></div>
+  </div>
+  <div class="ve-hint" id="veCandleHint" style="display:none">שעה ריקה = לפי השקיעה ביישוב (בשישי: לפני נרות שבת). מקום ריק = בבית.</div>
+  <div class="ve-actions"><button type="button" id="veSave">הוספה</button><button type="button" class="ghost" id="veCancel" style="display:none">ביטול עריכה</button></div>
+  <div id="veList"></div>
+  <h3>הדלקה או כיבוי ידני</h3>
+  <div class="ve-seg" id="veMode"><button type="button" data-m="on" class="on">להדליק את הלוח</button><button type="button" data-m="off">לכבות את הלוח</button></div>
+  <div class="ve-grid">
+    <div><label>מתאריך</label><input type="date" id="veFrom"></div>
+    <div><label>עד תאריך</label><input type="date" id="veTo"></div>
+    <div class="full" id="veLabelWrap"><label>שם (רשות, מופיע בכותרת)</label><input type="text" id="veLabel" placeholder="למשל: ימי גשם"></div>
+  </div>
+  <div class="ve-actions"><button type="button" id="veMAdd">הוספה</button></div>
+  <div id="veMList"></div>`;
+  const t=veTodayIso(); $('veDate').value=t; $('veFrom').value=t; $('veTo').value=t;
+  document.querySelectorAll('#veType button').forEach(b=>b.onclick=()=>veSetType(b.dataset.t));
+  document.querySelectorAll('#veMode button').forEach(b=>b.onclick=()=>{ VE.mmode=b.dataset.m;
+    document.querySelectorAll('#veMode button').forEach(x=>x.classList.toggle('on',x===b));
+    $('veLabelWrap').style.display=VE.mmode==='on'?'':'none'; });
+  $('veSave').onclick=veSave; $('veCancel').onclick=veReset; $('veMAdd').onclick=veMAdd;
+  await veLoad();
+}
+function veSetType(tp){
+  VE.type=tp;
+  document.querySelectorAll('#veType button').forEach(x=>x.classList.toggle('on',x.dataset.t===tp));
+  const c=tp==='candle';
+  $('veActLbl').textContent=c?'איפה מדליקים':'מה';
+  $('veAct').placeholder=c?'למשל: אצל סבא וסבתא':'למשל: יום הולדת לבארי';
+  $('veKidsWrap').style.display=c?'none':'';
+  $('veCandleHint').style.display=c?'':'none';
+}
+async function veLoad(){
+  const [k,v,s]=await Promise.all([
+    db.from('kids').select('name,color,order_index').order('order_index'),
+    db.from('vacation_plan').select('*').order('date'),
+    db.from('settings').select('*').eq('key','vacation_board_manual'),
+  ]);
+  VE.kids=(k.data||[]); VE.rows=(v.data||[]);
+  try{ VE.manual=JSON.parse(((s.data||[])[0]||{}).value||'[]'); if(!Array.isArray(VE.manual)) VE.manual=[]; }catch(e){ VE.manual=[]; }
+  $('veKids').innerHTML=VE.kids.map(x=>`<label><input type="checkbox" value="${veEsc(x.name)}">${veEsc(x.name)}</label>`).join('');
+  veRender(); veRenderManual();
+}
+function veRender(){
+  const from=(()=>{ const d=new Date(veTodayIso()+'T12:00:00'); d.setDate(d.getDate()-2); return d.toISOString().slice(0,10); })();
+  const rows=VE.rows.filter(r=>r.date>=from).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+  if(!rows.length){ $('veList').innerHTML='<div class="ve-hint" style="margin-top:10px">אין אירועים קרובים</div>'; return; }
+  let html='', last='';
+  for(const r of rows){
+    if(r.date!==last){ html+=`<div class="ve-day">${veFmt(r.date)}</div>`; last=r.date; }
+    const tm=r.time?String(r.time).slice(0,5):'';
+    const main=r.activity_type==='candle'
+      ? `הדלקת נרות${tm?' · '+tm:' · לפי השקיעה'}${r.activity?' · '+veEsc(r.activity):''}`
+      : `${tm?tm+' · ':''}${veEsc(r.activity)}`;
+    const sub=[r.kid,r.note].filter(Boolean).map(veEsc).join(' · ');
+    html+=`<div class="ve-row"><div class="t"><b>${main}</b>${sub?`<small>${sub}</small>`:''}</div>
+      <button type="button" class="ghost" data-edit="${r.id}">עריכה</button><button type="button" class="danger" data-del="${r.id}">מחיקה</button></div>`;
+  }
+  $('veList').innerHTML=html;
+  $('veList').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>veEdit(+b.dataset.edit));
+  $('veList').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>veDel(+b.dataset.del));
+}
+function veEdit(id){
+  const r=VE.rows.find(x=>x.id===id); if(!r) return;
+  VE.editId=id; veSetType(r.activity_type==='candle'?'candle':'event');
+  $('veDate').value=r.date; $('veTime').value=r.time?String(r.time).slice(0,5):'';
+  $('veAct').value=r.activity||''; $('veNote').value=r.note||'';
+  const ks=String(r.kid||'').split(/\s*[,/]\s*|\s+ו(?=[א-ת])/).map(s=>s.trim());
+  $('veKids').querySelectorAll('input').forEach(i=>i.checked=ks.includes(i.value));
+  $('veSave').textContent='שמירת השינויים'; $('veCancel').style.display='';
+  $('veAct').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function veReset(){
+  VE.editId=null; $('veAct').value=''; $('veNote').value=''; $('veTime').value='';
+  $('veKids').querySelectorAll('input').forEach(i=>i.checked=false);
+  $('veSave').textContent='הוספה'; $('veCancel').style.display='none';
+}
+async function veSave(){
+  const date=$('veDate').value, time=$('veTime').value||null;
+  const activity=$('veAct').value.trim(), note=$('veNote').value.trim()||null;
+  const candle=VE.type==='candle';
+  if(!date){ toast('בחרו תאריך',true); return; }
+  if(!candle && !activity){ toast('כתבו מה האירוע',true); return; }
+  const kid=candle?null:([...$('veKids').querySelectorAll('input:checked')].map(i=>i.value).join(', ')||null);
+  const rec={date,time,activity:activity||'',activity_type:candle?'candle':'event',note,kid};
+  if(candle && VE.rows.some(r=>r.date===date && r.activity_type==='candle' && r.id!==VE.editId)){
+    toast('כבר יש הדלקת נרות ביום הזה. ערכו אותה.',true); return;
+  }
+  if(VE.editId!==null){
+    const old=VE.rows.find(x=>x.id===VE.editId);
+    if(!(await ask('עדכון בלוח החופש','לשמור את השינויים?',{danger:false,yes:'שמירה'}))) return;
+    const {data,error}=await db.from('vacation_plan').update(rec).eq('id',VE.editId).select().single();
+    if(error||!data){ toast('לא נשמר',true); return; }
+    await veAudit('edit vacation board row','update',old,data);
+    VE.rows=VE.rows.map(x=>x.id===data.id?data:x); veReset(); veRender(); toast('עודכן'); return;
+  }
+  const {data,error}=await db.from('vacation_plan').insert(rec).select().single();
+  if(error||!data){ toast('לא נשמר',true); return; }
+  await veAudit('add vacation board row','insert',null,data);
+  VE.rows.push(data); veReset(); veRender(); toast('נוסף');
+}
+async function veDel(id){
+  const r=VE.rows.find(x=>x.id===id); if(!r) return;
+  const what=r.activity_type==='candle'?'הדלקת הנרות':`"${r.activity}"`;
+  if(!(await ask('מחיקה מלוח החופש',`למחוק את ${what} מ${veFmt(r.date)}?`,{yes:'מחיקה'}))) return;
+  const {error}=await db.from('vacation_plan').delete().eq('id',id);
+  if(error){ toast('המחיקה נכשלה',true); return; }
+  await veAudit('delete vacation board row','delete',r,null);
+  VE.rows=VE.rows.filter(x=>x.id!==id); if(VE.editId===id) veReset(); veRender(); toast('נמחק');
+}
+async function veSaveManual(next,intent){
+  const prev=JSON.stringify(VE.manual), value=JSON.stringify(next);
+  const {error}=await db.from('settings').upsert({key:'vacation_board_manual',value});
+  if(error){ toast('לא נשמר',true); return false; }
+  try{ await db.from('audit_log').insert({intent,entity:'settings',action:'update',previous_value:{vacation_board_manual:prev},
+    new_value:{vacation_board_manual:value},verification_result:'ok',source:VE.src}); }catch(_){}
+  VE.manual=next; veRenderManual(); return true;
+}
+function veRenderManual(){
+  const t=veTodayIso();
+  const list=VE.manual.map((m,i)=>({...m,i})).filter(m=>(m.to||m.from)>=t);
+  $('veMList').innerHTML=list.length?list.map(m=>`<div class="ve-row"><div class="t"><b>${m.mode==='off'?'כבוי':'דולק'} · ${veFmt(m.from)}${m.to&&m.to!==m.from?' – '+veFmt(m.to):''}</b>${m.label?`<small>${veEsc(m.label)}</small>`:''}</div>
+    <button type="button" class="danger" data-mdel="${m.i}">מחיקה</button></div>`).join('')
+    :'<div class="ve-hint" style="margin-top:10px">אין הדלקה או כיבוי ידני. הלוח עובד לפי לוח החופשות.</div>';
+  $('veMList').querySelectorAll('[data-mdel]').forEach(b=>b.onclick=async()=>{
+    const m=VE.manual[+b.dataset.mdel]; if(!m) return;
+    if(!(await ask('מחיקת הגדרה ידנית',`למחוק את ה${m.mode==='off'?'כיבוי':'הדלקה'} מ${veFmt(m.from)}?`,{yes:'מחיקה'}))) return;
+    if(await veSaveManual(VE.manual.filter((_,i)=>i!==+b.dataset.mdel),'delete vacation board manual range')) toast('נמחק');
+  });
+}
+async function veMAdd(){
+  const from=$('veFrom').value, to=$('veTo').value||from;
+  if(!from){ toast('בחרו תאריך התחלה',true); return; }
+  if(to<from){ toast('תאריך הסיום לפני ההתחלה',true); return; }
+  const m={from,to,mode:VE.mmode};
+  if(VE.mmode==='on' && $('veLabel').value.trim()) m.label=$('veLabel').value.trim();
+  const t=veTodayIso();
+  const keep=VE.manual.filter(x=>(x.to||x.from)>=t);   // ניקוי טווחים שעברו
+  if(await veSaveManual([...keep,m],'add vacation board manual range')){ $('veLabel').value=''; toast('נשמר'); }
+}
+
 async function start(){
   $('login').style.display='none';
   $('panel').style.display='block';
@@ -1317,6 +1512,7 @@ async function start(){
   ovWire();
   ovRenderList();
   qpInit().catch(e=>console.warn("points unavailable",e));
+  initVacEditor('vacEditor','daily.html').catch(e=>console.warn('vacation editor',e));
 }
 
 await ACC.parentGate({db,start,legacyEmail:CONFIG.LOGIN_EMAIL});
