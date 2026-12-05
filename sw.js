@@ -1,7 +1,7 @@
 /* Service Worker — מאפשר פתיחה כאפליקציה והצגה מהירה */
-const CACHE = 'family-dashboard-v6';   /* v6 (5.12.2026): לוח חופש סבב 2 — עיגולי נקודות, חגים, השבוע הבא */
+const CACHE = 'family-dashboard-v7';   /* v7 (6.12.2026): לשונית חופשות חדשה — vacadmin.js */
 const SHELL = ['./', './index.html', './control.html', './daily.html', './points.html',
-               './access.js', './ptscreen.js', './boardtoggles.js', './manifest.json', './points.webmanifest',
+               './access.js', './ptscreen.js', './boardtoggles.js', './vacadmin.js', './manifest.json', './points.webmanifest',
                './icon-192.png', './icon-512.png', './medal-180.png', './medal-192.png', './medal-512.png',
                './fonts/rubik-var.woff2', './fonts/assistant-var.woff2'];
 
