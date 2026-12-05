@@ -67,10 +67,11 @@ export const PARTS = {
   boxes:  { label: 'משבצות הילדים', enabled: 'board_show_boxes', windows: 'board_boxes_windows', until: 'board_boxes_until', skip: 'board_boxes_skip_until', clock: true,
             def: '{"on":true,"list":[{"from":"06:30","to":"07:30","days":[0,1,2,3,4]},{"from":"19:00","to":"19:30","days":[0,1,2,3,4]}]}' },
   jar:    { label: 'הצנצנת המשפחתית', enabled: 'board_show_jar' },
+  rings:  { label: 'עיגולי הנקודות', enabled: 'board_show_rings' },   // 5.12.2026 — מחליף משבצות + צנצנת על הלוח
   bars:   { label: 'פסי הנקודות במערכת', enabled: 'board_show_bars' },
   screen: { label: 'מסך הנקודות המלא', enabled: 'points_screen_enabled', windows: 'points_screen_windows', until: 'points_screen_until', skip: 'points_screen_skip_until', clock: true },
 };
-export const PART_ORDER = ['boxes', 'jar', 'bars', 'screen'];
+export const PART_ORDER = ['rings', 'bars', 'screen'];   // משבצות וצנצנת הוחלפו בעיגולים (נשארו ב-PARTS לתאימות)
 /** רשימת החלונות של חלק (עם ברירת מחדל אם המפתח עוד לא קיים) */
 export function winRaw(part, settings) { const P = PARTS[part]; const v = settings[P.windows]; return (v === undefined || v === null) && P.def ? P.def : v; }
 

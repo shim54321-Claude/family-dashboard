@@ -947,6 +947,73 @@ body.night .pscol .psd b{color:color-mix(in srgb,var(--c) 45%,#FFFFFF)}
 }
 
 /* ============================================================
+   עיגולי הנקודות (5.12.2026, מוקאפ שאושר) — מחליפים את משבצות הילדים
+   ואת כרטיס הצנצנת. עיגול לכל ילד שמתמלא לפי היעד, ושורת צנצנת קטנה.
+   ============================================================ */
+.kids4,.ptcard{display:none!important}
+.rings{flex:0 0 auto;height:21rem;box-sizing:border-box;margin-inline-start:auto;background:var(--card);
+  border-radius:1.6rem;padding:1.2rem 1.4vw;display:flex;flex-direction:column;justify-content:center;gap:1rem;
+  box-shadow:0 1px 3px rgba(22,33,30,.06)}
+.rings.hidden,.ringstrip.hidden{display:none}
+.rhead{display:flex;justify-content:space-between;align-items:center;gap:1.4vw}
+.rtitle{font-family:var(--font-display);font-size:2.2rem;font-weight:800;white-space:nowrap}
+.rjar{display:flex;align-items:center;gap:.4vw;font-size:1.7rem;color:var(--ink-soft);white-space:nowrap}
+.rjar b{color:var(--ink);direction:ltr;unicode-bidi:isolate}
+.rjar svg{height:2.2rem;width:auto}
+.rrow{display:flex;gap:1.4vw;justify-content:space-between}
+.ring{display:flex;flex-direction:column;align-items:center;gap:.4rem}
+.ring svg{width:9rem;height:9rem;display:block}
+.ring .rb{fill:none;stroke:var(--cb);stroke-width:11}
+.ring .rf{fill:none;stroke:var(--c);stroke-width:11;stroke-linecap:round}
+.ring.zero .rf{display:none}
+.ring text{font-family:var(--font-display);font-weight:800;font-size:28px;fill:color-mix(in srgb,var(--c) 70%,#000)}
+.ring b{font-size:1.8rem;font-weight:800;color:color-mix(in srgb,var(--c) 70%,#000);white-space:nowrap}
+body.night .ring .rb{stroke:color-mix(in srgb,var(--c) 22%,#111A17)}
+body.night .ring text,body.night .ring b{fill:color-mix(in srgb,var(--c) 45%,#fff);color:color-mix(in srgb,var(--c) 45%,#fff)}
+.ringstrip{display:none}
+body.covering .ringstrip:not(.hidden){display:flex;align-self:flex-start;align-items:center;gap:1.6vw;flex-shrink:0;
+  background:var(--card);border-radius:1.6rem;padding:.6rem 1.6vw;box-shadow:0 1px 3px rgba(22,33,30,.06)}
+.ringstrip .ring{flex-direction:row;gap:.6vw}
+.ringstrip .ring svg{width:6rem;height:6rem}
+/* השבוע הבא — לוח מוקטן בשורה העליונה, רק בחופש הגדול */
+.nextweek{flex:1 1 0;min-width:0;height:21rem;box-sizing:border-box;background:var(--card);border-radius:1.6rem;
+  padding:.9rem 1vw;display:flex;flex-direction:column;gap:.5rem;box-shadow:0 1px 3px rgba(22,33,30,.06)}
+.nextweek.hidden{display:none}
+.nwh{display:flex;align-items:baseline;gap:1vw}
+.nwh b{font-family:var(--font-display);font-size:2.2rem;font-weight:800}
+.nwh span{font-size:1.6rem;color:var(--ink-soft);direction:ltr;unicode-bidi:isolate}
+.nwgrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.6vw}
+.nwd{background:color-mix(in srgb,#1D5C7A 9%,var(--card));border-radius:1.2rem;padding:.6rem .5vw;display:flex;
+  flex-direction:column;gap:.3rem;min-width:0;overflow:hidden}
+.nwd .dn{display:flex;justify-content:space-between;align-items:baseline;gap:.3vw}
+.nwd .dn b{font-family:var(--font-display);font-size:1.8rem;font-weight:800}
+.nwd .dn span{font-size:1.3rem;color:var(--ink-soft);direction:ltr;unicode-bidi:isolate}
+.nwe{display:flex;flex-direction:column;font-size:1.4rem;line-height:1.15;min-width:0}
+.nwe i{font-style:normal;font-weight:700;font-size:1.35rem;color:#1D5C7A;direction:ltr;unicode-bidi:isolate;align-self:flex-start}
+body.night .nwe i{color:#8FC3DD}
+.nwe span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;min-width:0}
+.nwd .none{font-size:1.5rem;color:var(--ink-faint)}
+.nwd .more{font-size:1.2rem;color:var(--ink-soft);margin-top:auto}
+/* בחופש הגדול: מפנים מקום לשבוע הבא — בלי כרטיס "אתמול", ועיגולים קצת קטנים */
+@media (min-aspect-ratio:1/1){
+  body.nw .wx3{flex:0 0 36vw}
+  body.nw .w3y{display:none}
+  body.nw .rings{padding-inline:1vw}
+  body.nw .rrow{gap:1vw}
+  body.nw .ring svg{width:7.6rem;height:7.6rem}
+}
+@media (max-aspect-ratio:1/1){
+  .rings{width:100%;height:auto;margin:0;padding:12px;gap:8px}
+  .rtitle{font-size:17px}.rjar{font-size:13px}.rjar svg{height:16px}
+  .ring svg{width:60px;height:60px}.ring b{font-size:14px}
+  .nextweek{flex:none;width:100%;height:auto;padding:10px;gap:6px}
+  .nwh b{font-size:17px}.nwh span{font-size:12px}
+  .nwgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .nwd{padding:6px;border-radius:10px}.nwd .dn b{font-size:14px}.nwd .dn span{font-size:11px}
+  .nwe{font-size:12px}.nwe i{font-size:11px}.nwd .none{font-size:12px}.nwd .more{font-size:11px}
+}
+
+/* ============================================================
    לוח חופש שבועי (5.12.2026, מוקאפ שאושר)
    בימי חופש מחליף את מערכת השעות והחוגים. 6 עמודות: א׳–ה׳, ושישי+שבת
    חולקים עמודה אחת. צבעי הפס לפי החג נקבעים ב-JS (משתני --vt-*).
@@ -957,6 +1024,7 @@ body.night .pscol .psd b{color:color-mix(in srgb,var(--c) 45%,#FFFFFF)}
 .vhead{display:flex;align-items:center;justify-content:space-between;gap:1vw;padding:1.3rem 1.6vw 1.1rem;flex-shrink:0}
 .vhead .vt{display:flex;align-items:center;gap:1vw;min-width:0}
 .vhead svg{height:4.4rem;width:auto;flex:none}
+.vhead img.vicon{height:6rem;width:auto;flex:none;display:block}
 .vtitle{font-family:var(--font-display);font-size:3.4rem;font-weight:900;color:#FFF6DF;line-height:1.1;white-space:nowrap}
 .vrange{font-size:2.1rem;font-weight:700;color:var(--vt-soft,#C9D6EE);direction:ltr;unicode-bidi:isolate;white-space:nowrap}
 .vgreet{font-size:2rem;font-weight:700;color:var(--vt-acc,#F2C35B);white-space:nowrap}
@@ -964,7 +1032,6 @@ body.night .pscol .psd b{color:color-mix(in srgb,var(--c) 45%,#FFFFFF)}
   grid-template-rows:minmax(0,1fr);gap:1rem;padding:0 .9vw 1.4rem;
   --u:calc(1rem * var(--vk,1))}
 .vgrid>*{min-width:0;min-height:0}
-@media (min-aspect-ratio:1/1){ body.vacation #app{height:100vh} }
 .vcol{background:var(--card);border-radius:calc(1.8*var(--u));padding:calc(1.4*var(--u)) .8vw;display:flex;flex-direction:column;
   gap:calc(1.1*var(--u));min-width:0;color:var(--ink)}
 .vpair{background:var(--card);border-radius:calc(1.8*var(--u));display:flex;flex-direction:column;overflow:hidden}
@@ -976,15 +1043,22 @@ body.night .pscol .psd b{color:color-mix(in srgb,var(--c) 45%,#FFFFFF)}
 .vdn{font-family:var(--font-display);font-size:calc(3.1*var(--u));font-weight:900;line-height:1.1}
 .vdd{font-size:calc(1.95*var(--u));color:var(--ink-soft);white-space:nowrap}
 .vdd .n{direction:ltr;unicode-bidi:isolate}
+.vner{font-size:calc(2.3*var(--u));font-weight:800;color:#9A6A08;white-space:nowrap}
+body.night .vner{color:#F2C35B}
+.vush{font-size:calc(1.8*var(--u));font-weight:700;color:#2D5A4A;margin-top:calc(.2*var(--u))}
+body.night .vush{color:#9FD3BC}
+.vmeg{height:1.25em;width:auto;flex:none;vertical-align:-.2em;margin-inline-end:.3em}
 .vnow{font-size:calc(1.8*var(--u));font-weight:800;background:var(--ink);color:var(--bg);border-radius:calc(.9*var(--u));
   padding:calc(.2*var(--u)) calc(1*var(--u));white-space:nowrap;flex:none}
 .vtag{align-self:flex-start;font-size:calc(1.8*var(--u));font-weight:800;border-radius:calc(.9*var(--u));padding:calc(.25*var(--u)) calc(1*var(--u));
   background:#E4ECFA;color:#1F3A6B}
 .vtag.gold{background:#FFF1CF;color:#7A4E00}
 .vtag.muted{background:var(--break-bg);color:var(--ink-soft)}
-.vcandle{background:#FFF1CF;border:1.5px solid #E9C46A;border-radius:calc(1.3*var(--u));padding:calc(.9*var(--u)) .7vw;
+.vtag.hol{background:var(--vt-tagbg,#E4ECFA);color:var(--vt-tagfg,#1F3A6B)}
+body.night .vtag.hol{background:color-mix(in srgb,var(--vt-tagfg,#1F3A6B) 35%,#111A17);color:#F2F4F2}
+.vcandle{margin-top:auto;background:#FFF1CF;border:1.5px solid #E9C46A;border-radius:calc(1.3*var(--u));padding:calc(.9*var(--u)) .7vw;
   display:flex;flex-direction:column;gap:calc(.2*var(--u))}
-.vcandle .cn{display:flex;align-items:center;gap:.5vw;font-family:var(--font-display);font-size:calc(2.5*var(--u));
+.vcandle .cn{display:flex;align-items:center;gap:.5vw;font-family:var(--font-display);font-size:calc(2.15*var(--u));white-space:nowrap;
   font-weight:700;color:#7A4E00}
 .vcandle .cn svg{height:calc(2.7*var(--u));width:auto;flex:none}
 .vcandle .ct{font-size:calc(2*var(--u));font-weight:700;color:#5C3D05}
@@ -1011,6 +1085,8 @@ body.night .vkid{background:color-mix(in srgb,var(--c,#8A9691) 18%,#111A17);colo
   .vhead{padding:12px 14px 10px;gap:8px}
   .vhead .vt{gap:10px}
   .vhead svg{height:28px}
+  .vhead img.vicon{height:40px}
+  .vner{font-size:16px}.vush{font-size:13px}
   .vtitle{font-size:22px}
   .vrange{font-size:14px}
   .vgreet{display:none}
@@ -1095,12 +1171,17 @@ body.night .vkid{background:color-mix(in srgb,var(--c,#8A9691) 18%,#111A17);colo
       <div class="shirtcap">חולצה לבנה</div>
       <div class="shirtreason" id="shirtreason"></div>
     </div>
+    <section class="nextweek hidden" id="nextweek" aria-label="השבוע הבא"></section>
+    <section class="rings hidden" id="rings" aria-label="הנקודות שלנו"></section>
     <section class="ptcard hidden" id="ptcard" aria-label="הצנצנת המשפחתית"></section>
   </div>
 
   <div class="notes">
     <div class="note hidden" id="parentnote"></div>
   </div>
+
+  <!-- עיגולי הנקודות בשורה דקה — רק כשיש הודעה על כל הלוח -->
+  <div class="ringstrip hidden" id="ringstrip" aria-label="הנקודות שלנו"></div>
 
   <!-- כיסוי מלא של הלוח: יושב מתחת להערת ההורים, במקום מערכת השעות -->
   <div id="fullcover" class="hidden">
@@ -2530,14 +2611,15 @@ function k4Box(k){
 /* האם חלק מוצג עכשיו (משבצות/צנצנת/פסים/מסך מלא) — לפי המתגים והשעון */
 function partOn(part){
   if(!PSC) return part!=='screen' && part!=='boxes' ? true : part==='boxes';
+  if(part==='rings' && !(PSC.PARTS && PSC.PARTS.rings)) return String((PTS.raw||{}).board_show_rings||'')!=='0' && !document.body.classList.contains('shabbat');
   return PSC.partState(part,PTS.raw||{},nowMs(),israelNow(),{shabbat:document.body.classList.contains('shabbat')}).on;
 }
 let K4_SIG='';
-function kids4Tick(){ const sig=partOn('boxes')+'|'+partOn('jar'); if(sig!==K4_SIG){ renderKids4(); renderJarCard(); } }
+function kids4Tick(){ const sig=partOn('boxes')+'|'+partOn('jar')+'|'+partOn('rings'); if(sig!==K4_SIG){ renderKids4(); renderJarCard(); renderRings(); } }
 function renderKids4(){
   const box=$('kids4');
   const showBoxes=partOn('boxes');
-  K4_SIG=showBoxes+'|'+partOn('jar');
+  K4_SIG=showBoxes+'|'+partOn('jar')+'|'+partOn('rings');
   if(!PTS.show || document.body.classList.contains('shabbat')){ box.classList.add('hidden'); box.innerHTML=''; return; }
   const kids=PTS.kids.filter(k=>k.points_enabled!==false && goalOf(k.id));
   /* מחוץ לשעות: המקום נשאר ריק — שום דבר לא זז ולא מתרחב */
@@ -2580,8 +2662,37 @@ function renderJarCard(){
   box.classList.toggle('glow',glow);
   box.classList.toggle('hidden',!html);
 }
+/* עיגולי הנקודות — כרטיס בשורה העליונה, ושורה דקה כשיש הודעה על כל הלוח */
+const JAR_MINI='<svg viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8v3l2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7l2-2z"/><path d="M4.5 13h11v7.5H4.5z" fill="#E0A93B" stroke="none"/></svg>';
+function ringsHtml(strip){
+  const kids=(PTS.kids||[]).filter(k=>k.points_enabled!==false && goalOf(k.id));
+  if(!kids.length) return '';
+  const fam=goalOf(null);
+  let jar='';
+  if(fam){ const p=goalProgress(fam); jar=`<span class="rjar">${JAR_MINI}צנצנת <b>${Math.min(p.sum,fam.target)}/${fam.target}</b></span>`; }
+  const items=kids.map(k=>{
+    const g=goalOf(k.id), p=goalProgress(g);
+    const frac=g.needs_setup?0:Math.min(1,p.sum/Math.max(1,g.target));
+    const reached=p.reached && !g.needs_setup;
+    return `<div class="ring${reached?' done':''}${frac<=0?' zero':''}" style="--c:${esc(k.color)};--cb:${esc(k.bg||'#EEF1EE')}" data-kid="${k.id}" data-frac="${frac.toFixed(3)}">`+
+      `<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rb" cx="50" cy="50" r="40"/>`+
+      `<circle class="rf" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="${(frac*100).toFixed(1)} 100" transform="rotate(-90 50 50)"/>`+
+      `<text x="50" y="59" text-anchor="middle">${p.sum}</text></svg><b>${esc(k.name)}</b></div>`;
+  }).join('');
+  return strip ? `<span class="rtitle">הנקודות שלנו</span>${items}${jar}`
+               : `<div class="rhead"><span class="rtitle">הנקודות שלנו</span>${jar}</div><div class="rrow">${items}</div>`;
+}
+function renderRings(){
+  const box=$('rings'), strip=$('ringstrip');
+  if(!box||!strip) return;
+  const on=PTS.show && partOn('rings') && !document.body.classList.contains('shabbat');
+  const h=on?ringsHtml(false):'';
+  box.innerHTML=h; box.classList.toggle('hidden',!h);
+  const sh=on?ringsHtml(true):'';
+  strip.innerHTML=sh; strip.classList.toggle('hidden',!sh);
+}
 /* נשמר בשם הישן — render() קורא לו */
-function renderPointsCard(cardKidNames){ PT_CARD_NAMES=cardKidNames||[]; $('ptstrip').classList.add('hidden'); renderKids4(); renderJarCard(); }
+function renderPointsCard(cardKidNames){ PT_CARD_NAMES=cardKidNames||[]; $('ptstrip').classList.add('hidden'); renderKids4(); renderJarCard(); renderRings(); }
 
 /* ============================================================
    מסך הנקודות המלא (16.11.2026) — מכסה את כל הלוח רק כשמפעילים:
@@ -2740,9 +2851,15 @@ function renderCoverNote(el,raw){
 }
 
 function fitToScreen(){
-  if(window.innerWidth <= window.innerHeight) return;   // בטלפון מותרת גלילה
+  if(window.innerWidth <= window.innerHeight){            // בטלפון מותרת גלילה
+    const a=$('app'); if(a){ a.style.minHeight=''; a.style.height=''; }
+    return;
+  }
 
   const root=document.documentElement, app=$('app');
+  /* הגובה הנראה בפועל (בטלפון שורת הכתובת מסתירה חלק מ-100vh) — לפיו מתאימים */
+  app.style.minHeight=window.innerHeight+'px';
+  app.style.height=document.body.classList.contains('vacation')?window.innerHeight+'px':'';
 
   /* כיסוי מוגדל: הכותרת נשארת בגודל האחרון של הלוח הרגיל, וההודעה מותאמת בנפרד */
   if(document.body.classList.contains('covering')){
@@ -2757,7 +2874,7 @@ function fitToScreen(){
   const overflows=()=>{
     if(app.scrollHeight > window.innerHeight+1) return true;
     if(app.scrollWidth  > window.innerWidth +1) return true;
-    for(const el of app.querySelectorAll('td,th,.note,.chent,.wtip,.shirtcap,.shirtreason,.lsubj,.ltime,.mealchip .mv,.kidname,.schedtitle .sysday,.schednote,.covertitle,.covermsg,.coverlist li,.wear,.wxchip,.w3t,.w3m,.kpts .kpt,.ptcard .ptp,.goaltag,.ptkid .xs,.ptkid .xn')){
+    for(const el of app.querySelectorAll('td,th,.note,.chent,.wtip,.shirtcap,.shirtreason,.lsubj,.ltime,.mealchip .mv,.kidname,.schedtitle .sysday,.schednote,.covertitle,.covermsg,.coverlist li,.wear,.wxchip,.w3t,.w3m,.kpts .kpt,.ptcard .ptp,.goaltag,.ptkid .xs,.ptkid .xn,.nwd')){
       if(el.scrollHeight > el.clientHeight+2) return true;   // טקסט נחתך לגובה
       if(el.scrollWidth  > el.clientWidth +2) return true;   // טקסט נחתך לרוחב
     }
@@ -3086,7 +3203,19 @@ const VAC_NER=['ראשון','שני','שלישי','רביעי','חמישי','ש�
 const VAC_FRI_HALACHA='לא מדליקים אחרי השקיעה. הנרות צריכים לדלוק עד חצי שעה אחרי צאת הכוכבים.';
 const HEB_EN_PARTS=new Intl.DateTimeFormat('en-u-ca-hebrew-nu-latn',{day:'numeric',month:'long'});
 const CANDLE_SVG='<svg viewBox="0 0 22 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 12h8v12H7z"/><path d="M11 2c-2 2.6-2 4.2 0 5.4 2-1.2 2-2.8 0-5.4z" fill="#E0A93B" stroke="#B9770E"/></svg>';
-const MENORAH_SVG='<svg viewBox="0 0 74 48" fill="none" stroke="var(--vt-acc,#F2C35B)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M37 14v26M8 22a29 18 0 0 0 58 0M16 22a21 13 0 0 0 42 0M24 22a13 8 0 0 0 26 0M30 22a7 4 0 0 0 14 0M25 46h24M37 40v6"/><path d="M8 22v-6M16 22v-6M24 22v-6M30 22v-6M44 22v-6M50 22v-6M58 22v-6M66 22v-6M37 14v-6"/><path d="M37 3c-1.6 2-1.6 3.2 0 4 1.6-.8 1.6-2 0-4z" fill="var(--vt-acc,#F2C35B)"/></svg>';
+/* חנוכייה בכותרת: הנרות עומדים מימין (מוסיפים מימין), מספר הדולקים = lit */
+function menorahSvg(lit){
+  const xs=[6,14,22,30,44,52,60,68];
+  let h='<svg class="vmenorah" data-lit="'+lit+'" viewBox="0 0 74 52" fill="none" stroke="var(--vt-acc,#F2C35B)" stroke-width="2" stroke-linecap="round" aria-label="'+(lit?lit+' נרות':'חנוכייה')+'" role="img">'+
+    '<path d="M37 18v24M6 26a31 18 0 0 0 62 0M14 26a23 13 0 0 0 46 0M22 26a15 8 0 0 0 30 0M30 26a7 4 0 0 0 14 0M25 50h24M37 42v8"/>';
+  xs.forEach((x,i)=>{
+    h+='<path d="M'+x+' 26v-4"/>';
+    if(i>=8-lit) h+='<path d="M'+x+' 21v-6" stroke-width="2.6"/><path class="fl" d="M'+x+' 8c-1.6 2-1.6 3.4 0 4.4 1.6-1 1.6-2.4 0-4.4z" fill="var(--vt-acc,#F2C35B)"/>';
+  });
+  return h+'<path d="M37 18v-6" stroke-width="2.6"/><path d="M37 2c-1.6 2-1.6 3.4 0 4.4 1.6-1 1.6-2.4 0-4.4z" fill="var(--vt-acc,#F2C35B)"/></svg>';
+}
+const VAC_USHPIZIN=['אברהם','יצחק','יעקב','משה','אהרן','יוסף','דוד'];   // ט״ו–כ״א בתשרי (יוסף ביום השישי)
+const MEGILLAH_IMG='<img class="vmeg" src="img/megillah.svg" alt="">';
 
 function vacNoon(d){ return new Date(d.getFullYear(),d.getMonth(),d.getDate(),12,0,0); }
 function vacAdd(d,n){ return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12,0,0); }
@@ -3118,6 +3247,41 @@ function roshChodeshTag(d){
   }
   return '';
 }
+function ushpizinOf(d){
+  const x=hebDM(d);
+  return (/^Tishri/.test(x.month) && x.day>=15 && x.day<=21) ? VAC_USHPIZIN[x.day-15] : '';
+}
+/* רק חגים ומועדים מוכרים — בלי ימי זיכרון קטנים (חג הבנות, סיגד, יום הרצל וכו׳) */
+const HOLIDAY_TAG_OK=/^(Erev (Pesach|Sukkot|Shavuot|Rosh Hashana|Yom Kippur)|Pesach (I|II|III|IV|V|VI|VII)\b|Sukkot|Shavuot|Rosh Hashana( \d+| II)$|Yom Kippur|Shmini Atzeret|Simchat Torah|Purim$|Shushan Purim$|Ta'anit Esther|Tzom Gedaliah|Asara B'Tevet|Tzom Tammuz|Tish'a B'Av|Erev Tish'a B'Av|Tu BiShvat|Lag BaOmer|Yom HaShoah|Yom HaZikaron|Yom HaAtzma'ut|Yom Yerushalayim)/;
+/* תגי חג מהלוח העברי (בלי חנוכה וראש חודש — להם יש תגים משלהם) */
+function holidayTags(d){
+  if(!hebcal) return [];
+  try{
+    const {HebrewCalendar,flags}=hebcal;
+    const s=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+    const want=flags.CHAG|flags.EREV|flags.CHOL_HAMOED|flags.MINOR_HOLIDAY|flags.MINOR_FAST|flags.MAJOR_FAST|flags.MODERN_HOLIDAY;
+    const out=[];
+    for(const ev of HebrewCalendar.calendar({start:s,end:s,il:true})){
+      const desc=ev.getDesc(), f=ev.getFlags();
+      if(!(f & want) || (f & flags.CHANUKAH_CANDLES) || (f & flags.ROSH_CHODESH)) continue;
+      if(!HOLIDAY_TAG_OK.test(desc)) continue;
+      let t;
+      if(/^Pesach (II|III|IV|V|VI) \(CH''M\)$/.test(desc)) t='חול המועד פסח';
+      else if(/^Sukkot (II|III|IV|V|VI) \(CH''M\)$/.test(desc)) t='חול המועד סוכות';
+      else if(/Hoshana Raba/.test(desc)) t='הושענא רבה';
+      else if(desc==='Shmini Atzeret') t='שמיני עצרת · שמחת תורה';
+      else if(desc==='Pesach I') t='פסח';
+      else if(desc==='Pesach VII') t='שביעי של פסח';
+      else if(desc==='Sukkot I') t='סוכות';
+      else if(/^Rosh Hashana \d+$/.test(desc)) t='ראש השנה';
+      else if(desc==='Rosh Hashana II') t='ראש השנה · יום ב׳';
+      else if(desc==='Shavuot') t='שבועות';
+      else t=stripNikud(ev.render('he')||'').trim();
+      if(t && !out.includes(t)) out.push(t);
+    }
+    return out;
+  }catch(e){ return []; }
+}
 function sunsetHM(d){
   if(!hebcal) return '';
   try{
@@ -3126,6 +3290,37 @@ function sunsetHM(d){
     const t=new Zmanim(loc,vacNoon(d),false).sunset();
     return (t && !isNaN(t.getTime())) ? CLOCK_FMT.format(t) : '';
   }catch(e){ return ''; }
+}
+function sunsetAt(d){
+  if(!hebcal) return null;
+  try{
+    const {Zmanim,Location}=hebcal;
+    const loc=new Location(CONFIG.LAT,CONFIG.LON,true,CONFIG.TIMEZONE,'Custom','IL');
+    const t=new Zmanim(loc,vacNoon(d),false).sunset();
+    return (t && !isNaN(t.getTime())) ? t : null;
+  }catch(e){ return null; }
+}
+/* מתי מדליקים חנוכה בערב של d: שעה ידנית > בשישי נרות שבת > במוצ"ש הבדלה > שקיעה */
+function vacLightAt(d,plan){
+  const iso=isoOf(d), dow=d.getDay();
+  const ov=(plan||[]).find(r=>r.date===iso && r.activity_type==='candle' && r.time);
+  if(ov) return atTimeOn(vacNoon(d),String(ov.time).slice(0,5));
+  const wins=SHABBAT_WINDOWS||[];
+  if(dow===5){ const w=wins.find(x=>x.candles && israelIsoOf(x.candles)===iso); if(w) return new Date(w.candles); }
+  if(dow===6){ const w=wins.find(x=>x.havdala && israelIsoOf(x.havdala)===iso); if(w) return new Date(w.havdala); }
+  return sunsetAt(d);
+}
+/* כמה נרות בחנוכייה שבכותרת: נרות היום, ומחצי שעה לפני ההדלקה — נרות הערב */
+function headerLit(plan){
+  const today=vacNoon(israelNow());
+  const k=chanukahK(today);
+  let lit=(k>=1 && k<=8)?k:0;
+  const next=(k>=0 && k<=7)?k+1:0;
+  if(next){
+    const t=vacLightAt(today,plan);
+    if(t && nowMs()>=t.getTime()-30*60*1000) lit=next;
+  }
+  return lit;
 }
 function parashaOn(d){
   if(!hebcal) return '';
@@ -3156,11 +3351,13 @@ function vacStateFor(iso,manual){
 }
 function vacTheme(name){
   const n=name||'';
-  if(n.includes('חנוכה')) return {bg:'#1F3A6B',acc:'#F2C35B',soft:'#C9D6EE',greet:'חג אורים שמח',icon:MENORAH_SVG};
-  if(n.includes('פסח'))   return {bg:'#24553F',acc:'#F2C35B',soft:'#CFE3D6',greet:'חג כשר ושמח',icon:''};
-  if(n.includes('סוכות')) return {bg:'#2D5A4A',acc:'#F2C35B',soft:'#CFE3D6',greet:'חג סוכות שמח',icon:''};
-  if(n.includes('פורים')) return {bg:'#4B2E83',acc:'#F5B8D0',soft:'#DCD2F0',greet:'פורים שמח',icon:''};
-  return {bg:'#1D5C7A',acc:'#FFC46B',soft:'#CBE3EE',greet:'חופש נעים',icon:''};
+  const im=f=>'<img class="vicon" src="img/holiday-'+f+'.png" alt="">';
+  if(n.includes('חנוכה')) return {key:'chanukah',bg:'#1F3A6B',acc:'#F2C35B',soft:'#C9D6EE',tagbg:'#E4ECFA',tagfg:'#1F3A6B',greet:'חג אורים שמח',icon:'MENORAH'};
+  if(n.includes('פסח'))   return {key:'pesach',bg:'#6B1E2E',acc:'#F2C35B',soft:'#EBCBD1',tagbg:'#F7E3E7',tagfg:'#6B1E2E',greet:'חג כשר ושמח',icon:im('pesach')};
+  if(n.includes('סוכות')) return {key:'sukkot',bg:'#2D5A4A',acc:'#F2C35B',soft:'#CFE3D6',tagbg:'#E3F1E8',tagfg:'#1E5437',greet:'חג סוכות שמח',icon:im('sukkot')};
+  if(n.includes('פורים')) return {key:'purim',bg:'#4B2E83',acc:'#F5B8D0',soft:'#DCD2F0',tagbg:'#EEE7FA',tagfg:'#4B2E83',greet:'פורים שמח',icon:im('purim')};
+  if(/החופש הגדול|חופש גדול|קיץ/.test(n)) return {key:'summer',bg:'#1D5C7A',acc:'#FFC46B',soft:'#CBE3EE',tagbg:'#E3EFF5',tagfg:'#1D5C7A',greet:'חופש נעים',icon:im('summer')};
+  return {key:'other',bg:'#1D5C7A',acc:'#FFC46B',soft:'#CBE3EE',tagbg:'#E3EFF5',tagfg:'#1D5C7A',greet:'חופש נעים',icon:''};
 }
 function vacRangeText(fromIso,toIso){
   const [,m1,d1]=String(fromIso).split('-').map(Number);
@@ -3186,21 +3383,34 @@ function vacDayHtml(d,ctx){
   if(iso===ctx.todayIso){ cls.push('today'); badge='<span class="vnow">היום</span>'; }
   else if(iso<ctx.todayIso) cls.push('past');
   else if(iso===ctx.boardIso && !ctx.todayInWeek){ cls.push('today'); badge='<span class="vnow">מחר</span>'; }
-  let h=`<div class="vdh"><div><div class="vdn">${DAY_FULL[DAYS[dow]]}</div>`+
-        `<div class="vdd"><span class="n">${d.getDate()}.${d.getMonth()+1}</span> · ${esc(hebShortDate(d))}</div></div>${badge}</div>`;
+  const k=chanukahK(d);
+  const dayNer=(k>=1 && k<=8)?`<span class="vner"> · נר ${VAC_NER[k-1]}</span>`:'';
+  const ush=ushpizinOf(d);
+  let h=`<div class="vdh"><div><div class="vdn">${DAY_FULL[DAYS[dow]]}${dayNer}</div>`+
+        `<div class="vdd"><span class="n">${d.getDate()}.${d.getMonth()+1}</span> · ${esc(hebShortDate(d))}</div>`+
+        (ush?`<div class="vush">אושפיזין: ${esc(ush)}</div>`:'')+`</div>${badge}</div>`;
 
   const rc=roshChodeshTag(d);
   if(rc) h+=`<span class="vtag">${esc(rc)}</span>`;
-  const k=chanukahK(d);
   if(k===8) h+='<span class="vtag gold">זאת חנוכה</span>';
+  holidayTags(d).forEach(t=>{ h+=`<span class="vtag hol">${esc(t)}</span>`; });
   if(!isSat && !vacStateFor(iso,ctx.manual).on) h+='<span class="vtag muted">יום לימודים</span>';
   if(isSat){ const p=parashaOn(d); if(p) h+=`<div class="vsub">${esc(p)}</div>`; }
 
   const rows=ctx.plan.filter(r=>r.date===iso);
+  rows.filter(r=>r.activity_type!=='candle')
+      .sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')))
+      .forEach(r=>{
+        const meg=/מגילה/.test(String(r.activity||''))?MEGILLAH_IMG:'';
+        h+='<div class="vev">'+(r.time?`<span class="et">${esc(String(r.time).slice(0,5))}</span>`:'')+
+           `<span class="en">${meg}${esc(r.activity||'')}</span>`+
+           (r.note&&r.note.trim()?`<span class="ex">${esc(r.note.trim())}</span>`:'')+
+           vacKidChips(r.kid)+'</div>';
+      });
   const ov=rows.find(r=>r.activity_type==='candle');
   const ner=(k>=0 && k<=7)?k+1:0;
   if(ner || ov){
-    const name=ner?'נר '+VAC_NER[ner-1]:'הדלקת נרות';
+    const name=ner?'הדלקת נר '+VAC_NER[ner-1]:'הדלקת נרות';
     const t=ov&&ov.time ? String(ov.time).slice(0,5) : ((isFri||isSat)?'':sunsetHM(d));
     const place=ov&&ov.activity&&ov.activity.trim() ? ov.activity.trim()
                : (isFri?'לפני נרות שבת':(isSat?'אחרי צאת השבת':'בבית'));
@@ -3211,14 +3421,6 @@ function vacDayHtml(d,ctx){
     h+=`<div class="vcandle"><div class="cn">${CANDLE_SVG}${esc(name)}</div><div class="ct">${ct}</div>`+
        extras.map(x=>`<div class="cx">${esc(x)}</div>`).join('')+'</div>';
   }
-  rows.filter(r=>r.activity_type!=='candle')
-      .sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')))
-      .forEach(r=>{
-        h+='<div class="vev">'+(r.time?`<span class="et">${esc(String(r.time).slice(0,5))}</span>`:'')+
-           `<span class="en">${esc(r.activity||'')}</span>`+
-           (r.note&&r.note.trim()?`<span class="ex">${esc(r.note.trim())}</span>`:'')+
-           vacKidChips(r.kid)+'</div>';
-      });
   return `<div class="${cls.join(' ')}" data-iso="${iso}">${h}</div>`;
 }
 /* מחזיר true כשהלוח מוצג */
@@ -3230,7 +3432,7 @@ function renderVacation(settingsRows,plan){
   const board=now.getHours()>=CONFIG.SWITCH_HOUR ? vacAdd(today,1) : today;
   const st=vacStateFor(isoOf(board),manual);
   document.body.classList.toggle('vacation',st.on);
-  if(!st.on){ box.classList.add('hidden'); box.innerHTML=''; return false; }
+  if(!st.on){ box.classList.add('hidden'); box.innerHTML=''; renderNextWeek(false); return false; }
   const sun=vacAdd(board,-board.getDay());
   const days=[0,1,2,3,4,5,6].map(i=>vacAdd(sun,i));
   const todayIso=isoOf(today);
@@ -3242,12 +3444,36 @@ function renderVacation(settingsRows,plan){
   box.style.setProperty('--vt-bg',th.bg);
   box.style.setProperty('--vt-acc',th.acc);
   box.style.setProperty('--vt-soft',th.soft);
-  box.innerHTML=`<div class="vhead"><div class="vt">${th.icon}<div class="vtitle">${esc(title)}</div>`+
+  box.style.setProperty('--vt-tagbg',th.tagbg);
+  box.style.setProperty('--vt-tagfg',th.tagfg);
+  box.dataset.theme=th.key;
+  const icon=th.icon==='MENORAH'?menorahSvg(headerLit(plan)):th.icon;
+  box.innerHTML=`<div class="vhead"><div class="vt">${icon}<div class="vtitle">${esc(title)}</div>`+
     (range?`<span class="vrange">${esc(range)}</span>`:'')+`</div><span class="vgreet">${esc(th.greet)}</span></div>`+
     '<div class="vgrid">'+days.slice(0,5).map(d=>vacDayHtml(d,ctx)).join('')+
     '<div class="vpair">'+vacDayHtml(days[5],ctx)+vacDayHtml(days[6],ctx)+'</div></div>';
   box.classList.remove('hidden');
+  renderNextWeek(th.key==='summer',sun,plan||[]);
   return true;
+}
+/* השבוע הבא — שישה ימים (א׳–ו׳), עד שני אירועים ליום */
+function renderNextWeek(on,sunday,plan){
+  const box=$('nextweek');
+  document.body.classList.toggle('nw',!!on);
+  if(!on){ box.classList.add('hidden'); box.innerHTML=''; return; }
+  const start=vacAdd(sunday,7);
+  const days=[0,1,2,3,4,5].map(i=>vacAdd(start,i));
+  const cols=days.map(d=>{
+    const iso=isoOf(d);
+    const evs=plan.filter(r=>r.date===iso && r.activity_type!=='candle')
+                  .sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
+    const shown=evs.slice(0,2), more=evs.length-shown.length;
+    return `<div class="nwd" data-iso="${iso}"><div class="dn"><b>${DAY_FULL[DAYS[d.getDay()]]}</b><span>${d.getDate()}.${d.getMonth()+1}</span></div>`+
+      (shown.length?shown.map(r=>`<div class="nwe">${r.time?`<i>${esc(String(r.time).slice(0,5))}</i>`:''}<span>${esc(r.activity||'')}</span></div>`).join(''):'<div class="none">—</div>')+
+      (more>0?`<div class="more">ועוד ${more}</div>`:'')+'</div>';
+  }).join('');
+  box.innerHTML=`<div class="nwh"><b>השבוע הבא</b><span>${days[0].getDate()}–${days[5].getDate()}.${days[5].getMonth()+1}</span></div><div class="nwgrid">${cols}</div>`;
+  box.classList.remove('hidden');
 }
 
 async function render(){
@@ -3288,6 +3514,7 @@ async function render(){
     $('shirtbox').classList.remove('on');
     $('vacboard').classList.add('hidden');
     document.body.classList.remove('vacation');
+    renderNextWeek(false);
   }else{
     document.body.classList.remove('shabbat');
     $('holiday').classList.remove('on');
@@ -3409,6 +3636,7 @@ async function render(){
         $('shirtbox').classList.remove('on');
         $('vacboard').classList.add('hidden');
         document.body.classList.remove('vacation');
+        renderNextWeek(false);
       }else{
         $('fullcover').classList.add('hidden');
       }

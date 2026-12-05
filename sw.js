@@ -1,5 +1,5 @@
 /* Service Worker — מאפשר פתיחה כאפליקציה והצגה מהירה */
-const CACHE = 'family-dashboard-v5';   /* v5 (16.11.2026 סבב 2): ארבעה מתגים — boardtoggles.js */
+const CACHE = 'family-dashboard-v6';   /* v6 (5.12.2026): לוח חופש סבב 2 — עיגולי נקודות, חגים, השבוע הבא */
 const SHELL = ['./', './index.html', './control.html', './daily.html', './points.html',
                './access.js', './ptscreen.js', './boardtoggles.js', './manifest.json', './points.webmanifest',
                './icon-192.png', './icon-512.png', './medal-180.png', './medal-192.png', './medal-512.png',
