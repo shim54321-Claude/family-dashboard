@@ -33,6 +33,7 @@
   --font-body:'Assistant',Arial,Helvetica,sans-serif;
   --tap:48px;                 /* יעד מגע מינימלי בכל הממשק */
   --soft:#F1F4F1;
+  --edge:#7F8C87;             /* מסגרת כפתור שלא נבחר — ניגודיות 3.5:1 מול הכרטיס */
 }
 body.night{
   --bg:#111A17; --bg-warm:#141E1A;
@@ -42,6 +43,7 @@ body.night{
   --ok:#5AA87C; --danger:#E08585;
   --kid-ink:#E8EDEA;
   --soft:#1C2622;
+  --edge:#6E7F78;             /* 3.8:1 מול הכרטיס הכהה */
 }
 
 *{margin:0;padding:0;box-sizing:border-box}
@@ -97,24 +99,27 @@ button.ghost{background:transparent;color:var(--ink-soft);border:1px solid var(-
   padding:16px;margin-bottom:12px}
 .card h2{margin-bottom:12px}
 
-/* --- חולצה לבנה: שני לחצנים ריבועיים (סעיף 6ב) --- */
-.shirthead{display:flex;gap:12px;align-items:center;margin-bottom:14px}
-.shirthead svg{height:46px;width:auto;flex-shrink:0}
-.shirtstate{font-size:16px;font-weight:900}
-.shirtstate.on{color:var(--alert)}
-.shirtstate.off{color:var(--ink-soft)}
-.sqrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.sqbtn{aspect-ratio:1/1;min-height:0;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;gap:4px;border-radius:16px;
-  background:transparent;color:var(--ink-soft);border:2px solid var(--line);
-  font-family:var(--font-display);font-size:19px;font-weight:900;padding:8px}
-.sqbtn .sub{font-family:var(--font-body);font-size:12.5px;font-weight:700;
-  line-height:1.25;text-align:center}
-.sqbtn svg{height:30px;width:auto}
-.sqbtn svg path{fill:none;stroke:currentColor;stroke-width:6;stroke-linejoin:round}
-/* מצב נבחר זהה בכל הממשק — מילוי דיו מלא, בדיוק כמו כפתורי התפוגה */
-.sqbtn.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.sqbtn.on svg path{fill:var(--bg);stroke:var(--bg)}
+/* --- חולצה לבנה: שורה אחת צרה (6.12.2026, סבב 3) ---
+   נדרשת = כפתור מלא, כמו כל מצב נבחר בממשק; לא נדרשת = מסגרת בלבד.
+   המשמעות כתובה גם במילים ("✓ נדרשת" / "לא נדרשת") כדי שלא תהיה תלויה בצבע:
+   במצב לילה המילוי בהיר והטקסט כהה, ועדיין ברור מה נבחר. */
+.shirtrow{display:flex;align-items:center;gap:6px}
+.shirtttl{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:6px}
+.shirtttl svg{height:26px;width:auto;flex-shrink:0}
+.card .shirtttl h2{margin:0;font-size:16px;line-height:1.15}
+/* רוחב מינימלי לפי שם היום הארוך ביותר ("היום · חמישי", 78px). בטלפון צר
+   הכפתורים לא נחתכים — הכותרת נשברת לשתי שורות במקום */
+.shbtn{flex:1 1 0;min-width:94px;min-height:52px;padding:5px 4px;border-radius:12px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  background:transparent;color:var(--ink);border:2px solid var(--edge)}
+.shbtn .d{font-family:var(--font-display);font-size:14.5px;font-weight:800;line-height:1.2;
+  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shbtn .s{font-size:13px;font-weight:700;line-height:1.2;color:var(--ink-soft);white-space:nowrap}
+.shbtn.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.shbtn.on .s{color:var(--bg);font-weight:800}
+.shirtwhy{font-size:13px;font-weight:700;color:var(--ink-soft);margin-top:8px;line-height:1.35}
+.shirtwhy.hidden{display:none}
+@media (max-width:340px){.shirtttl svg{display:none}}
 
 /* --- אוכל --- */
 .foodrow{position:relative;margin-bottom:14px}
@@ -347,7 +352,7 @@ body.night .iconbtn{border-color:var(--line)}
     </div>
 
     <!-- הערה לילדים -->
-    <div class="card">
+    <div class="card" id="noteCard">
       <h2>הערה לילדים</h2>
       <div class="notestate hidden" id="noteState" role="status"></div>
       <textarea id="noteText" rows="2" placeholder="מוצגת בראש המסך בבית"></textarea>
@@ -435,28 +440,25 @@ body.night .iconbtn{border-color:var(--line)}
 
     </div>
 
-    <!-- כרטיס חופשות קטן — העריכה עצמה בלוח הבקרה › חופשות (6.12.2026) -->
+    <!-- כרטיס חופשות קטן — העריכה עצמה בלוח הבקרה › חופשות (6.12.2026).
+         בימי חופש הוא עובר לראש המסך, מעל ההערה (placeVacCard). -->
     <div id="vacCard" style="margin-bottom:14px"></div>
 
-    <!-- חולצה לבנה -->
-    <div class="card">
-      <h2>חולצה לבנה</h2>
-      <div class="shirthead">
-        <svg viewBox="0 0 100 92" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M34 6 L18 14 L4 30 L16 42 L24 34 L24 86 L76 86 L76 34 L84 42 L96 30 L82 14 L66 6
-                   C66 6 62 16 50 16 C38 16 34 6 34 6 Z"
-                fill="#FFFFFF" stroke="#2A2A2E" stroke-width="3.5" stroke-linejoin="round"/>
-        </svg>
-        <div class="shirtstate" id="shirtState">—</div>
+    <!-- חולצה לבנה — שורה אחת: כותרת ושני כפתורים, היום ומחר (6.12.2026, סבב 3) -->
+    <div class="card" id="shirtCard">
+      <div class="shirtrow">
+        <div class="shirtttl">
+          <svg viewBox="0 0 100 92" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M34 6 L18 14 L4 30 L16 42 L24 34 L24 86 L76 86 L76 34 L84 42 L96 30 L82 14 L66 6
+                     C66 6 62 16 50 16 C38 16 34 6 34 6 Z"
+                  fill="#FFFFFF" stroke="#2A2A2E" stroke-width="3.5" stroke-linejoin="round"/>
+          </svg>
+          <h2>חולצה לבנה</h2>
+        </div>
+        <button class="shbtn" id="sqToday" aria-pressed="false"><span class="d" id="sqTodayDay">היום</span><span class="s" id="sqTodaySub">—</span></button>
+        <button class="shbtn" id="sqTomorrow" aria-pressed="false"><span class="d" id="sqTomorrowDay">מחר</span><span class="s" id="sqTomorrowSub">—</span></button>
       </div>
-      <div class="sqrow">
-        <button class="sqbtn" id="sqToday">
-          <svg viewBox="0 0 100 92" aria-hidden="true"><path d="M34 6 L18 14 L4 30 L16 42 L24 34 L24 86 L76 86 L76 34 L84 42 L96 30 L82 14 L66 6 C66 6 62 16 50 16 C38 16 34 6 34 6 Z"/></svg>
-          <span id="sqTodayDay">היום</span><span class="sub" id="sqTodaySub">—</span></button>
-        <button class="sqbtn" id="sqTomorrow">
-          <svg viewBox="0 0 100 92" aria-hidden="true"><path d="M34 6 L18 14 L4 30 L16 42 L24 34 L24 86 L76 86 L76 34 L84 42 L96 30 L82 14 L66 6 C66 6 62 16 50 16 C38 16 34 6 34 6 Z"/></svg>
-          <span id="sqTomorrowDay">מחר</span><span class="sub" id="sqTomorrowSub">—</span></button>
-      </div>
+      <div class="shirtwhy hidden" id="shirtWhy" role="status"></div>
     </div>
 
     <!-- מה מוצג על הלוח — 4 מתגים (16.11.2026, סבב 2) -->
@@ -593,19 +595,23 @@ function manualShirt(date){ return S.shirts.find(s=>s.date===iso(date))||null; }
 
 function renderShirt(){
   const t=israelNow(); const tm=new Date(t); tm.setDate(tm.getDate()+1);
+  const why=[];
   [['sqToday',t,'היום'],['sqTomorrow',tm,'מחר']].forEach(([id,d,word])=>{
     const btn=$(id), sub=$(id+'Sub'), dayEl=$(id+'Day');
     const r=shirtReason(d), man=manualShirt(d);
     btn.classList.toggle('on', !!r);
+    btn.setAttribute('aria-pressed', r?'true':'false');
     /* שם היום האמיתי, לא רק "היום"/"מחר" — כדי שיהיה ברור על מה לוחצים */
-    if(dayEl) dayEl.textContent = `${word} — יום ${DAY_FULL[DAYS[d.getDay()]]}`;
-    sub.textContent = r ? (man?r:r+' (כלל קבוע)') : 'לא נדרשת';
+    dayEl.textContent = `${word} · ${DAY_FULL[DAYS[d.getDay()]]}`;
+    /* המשמעות במילים ולא רק בצבע — ברור גם במצב לילה (6.12.2026) */
+    sub.textContent = r ? '✓ נדרשת' : 'לא נדרשת';
+    /* הסיבה מופיעה רק כשהיא מוסיפה מידע: כלל קבוע, או סימון עם סיבה משלו */
+    if(r && !man) why.push(`${word}: ${r} (כלל קבוע)`);
+    else if(r && r!=='חולצה לבנה') why.push(`${word}: ${r}`);
   });
-  const {date,isTomorrow}=shown();
-  const r=shirtReason(date);
-  const el=$('shirtState');
-  el.textContent = r ? `${isTomorrow?'מחר':'היום'} — ${r}` : `${isTomorrow?'מחר':'היום'} — לא נדרשת`;
-  el.className='shirtstate '+(r?'on':'off');
+  const w=$('shirtWhy');
+  w.textContent=why.join(' · ');
+  w.classList.toggle('hidden', !why.length);
 }
 
 async function toggleShirt(d,labelHe){
@@ -1461,7 +1467,15 @@ async function start(){
   ovWire();
   ovRenderList();
   qpInit().catch(e=>console.warn("points unavailable",e));
-  VAC.mountVacCard($('vacCard'),{db}).catch(e=>console.warn('vacation card',e));
+  VAC.mountVacCard($('vacCard'),{db}).then(placeVacCard).catch(e=>console.warn('vacation card',e));
+}
+
+/* בימי חופש (מהיום הראשון עד האחרון) כרטיס החופש עולה לראש המסך, מעל ההערה.
+   בשאר הימים הוא נשאר במקומו, אחרי "כיסוי ללוח" (6.12.2026, סבב 3) */
+function placeVacCard(st){
+  if(!(st && st.now)) return;
+  const card=$('vacCard'), top=$('noteCard');
+  if(card && top && card.nextElementSibling!==top) top.parentNode.insertBefore(card, top);
 }
 
 await ACC.parentGate({db,start,legacyEmail:CONFIG.LOGIN_EMAIL});

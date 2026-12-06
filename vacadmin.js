@@ -261,7 +261,8 @@ function statusOf(list, t) {
   return next ? { now: false, v: next } : null;
 }
 
-/* ---------- כרטיס קטן במסך "היום" ---------- */
+/* ---------- כרטיס קטן במסך "היום" ----------
+   מחזיר את המצב ({now, v} או null), כדי שמסך "היום" יעלה את הכרטיס לראש המסך בימי חופש */
 export async function mountVacCard(host, { db, href = 'control.html#vac' }) {
   injectCss();
   const t = todayIso();
@@ -270,7 +271,7 @@ export async function mountVacCard(host, { db, href = 'control.html#vac' }) {
   await loadHebcal();
   if (!st) {
     host.innerHTML = `<a class="vac-mini" href="${href}" style="background:var(--card);border:1px solid var(--line);color:var(--ink)"><div class="b"><div class="k">חופשות</div><div class="n">אין חופשות קרובות</div></div><span class="go" style="border:1px solid var(--line)">לחופשות ›</span></a>`;
-    return;
+    return null;
   }
   const v = st.v, th = theme(v.name);
   if (st.now) {
@@ -281,6 +282,7 @@ export async function mountVacCard(host, { db, href = 'control.html#vac' }) {
     const days = Math.round((parse(v.from) - parse(t)) / 86400000);
     host.innerHTML = `<a class="vac-mini" href="${href}" style="background:var(--card);border:1px solid var(--line);color:var(--ink)"><span style="font-size:26px">🗓️</span><div class="b"><div class="k">החופש הבא</div><div class="n">${esc(v.name || 'חופש משלנו')}</div><div class="s"><span style="direction:ltr;unicode-bidi:isolate">${rangeText(v.from, v.to)}</span> · ${days === 1 ? 'מחר' : 'עוד ' + days + ' ימים'}</div></div><span class="go" style="border:1px solid var(--line)">לחופשות ›</span></a>`;
   }
+  return st;
 }
 
 /* ---------- הלשונית המלאה ---------- */
