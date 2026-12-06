@@ -193,11 +193,12 @@ button.ghost{background:transparent;color:var(--ink-soft);border:1px solid var(-
 
 /* ===== הערה מכסה: בורר טווח בלוח שנה, היקף כיסוי, ועריכה =====
    הרכיב הזה זהה ב-control.html וב-daily.html. כל שינוי כאן צריך לקרות בשניהם. */
-.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.calhead .navb{width:36px;height:36px;min-height:36px;border-radius:9px;
-  border:1px solid var(--line);background:var(--card);font-size:16px;
-  color:var(--ink-soft);padding:0}
-.calhead .mon{font-family:var(--font-display);font-weight:900;font-size:15px}
+/* 6.12.2026: החודש למעלה, ומתחתיו שני כפתורים עם מילים — במקום חצים שלא ברור לאן הם מובילים */
+.calhead{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-bottom:10px}
+.calnav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.calhead .navb{min-height:44px;border-radius:10px;border:1px solid var(--line);
+  background:var(--soft);color:var(--ink);font-size:15px;font-weight:800;padding:8px 10px}
+.calhead .mon{font-family:var(--font-display);font-weight:900;font-size:16px;text-align:center}
 .calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:10px}
 .calgrid .dow{text-align:center;font-size:11px;font-weight:800;
   color:var(--ink-soft);padding-bottom:4px}
@@ -249,10 +250,17 @@ button.ghost{background:transparent;color:var(--ink-soft);border:1px solid var(-
   white-space:nowrap;flex-shrink:0}
 .ovbadge.sched{background:var(--line);color:var(--ink-soft)}
 .ovbadge.full{background:var(--alert-bg);color:var(--alert)}
-.iconbtn{width:36px;height:36px;min-height:36px;border-radius:9px;
-  border:1px solid var(--line);background:var(--card);display:flex;
-  align-items:center;justify-content:center;flex-shrink:0;font-size:15px;padding:0}
-.iconbtn.del{color:var(--danger);border-color:transparent;background:transparent}
+/* 6.12.2026: כפתור עריכה/מחיקה בגודל אצבע, עם סימן כהה וברור (קודם הסימן כמעט לא נראה) */
+.iconbtn{width:44px;height:44px;min-height:44px;border-radius:10px;
+  border:1px solid #C9D1CD;background:var(--card);color:var(--ink);display:flex;
+  align-items:center;justify-content:center;flex-shrink:0;font-size:18px;padding:0}
+body.night .iconbtn{border-color:var(--line)}
+.iconbtn.del{color:var(--danger);border-color:var(--line);background:transparent}
+/* שינוי שעוד לא נשמר */
+.unsaved{margin-top:10px;font-size:14px;font-weight:800;color:var(--alert)}
+.unsaved::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;
+  background:var(--alert);margin-inline-end:6px;vertical-align:1px}
+.unsaved.hidden{display:none}
 /* הפריט שנמצא כרגע בעריכה מסומן, כדי שיהיה ברור מה נטען לטופס */
 .ovitem.editing{outline:2px solid var(--ink);background:var(--card)}
 .editrow{background:var(--card);border:1.5px dashed var(--line);border-radius:12px;
@@ -338,52 +346,6 @@ button.ghost{background:transparent;color:var(--ink-soft);border:1px solid var(-
       <div class="datesub" id="dateSub">—</div>
     </div>
 
-    <!-- כרטיס חופשות קטן — העריכה עצמה בלוח הבקרה › חופשות (6.12.2026) -->
-    <div id="vacCard" style="margin-bottom:14px"></div>
-
-    <!-- חולצה לבנה -->
-    <div class="card">
-      <h2>חולצה לבנה</h2>
-      <div class="shirthead">
-        <svg viewBox="0 0 100 92" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M34 6 L18 14 L4 30 L16 42 L24 34 L24 86 L76 86 L76 34 L84 42 L96 30 L82 14 L66 6
-                   C66 6 62 16 50 16 C38 16 34 6 34 6 Z"
-                fill="#FFFFFF" stroke="#2A2A2E" stroke-width="3.5" stroke-linejoin="round"/>
-        </svg>
-        <div class="shirtstate" id="shirtState">—</div>
-      </div>
-      <div class="sqrow">
-        <button class="sqbtn" id="sqToday">
-          <svg viewBox="0 0 100 92" aria-hidden="true"><path d="M34 6 L18 14 L4 30 L16 42 L24 34 L24 86 L76 86 L76 34 L84 42 L96 30 L82 14 L66 6 C66 6 62 16 50 16 C38 16 34 6 34 6 Z"/></svg>
-          <span id="sqTodayDay">היום</span><span class="sub" id="sqTodaySub">—</span></button>
-        <button class="sqbtn" id="sqTomorrow">
-          <svg viewBox="0 0 100 92" aria-hidden="true"><path d="M34 6 L18 14 L4 30 L16 42 L24 34 L24 86 L76 86 L76 34 L84 42 L96 30 L82 14 L66 6 C66 6 62 16 50 16 C38 16 34 6 34 6 Z"/></svg>
-          <span id="sqTomorrowDay">מחר</span><span class="sub" id="sqTomorrowSub">—</span></button>
-      </div>
-    </div>
-
-    <!-- ארוחת עשר -->
-    <div class="card">
-      <h2>ארוחת עשר</h2>
-      <label>לאיזה יום</label>
-      <input type="date" id="foodDate">
-      <div id="foodRows" style="margin-top:14px"></div>
-      <button style="width:100%;margin-top:6px" id="foodSave">שמירה</button>
-    </div>
-
-    <!-- מה מוצג על הלוח — 4 מתגים (16.11.2026, סבב 2) -->
-    <div id="boardToggles"></div>
-    <!-- נקודות מהירות (10.11.2026) — 4 המעשים הנפוצים; ההגדרות באפליקציית "נקודות" -->
-    <div class="card qpcard">
-      <div class="qphead"><h2>★ נקודות מהירות</h2></div>
-      <div class="qpkids" id="qpKids"></div>
-      <label id="qpLbl">הכי בשימוש</label>
-      <div class="qpacts" id="qpActs"></div>
-      <div class="qpdone hidden" id="qpDone"><span id="qpDoneTxt"></span><button type="button" class="ghost" id="qpUndo">ביטול</button></div>
-      <div class="qpfoot"><a href="points.html">לאפליקציה המלאה ›</a></div>
-    </div>
-
-
     <!-- הערה לילדים -->
     <div class="card">
       <h2>הערה לילדים</h2>
@@ -400,18 +362,31 @@ button.ghost{background:transparent;color:var(--ink-soft);border:1px solid var(-
         <input type="datetime-local" id="expAt">
       </div>
       <div class="expnow" id="expNow"></div>
+      <div class="unsaved hidden" id="noteDirty" role="status">לא נשמר עדיין</div>
       <button style="width:100%;margin-top:12px" id="noteSave">שמירה</button>
+    </div>
+
+    <!-- נקודות מהירות (10.11.2026) — 4 המעשים הנפוצים; ההגדרות באפליקציית "נקודות" -->
+    <div class="card qpcard">
+      <div class="qphead"><h2>★ נקודות מהירות</h2></div>
+      <div class="qpkids" id="qpKids"></div>
+      <label id="qpLbl">הכי בשימוש</label>
+      <div class="qpacts" id="qpActs"></div>
+      <div class="qpdone hidden" id="qpDone"><span id="qpDoneTxt"></span><button type="button" class="ghost" id="qpUndo">ביטול</button></div>
+      <div class="qpfoot"><a href="points.html">לאפליקציה המלאה ›</a></div>
     </div>
 
     <!-- הערה שמכסה את מערכת השעות -->
     <div class="card">
-      <h2>הערה שמכסה את מערכת השעות</h2>
+      <h2>כיסוי ללוח</h2>
       <div class="datesub" style="margin-bottom:10px">לחיצה על יום אחד = תאריך בודד. לחיצה על יום שני סוגרת את כל הטווח.</div>
 
       <div class="calhead">
-        <button type="button" class="navb" id="ovPrevM">&lsaquo;</button>
         <div class="mon" id="ovMonLabel">&nbsp;</div>
-        <button type="button" class="navb" id="ovNextM">&rsaquo;</button>
+        <div class="calnav">
+          <button type="button" class="navb" id="ovPrevM">→ החודש הקודם</button>
+          <button type="button" class="navb" id="ovNextM">החודש הבא ←</button>
+        </div>
       </div>
       <div class="calgrid" id="ovDowRow"></div>
       <div class="calgrid" id="ovCalGrid"></div>
@@ -453,11 +428,49 @@ button.ghost{background:transparent;color:var(--ink-soft);border:1px solid var(-
         </div>
       </div>
 
+      <div class="unsaved hidden" id="ovDirty" role="status">לא נשמר עדיין</div>
       <button style="width:100%;margin-top:14px" id="ovAdd">הוספה</button>
       <button style="width:100%;margin-top:8px;display:none" class="ghost" id="ovCancel">ביטול העריכה</button>
       <div id="ovList" style="margin-top:18px"></div>
 
     </div>
+
+    <!-- כרטיס חופשות קטן — העריכה עצמה בלוח הבקרה › חופשות (6.12.2026) -->
+    <div id="vacCard" style="margin-bottom:14px"></div>
+
+    <!-- חולצה לבנה -->
+    <div class="card">
+      <h2>חולצה לבנה</h2>
+      <div class="shirthead">
+        <svg viewBox="0 0 100 92" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M34 6 L18 14 L4 30 L16 42 L24 34 L24 86 L76 86 L76 34 L84 42 L96 30 L82 14 L66 6
+                   C66 6 62 16 50 16 C38 16 34 6 34 6 Z"
+                fill="#FFFFFF" stroke="#2A2A2E" stroke-width="3.5" stroke-linejoin="round"/>
+        </svg>
+        <div class="shirtstate" id="shirtState">—</div>
+      </div>
+      <div class="sqrow">
+        <button class="sqbtn" id="sqToday">
+          <svg viewBox="0 0 100 92" aria-hidden="true"><path d="M34 6 L18 14 L4 30 L16 42 L24 34 L24 86 L76 86 L76 34 L84 42 L96 30 L82 14 L66 6 C66 6 62 16 50 16 C38 16 34 6 34 6 Z"/></svg>
+          <span id="sqTodayDay">היום</span><span class="sub" id="sqTodaySub">—</span></button>
+        <button class="sqbtn" id="sqTomorrow">
+          <svg viewBox="0 0 100 92" aria-hidden="true"><path d="M34 6 L18 14 L4 30 L16 42 L24 34 L24 86 L76 86 L76 34 L84 42 L96 30 L82 14 L66 6 C66 6 62 16 50 16 C38 16 34 6 34 6 Z"/></svg>
+          <span id="sqTomorrowDay">מחר</span><span class="sub" id="sqTomorrowSub">—</span></button>
+      </div>
+    </div>
+
+    <!-- מה מוצג על הלוח — 4 מתגים (16.11.2026, סבב 2) -->
+    <div id="boardToggles"></div>
+
+    <!-- ארוחת עשר — מוסתר כברירת מחדל; המתג בבקרה › תצוגה (6.12.2026) -->
+    <div class="card" id="foodCard" style="display:none">
+      <h2>ארוחת עשר</h2>
+      <label>לאיזה יום</label>
+      <input type="date" id="foodDate">
+      <div id="foodRows" style="margin-top:14px"></div>
+      <button style="width:100%;margin-top:6px" id="foodSave">שמירה</button>
+    </div>
+
   </div>
 </div>
 
@@ -500,12 +513,12 @@ function toast(m,bad){const t=$('toast');t.textContent=m;t.className='on'+(bad?'
   clearTimeout(t._t);t._t=setTimeout(()=>t.className='',1800);}
 
 /* ---------- חלון אישור אחיד (סעיף 9) ---------- */
-function ask(title,body,{danger=true,yes='אישור'}={}){
+function ask(title,body,{danger=true,yes='אישור',no='ביטול'}={}){
   return new Promise(res=>{
     $('cTitle').textContent=title;
     $('cBody').textContent=body||'';
     const y=$('cYes'), n=$('cNo');
-    y.textContent=yes;
+    y.textContent=yes; n.textContent=no;
     y.className='yes'+(danger?' danger':'');
     $('confirm').classList.remove('hidden');
     const done=v=>{ $('confirm').classList.add('hidden'); y.onclick=null; n.onclick=null; res(v); };
@@ -860,7 +873,7 @@ async function clearExpiredNote(){
   $('noteText').value=''; setExpMode('never');
   noteUndo=prev; clearTimeout(noteUndoTimer);
   noteUndoTimer=setTimeout(()=>{ noteUndo=null; renderNoteState(); },10000);
-  renderNoteState();
+  renderNoteState(); updDirty();
 }
 async function undoNoteClear(){
   const prev=noteUndo; if(!prev) return;
@@ -870,8 +883,58 @@ async function undoNoteClear(){
   if(prev.until){ setExpMode('custom',{silent:true}); $('expAt').value=prev.until.slice(0,16); }
   else setExpMode('never',{silent:true});
   $('expNow').textContent=describeExpiry(prev.until);
-  renderNoteState(); toast('ההערה הוחזרה');
+  renderNoteState(); updDirty(); toast('ההערה הוחזרה');
 }
+
+/* ---- שינוי שעוד לא נשמר (6.12.2026) ----
+   ליד כפתור השמירה של "הערה לילדים" ושל "כיסוי ללוח" מופיע "לא נשמר עדיין",
+   וכשיוצאים מהמסך לפני ששמרו — שואלים אם לשמור. */
+let leaveOK=false, ovBase=null;
+function noteIsDirty(){
+  const box=$('noteText'); if(!box) return false;
+  const v=box.value.trim(), saved=String(S.settings.parent_note||'').trim();
+  const until=String(expiryValue()||'').slice(0,16);
+  const savedUntil=String(S.settings.parent_note_until||'').trim().slice(0,16);
+  return v!==saved || (v!=='' && until!==savedUntil);
+}
+function ovSnap(){
+  const P='ov', kb=$(P+'Kids');
+  const kids=kb?[...kb.querySelectorAll('input:checked')].map(i=>i.value).join(','):'';
+  const val=id=>($(P+id)||{}).value||'';
+  return JSON.stringify([ovScope,ovStart,ovEnd,ovImage,val('Note'),val('FullNote'),val('From'),val('To'),kids]);
+}
+function ovIsDirty(){ return ovBase!==null && ovSnap()!==ovBase; }
+function anyDirty(){ return noteIsDirty()||ovIsDirty(); }
+function updDirty(){
+  const a=$('noteDirty'); if(a) a.classList.toggle('hidden',!noteIsDirty());
+  const b=$('ovDirty'); if(b) b.classList.toggle('hidden',!ovIsDirty());
+}
+async function confirmLeave(){
+  const n=noteIsDirty(), o=ovIsDirty();
+  if(!n&&!o) return true;
+  const body = n&&o ? 'ב"הערה לילדים" וב"כיסוי ללוח" יש שינויים שעוד לא נשמרו.'
+    : (n ? 'ב"הערה לילדים" יש שינוי שעוד לא נשמר.' : 'ב"כיסוי ללוח" יש שינוי שעוד לא נשמר.');
+  const save=await ask('לשמור לפני שיוצאים?',body,{danger:false,yes:'שמירה',no:'בלי לשמור'});
+  if(!save) return true;
+  if(n) await $('noteSave').onclick();
+  if(o&&ovIsDirty()) await ovSubmit();
+  updDirty();
+  return !anyDirty();
+}
+(()=>{
+  const upd=()=>setTimeout(updDirty,0);
+  [$('noteText').closest('.card'),$('ovAdd').closest('.card')].forEach(card=>
+    ['input','change','click'].forEach(ev=>card.addEventListener(ev,upd)));
+  /* קישור לעמוד אחר (לוח משפחה, בקרה מלאה, נקודות, חופשות) */
+  document.addEventListener('click',async e=>{
+    const a=e.target.closest&&e.target.closest('a[href]'); if(!a) return;
+    const href=a.getAttribute('href')||'';
+    if(!href||href.startsWith('#')||a.target==='_blank'||!anyDirty()) return;
+    e.preventDefault(); e.stopPropagation();
+    if(await confirmLeave()){ leaveOK=true; location.href=a.href; }
+  },true);
+  window.addEventListener('beforeunload',e=>{ if(!leaveOK&&anyDirty()){ e.preventDefault(); e.returnValue=''; } });
+})();
 function setExpMode(mode,{silent=false}={}){
   expMode=mode;
   document.querySelectorAll('.expbtn').forEach(b=>b.classList.toggle('on',b.dataset.exp===mode));
@@ -897,7 +960,7 @@ $('noteSave').onclick=async()=>{
   try{
     await saveNoteSettings(v,until);
     $('expNow').textContent=describeExpiry(until);
-    clearTimeout(noteUndoTimer); noteUndo=null; renderNoteState();
+    clearTimeout(noteUndoTimer); noteUndo=null; renderNoteState(); updDirty();
     toast(v?'נשמר':'ההערה נמחקה');
   }catch(e){ toast('השמירה נכשלה',true); }
 };
@@ -1075,6 +1138,7 @@ function ovResetForm(){
   const cancel=$(P+'Cancel'); if(cancel) cancel.style.display='none';
   document.querySelectorAll('.ovitem.editing').forEach(e=>e.classList.remove('editing'));
   ovRenderCal();
+  ovBase=ovSnap(); updDirty();
 }
 
 /* ---- קיבוץ שורות לפי group_id, כדי שטווח יופיע כשורה אחת ---- */
@@ -1106,7 +1170,7 @@ function ovRenderList(){
   /* מציגים קבוצה כל עוד היום האחרון שלה עוד לא עבר */
   const groups=ovGroups().filter(g=>g.to>=today);
   if(!groups.length){
-    box.innerHTML='<div class="hint">אין הערות מכסות</div>';
+    box.innerHTML='<div class="hint">אין כיסויים קרובים</div>';
     return;
   }
   box.innerHTML=groups.map(g=>{
@@ -1164,14 +1228,15 @@ function ovStartEdit(gid){
   document.querySelectorAll('.ovitem').forEach(e=>
     e.classList.toggle('editing', e.dataset.g===gid));
   ovRenderCal();
+  ovBase=ovSnap(); updDirty();
   $(P+'MonLabel').scrollIntoView({behavior:'smooth',block:'center'});
 }
 
 async function ovDelete(gid){
   const g=ovGroups().find(x=>x.group_id===gid); if(!g) return;
   const range = g.from===g.to ? ovDM(g.from) : 'מ-'+ovDM(g.from)+' עד '+ovDM(g.to);
-  const ok=await ask('מחיקת הערה',
-    'למחוק את ההערה של '+range+(g.note?' — '+g.note:'')+'?',{yes:'מחיקה'});
+  const ok=await ask('מחיקת כיסוי',
+    'למחוק את הכיסוי של '+range+(g.note?' — '+g.note:'')+'?',{yes:'מחיקה'});
   if(!ok) return;
   try{
     const ids=g.rows.map(r=>r.id);
@@ -1260,6 +1325,7 @@ function ovWire(){
   ovSetScope('schedule');
   ovStart=ovTodayIso(); ovEnd=null;   /* היום מסומן מראש */
   ovRenderCal();
+  ovBase=ovSnap(); updDirty();   /* נקודת ההתחלה של "לא נשמר עדיין" */
 }
 
 /* ============================================================
@@ -1385,7 +1451,9 @@ async function start(){
   if(!until) setExpMode('never');
   else { setExpMode('custom',{silent:true}); $('expAt').value=until.slice(0,16); }
   $('expNow').textContent=describeExpiry(until);
-  renderNoteState();
+  renderNoteState(); updDirty();
+  /* ארוחת עשר — מוסתרת אלא אם הדליקו את המתג בבקרה › תצוגה (6.12.2026) */
+  $('foodCard').style.display = String(S.settings.daily_show_food||'')==='1' ? '' : 'none';
 
   renderShirt();
   renderFood();

@@ -103,9 +103,9 @@ function sheet({ title, body, options = [], durations = false }) {
 export function statusText(part, S) {
   const P = PARTS[part], il = ilNow(), st = partState(part, S, Date.now(), il);
   if (!P.clock) return st.on ? 'מוצג' : 'מוסתר';
-  if (st.on) return `מוצג עכשיו · עד ${hm(st.untilMs)}${st.why === 'window' ? ' (חלון קבוע)' : ''}`;
+  if (st.on) return `מוצג עכשיו · עד ${hm(st.untilMs)}${st.why === 'window' ? ' (שעות קבועות)' : ''}`;
   if (st.disabled) return 'מוסתר עד שמדליקים';
-  if (st.skipped && st.window) return `מוסתר עד סוף החלון · ${st.window.to}`;
+  if (st.skipped && st.window) return `מוסתר עד סוף השעות הקבועות · ${st.window.to}`;
   const n = nextWindowText(parseWindows(winRaw(part, S)), il);
   return n ? `מוסתר · ${n}` : 'מוסתר · אין שעות קבועות';
 }
@@ -141,8 +141,8 @@ export function mountBoardToggles(host, opts) {
       const w = activeWindow(parseWindows(winRaw(part, s)), il);
       const endIso = w ? new Date(windowEndMs(w, Date.now(), il)).toISOString() : '';
       const first = st.why === 'window'
-        ? { label: `עד סוף החלון · ${hm(st.untilMs)}`, value: 'window' }
-        : { label: w ? `עד סוף החלון · ${w.to}` : 'עד החלון הבא', value: 'window' };
+        ? { label: `עד סוף השעות הקבועות · ${hm(st.untilMs)}`, value: 'window' }
+        : { label: w ? `עד סוף השעות הקבועות · ${w.to}` : 'עד השעות הקבועות הבאות', value: 'window' };
       const v = await sheet({ title: `להסתיר את ${P.label}?`, body: full ? 'הלוח חוזר למסך הרגיל תוך דקה.' : 'יורד מהלוח תוך דקה.',
         options: [{ ...first, primary: true }, { label: 'עד שמדליקים שוב', value: 'off' }] });
       if (!v) return;
@@ -151,7 +151,7 @@ export function mountBoardToggles(host, opts) {
       return;
     }
     if (st.window) { // בתוך חלון, אבל מוסתר — מחזירים לחלון
-      if (!(await opts.ask('הצגה על הלוח', `להציג שוב את ${P.label}? מוצג עד סוף החלון (${st.window.to}).`, { danger: false, yes: 'הצגה' }))) return;
+      if (!(await opts.ask('הצגה על הלוח', `להציג שוב את ${P.label}? מוצג עד סוף השעות הקבועות (${st.window.to}).`, { danger: false, yes: 'הצגה' }))) return;
       await save({ [P.enabled]: '1', [P.skip]: '' }, `board ${part} show (window)`);
       return;
     }

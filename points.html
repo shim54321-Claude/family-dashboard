@@ -275,7 +275,7 @@ button:disabled{opacity:.45}
           <button class="sw" type="button" role="switch" data-wsw aria-label="🕒 שעות המשבצות על הלוח"><span></span></button></div>
         <div class="hint">מחוץ לשעות האלה משבצות "היום קיבלתי ⭐" לא מוצגות, והמקום נשאר פנוי.</div>
         <div data-wlist></div>
-        <button type="button" class="ghost" data-wadd style="width:100%;margin-top:8px;border-style:dashed">+ הוסף חלון זמן</button>
+        <button type="button" class="ghost" data-wadd style="width:100%;margin-top:8px;border-style:dashed">+ הוספת שעות</button>
       </div>
 
       <div class="card wincard" id="wc-screen">
@@ -283,10 +283,10 @@ button:disabled{opacity:.45}
           <button class="sw" type="button" role="switch" data-wsw aria-label="🕒 שעות מסך הנקודות המלא"><span></span></button></div>
         <div class="hint">בשעות האלה כל הלוח מתחלף למסך הנקודות.</div>
         <div data-wlist></div>
-        <button type="button" class="ghost" data-wadd style="width:100%;margin-top:8px;border-style:dashed">+ הוסף חלון זמן</button>
+        <button type="button" class="ghost" data-wadd style="width:100%;margin-top:8px;border-style:dashed">+ הוספת שעות</button>
       </div>
 
-      <div class="hint" style="margin:-4px 4px 12px">לא מוצג בשבת ובחג. המתג בכל כרטיס מכבה את כל החלונות שלו; בכל חלון בוחרים ימים. כל שינוי עם חלון אישור.</div>
+      <div class="hint" style="margin:-4px 4px 12px">לא מוצג בשבת ובחג. המתג בכל כרטיס מכבה את כל השעות שלו; לכל טווח שעות בוחרים ימים. כל שינוי עם חלון אישור.</div>
 
       <div class="card">
         <h2>אפקטים</h2>
@@ -708,27 +708,27 @@ function renderWinCard(k,key){
   list.classList.toggle('wins-off',!W.on);
   list.innerHTML=W.list.length?W.list.map((w,i)=>`<div class="win" data-i="${i}">
       <div class="wt"><b>${PSC.hhmm(w.from)<12*60?'בוקר':'ערב'}</b><input type="time" value="${esc(w.from)}" data-f="from" aria-label="מ־"><span>–</span><input type="time" value="${esc(w.to)}" data-f="to" aria-label="עד">
-        <button type="button" class="iconbtn del" data-del aria-label="מחיקת החלון">✕</button></div>
+        <button type="button" class="iconbtn del" data-del aria-label="מחיקת השעות">✕</button></div>
       <div class="days">${PSC.DAY_LETTERS.map((l,d)=>`<button type="button" class="${w.days.includes(d)?'on':''}" data-d="${d}" aria-pressed="${w.days.includes(d)}" aria-label="${DAYN[d]}">${l}</button>`).join('')}</div>
-    </div>`).join(''):'<div class="hint" style="margin-top:8px">אין חלונות קבועים</div>';
+    </div>`).join(''):'<div class="hint" style="margin-top:8px">אין שעות קבועות</div>';
   const saveW=async(label)=>{ await setSetting(key,JSON.stringify(W),k+' '+label); renderPs(); };
   list.querySelectorAll('.win').forEach(el=>{
     const i=+el.dataset.i;
     el.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{
       const d=+b.dataset.d, w=W.list[i], on=!w.days.includes(d);
-      if(!(await ask('שינוי ימים',`${on?'להוסיף':'להוריד'} את יום ${DAYN[d]} ${on?'ל':'מ'}חלון ${w.from}–${w.to} של ${name}?`,{danger:false,yes:'שמירה'}))) return;
+      if(!(await ask('שינוי ימים',`${on?'להוסיף':'להוריד'} את יום ${DAYN[d]} ${on?'ל':'מ'}שעות ${w.from}–${w.to} של ${name}?`,{danger:false,yes:'שמירה'}))) return;
       w.days=on?[...w.days,d].sort():w.days.filter(x=>x!==d);
       await saveW('window days');
     });
     el.querySelectorAll('input[data-f]').forEach(inp=>inp.onchange=async()=>{
       const w={...W.list[i]}; w[inp.dataset.f]=inp.value;
       if(PSC.hhmm(w.from)===null||PSC.hhmm(w.to)===null||PSC.hhmm(w.from)>=PSC.hhmm(w.to)){ toast('שעת הסיום צריכה להיות אחרי ההתחלה',true); renderPs(); return; }
-      if(!(await ask('שינוי שעות',`החלון של ${name} יהיה ${w.from}–${w.to}?`,{danger:false,yes:'שמירה'}))){ renderPs(); return; }
+      if(!(await ask('שינוי שעות',`השעות של ${name} יהיו ${w.from}–${w.to}?`,{danger:false,yes:'שמירה'}))){ renderPs(); return; }
       W.list[i]=w; await saveW('window time');
     });
     el.querySelector('[data-del]').onclick=async()=>{
       const w=W.list[i];
-      if(!(await ask('מחיקת חלון',`למחוק את החלון ${w.from}–${w.to} של ${name}?`,{yes:'מחיקה'}))) return;
+      if(!(await ask('מחיקת שעות',`למחוק את השעות ${w.from}–${w.to} של ${name}?`,{yes:'מחיקה'}))) return;
       W.list.splice(i,1); await saveW('window delete');
     };
   });
@@ -738,7 +738,7 @@ function renderWinCard(k,key){
     W.on=on; await saveW('windows on/off');
   };
   card.querySelector('[data-wadd]').onclick=async()=>{
-    if(!(await ask('חלון חדש',`להוסיף ל${name} חלון 16:00–16:30 בימים א׳–ה׳? אחר כך אפשר לשנות שעות וימים.`,{danger:false,yes:'הוספה'}))) return;
+    if(!(await ask('שעות חדשות',`להוסיף ל${name} את השעות 16:00–16:30 בימים א׳–ה׳? אחר כך אפשר לשנות שעות וימים.`,{danger:false,yes:'הוספה'}))) return;
     W.list.push({from:'16:00',to:'16:30',days:[0,1,2,3,4]}); await saveW('window add');
   };
 }

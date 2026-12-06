@@ -165,10 +165,11 @@ body.night .va .va-dates{background:#1C2A3A;color:#8FB8E8}
 .va .va-back{background:none;border:0;padding:0;color:#1F5FA8;font-weight:700;font-size:15px;cursor:pointer;align-self:flex-start;font-family:inherit}
 .va .va-wt{display:flex;align-items:center;gap:10px}
 .va .va-wt .n{font-family:var(--font-display);font-size:24px;font-weight:900;line-height:1.1}
-.va .va-nav{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 8px}
-.va .va-nav button{width:40px;height:36px;border-radius:10px;border:0;background:var(--soft);color:var(--ink);font-size:22px;padding:0;cursor:pointer}
-.va .va-nav button:disabled{opacity:.3;cursor:default}
-.va .va-nav b{font-family:var(--font-display);font-size:17px}
+/* 6.12.2026: מעבר שבוע — שורת "שבוע X מתוך Y", ומתחתיה שני כפתורים עם מילים (במקום חצים) */
+.va .va-nav{display:flex;flex-direction:column;align-items:stretch;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.va .va-nav b{font-family:var(--font-display);font-size:17px;text-align:center}
+.va .va-navbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.va .va-navbtns button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:15px;font-weight:800;padding:8px 10px;cursor:pointer;font-family:inherit}
 .va .va-day{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .va .va-day.today{border-color:transparent;box-shadow:inset 0 0 0 2.5px #F2C35B}
 .va .va-day.past{opacity:.6}
@@ -563,6 +564,21 @@ export function mountVacAdmin(host, opts) {
     h += `<button type="button" class="va-plus" data-add="${iso}">+ הוספה ליום ${DAYS[dow]}</button></div>`;
     return h;
   }
+  /* 6.12.2026: "שבוע 2 מתוך 10 · 4–10.7" ומתחתיו "→ השבוע הקודם" / "השבוע הבא ←".
+     כפתור מופיע רק כשיש לאן לעבור; בחופש של שבוע אחד אין כפתורים בכלל. */
+  function navHtml(first, last, end) {
+    const W = 7 * 86400000;
+    const total = Math.round((last - first) / W) + 1, idx = Math.round((S.week - first) / W) + 1;
+    const range = S.week.getMonth() === end.getMonth() ? `${S.week.getDate()}–${dm(end)}` : `${dm(S.week)}–${dm(end)}`;
+    const title = total > 1 ? `שבוע ${idx} מתוך ${total} · <span class="va-num">${range}</span>` : `<span class="va-num">${range}</span>`;
+    const hasPrev = S.week > first, hasNext = S.week < last;
+    const btns = (hasPrev || hasNext)
+      ? '<div class="va-navbtns">' +
+        (hasPrev ? '<button type="button" data-prev>→ השבוע הקודם</button>' : '<span></span>') +
+        (hasNext ? '<button type="button" data-next>השבוע הבא ←</button>' : '<span></span>') + '</div>'
+      : '';
+    return `<div class="va-nav"><b>${title}</b>${btns}</div>`;
+  }
   function renderWeek() {
     const v = S.vac, t = todayIso();
     const first = sundayOf(parse(v.from)), last = sundayOf(parse(v.to));
@@ -570,15 +586,14 @@ export function mountVacAdmin(host, opts) {
     const th = theme(v.name), end = addD(S.week, 6);
     let h = `<div class="va"><button type="button" class="va-back" data-back>› חזרה לחופשות</button>` +
       `<div class="va-wt">${iconHtml(v.name, 40, th.bg)}<div><div class="n">${esc(vacTitle(v.name))}</div><div class="va-hint">לחיצה על אירוע = עריכה · ״+ הוספה״ = אירוע חדש</div></div></div>` +
-      `<div class="va-nav"><button type="button" data-prev aria-label="השבוע הקודם" ${S.week <= first ? 'disabled' : ''}>›</button>` +
-      `<b>שבוע <span class="va-num">${S.week.getMonth() === end.getMonth() ? `${S.week.getDate()}–${dm(end)}` : `${dm(S.week)}–${dm(end)}`}</span></b>` +
-      `<button type="button" data-next aria-label="השבוע הבא" ${S.week >= last ? 'disabled' : ''}>‹</button></div>`;
+      navHtml(first, last, end);
     for (let i = 0; i < 7; i++) h += dayHtml(addD(S.week, i), t);
     h += '</div>';
     host.innerHTML = h;
     host.querySelector('[data-back]').onclick = () => { S.view = 'list'; render(); };
-    host.querySelector('[data-prev]').onclick = () => { S.week = addD(S.week, -7); render(); };
-    host.querySelector('[data-next]').onclick = () => { S.week = addD(S.week, 7); render(); };
+    const prev = host.querySelector('[data-prev]'), next = host.querySelector('[data-next]');
+    if (prev) prev.onclick = () => { S.week = addD(S.week, -7); render(); };
+    if (next) next.onclick = () => { S.week = addD(S.week, 7); render(); };
     host.querySelectorAll('[data-add]').forEach(b => b.onclick = () => eventSheet(b.dataset.add, null));
     host.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => eventSheet(null, S.plan.find(r => String(r.id) === b.dataset.ev)));
     host.querySelectorAll('[data-cn]').forEach(b => b.onclick = () => candleSheet(b.dataset.cn));

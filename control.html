@@ -78,9 +78,12 @@ button.wide{width:100%;margin-top:18px}
 #panel{display:none}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;
   border-bottom:2px solid var(--line);padding-bottom:10px}
-.tab{padding:9px 15px;border-radius:9px;background:transparent;color:var(--ink-soft);
-  border:1px solid transparent;font-weight:700;font-size:14px;cursor:pointer}
-.tab.on{background:var(--ink);color:var(--bg)}
+/* 6.12.2026: לשונית נראית כמו כפתור — מסגרת ורקע, לא טקסט אפור צף */
+.tab{padding:9px 15px;border-radius:9px;background:var(--card);color:var(--ink);
+  border:1px solid #C9D1CD;box-shadow:0 1px 2px rgba(22,33,30,.08);
+  font-weight:700;font-size:14px;cursor:pointer;min-height:44px}
+body.night .tab{border-color:var(--line)}
+.tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .page{display:none}
 .page.on{display:block}
 
@@ -193,11 +196,12 @@ td input:focus{outline:2px solid var(--kid1);outline-offset:-2px;background:var(
 
 /* ===== הערה מכסה: בורר טווח בלוח שנה, היקף כיסוי, ועריכה =====
    הרכיב הזה זהה ב-control.html וב-daily.html. כל שינוי כאן צריך לקרות בשניהם. */
-.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.calhead .navb{width:36px;height:36px;min-height:36px;border-radius:9px;
-  border:1px solid var(--line);background:var(--card);font-size:16px;
-  color:var(--ink-soft);padding:0}
-.calhead .mon{font-family:var(--font-display);font-weight:900;font-size:15px}
+/* 6.12.2026: החודש למעלה, ומתחתיו שני כפתורים עם מילים — במקום חצים שלא ברור לאן הם מובילים */
+.calhead{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-bottom:10px}
+.calnav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.calhead .navb{min-height:44px;border-radius:10px;border:1px solid var(--line);
+  background:var(--soft);color:var(--ink);font-size:15px;font-weight:800;padding:8px 10px}
+.calhead .mon{font-family:var(--font-display);font-weight:900;font-size:16px;text-align:center}
 .calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:10px}
 .calgrid .dow{text-align:center;font-size:11px;font-weight:800;
   color:var(--ink-soft);padding-bottom:4px}
@@ -249,10 +253,17 @@ td input:focus{outline:2px solid var(--kid1);outline-offset:-2px;background:var(
   white-space:nowrap;flex-shrink:0}
 .ovbadge.sched{background:var(--line);color:var(--ink-soft)}
 .ovbadge.full{background:var(--alert-bg);color:var(--alert)}
-.iconbtn{width:36px;height:36px;min-height:36px;border-radius:9px;
-  border:1px solid var(--line);background:var(--card);display:flex;
-  align-items:center;justify-content:center;flex-shrink:0;font-size:15px;padding:0}
-.iconbtn.del{color:var(--danger);border-color:transparent;background:transparent}
+/* 6.12.2026: כפתור עריכה/מחיקה בגודל אצבע, עם סימן כהה וברור (קודם הסימן כמעט לא נראה) */
+.iconbtn{width:44px;height:44px;min-height:44px;border-radius:10px;
+  border:1px solid #C9D1CD;background:var(--card);color:var(--ink);display:flex;
+  align-items:center;justify-content:center;flex-shrink:0;font-size:18px;padding:0}
+body.night .iconbtn{border-color:var(--line)}
+.iconbtn.del{color:var(--danger);border-color:var(--line);background:transparent}
+/* שינוי שעוד לא נשמר */
+.unsaved{margin-top:10px;font-size:14px;font-weight:800;color:var(--alert)}
+.unsaved::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;
+  background:var(--alert);margin-inline-end:6px;vertical-align:1px}
+.unsaved.hidden{display:none}
 /* הפריט שנמצא כרגע בעריכה מסומן, כדי שיהיה ברור מה נטען לטופס */
 .ovitem.editing{outline:2px solid var(--ink);background:var(--card)}
 .editrow{background:var(--card);border:1.5px dashed var(--line);border-radius:12px;
@@ -393,7 +404,8 @@ body.night [data-kidsurface]{background:color-mix(in srgb, var(--cbg) 14%, #111A
   /* יעדי מגע — שום פקד לא קטן מ-48px בטלפון */
   button,input,select,textarea{min-height:var(--tap)}
   .chip{min-height:44px}
-  .chip .cx{min-width:30px;min-height:30px}
+  /* 6.12.2026: ה-× שמוחק תגית — בגודל אצבע (היה 30) */
+  .chip .cx{min-width:44px;min-height:44px;margin-block:-8px;margin-inline:-6px -10px}
   .navrow{padding:0 10px}
   .navrow a{font-size:14px;padding:10px 4px}
   .topbar{flex-direction:column;align-items:flex-start;gap:10px}
@@ -452,7 +464,6 @@ body.night [data-kidsurface]{background:color-mix(in srgb, var(--cbg) 14%, #111A
   <div class="topbar">
     <div>
       <h1>בקרת לוח המשפחה</h1>
-      <div class="sub">כל שינוי נשמר מיד ומופיע על המסך בבית</div>
     </div>
   </div>
 
@@ -460,7 +471,7 @@ body.night [data-kidsurface]{background:color-mix(in srgb, var(--cbg) 14%, #111A
     <button class="tab on" data-p="shirt">חולצה לבנה</button>
     <button class="tab" data-p="sched">מערכת שעות</button>
     <button class="tab" data-p="chugim">חוגים</button>
-    <button class="tab" data-p="note">הערת הורים</button>
+    <button class="tab" data-p="note">הערה לילדים</button>
     <button class="tab" data-p="shabbat">שבת וחגים</button>
     <button class="tab" data-p="vac">חופשות</button>
     <button class="tab" data-p="periods">שעות והפסקות</button>
@@ -596,7 +607,7 @@ body.night [data-kidsurface]{background:color-mix(in srgb, var(--cbg) 14%, #111A
   <!-- הערת הורים -->
   <div class="page" id="p-note">
     <div class="card">
-      <h2>הערת הורים</h2>
+      <h2>הערה לילדים</h2>
       <div class="hint">מוצגת בראש המסך בבית. השאירו ריק כדי להסתיר.</div>
       <div class="notestate hidden" id="noteState" role="status"></div>
       <textarea id="noteText" rows="3"></textarea>
@@ -609,17 +620,20 @@ body.night [data-kidsurface]{background:color-mix(in srgb, var(--cbg) 14%, #111A
       </div>
       <div class="expcustom hidden" id="expCustom"><input type="datetime-local" id="expAt"></div>
       <div class="expnow" id="expNow"></div>
+      <div class="unsaved hidden" id="noteDirty" role="status">לא נשמר עדיין</div>
       <button style="margin-top:12px;display:block" id="noteSave">שמירה</button>
     </div>
 
     <div class="card">
-      <h2>הערה שמכסה את מערכת השעות</h2>
+      <h2>כיסוי ללוח</h2>
       <div class="hint">לחיצה על יום אחד = תאריך בודד. לחיצה על יום שני סוגרת את כל הטווח ביניהם.</div>
 
       <div class="calhead">
-        <button type="button" class="navb" id="ovPrevM">&lsaquo;</button>
         <div class="mon" id="ovMonLabel">&nbsp;</div>
-        <button type="button" class="navb" id="ovNextM">&rsaquo;</button>
+        <div class="calnav">
+          <button type="button" class="navb" id="ovPrevM">→ החודש הקודם</button>
+          <button type="button" class="navb" id="ovNextM">החודש הבא ←</button>
+        </div>
       </div>
       <div class="calgrid" id="ovDowRow"></div>
       <div class="calgrid" id="ovCalGrid"></div>
@@ -661,6 +675,7 @@ body.night [data-kidsurface]{background:color-mix(in srgb, var(--cbg) 14%, #111A
         </div>
       </div>
 
+      <div class="unsaved hidden" id="ovDirty" role="status">לא נשמר עדיין</div>
       <button style="width:100%;margin-top:14px" id="ovAdd">הוספה</button>
       <button style="width:100%;margin-top:8px;display:none" class="ghost" id="ovCancel">ביטול העריכה</button>
       <div id="ovList" style="margin-top:18px"></div>
@@ -673,7 +688,7 @@ body.night [data-kidsurface]{background:color-mix(in srgb, var(--cbg) 14%, #111A
   <div class="page" id="p-shabbat">
 
     <div class="card">
-      <h2>הפעלה מיידית</h2>
+      <h2>להציג מסך שבת עכשיו</h2>
       <div class="hint">מעלה את מסך השבת/חג עכשיו, בלי קשר לחישוב האוטומטי. נכבה מעצמו בזמן שתבחר, כדי שלא יישאר דלוק בטעות.</div>
       <div class="rowline">
         <select id="fcHours">
@@ -695,20 +710,20 @@ body.night [data-kidsurface]{background:color-mix(in srgb, var(--cbg) 14%, #111A
     </div>
 
     <div class="card">
-      <h2>זמני כניסה ויציאה</h2>
-      <div class="hint">ריק = הזמן האוטומטי מ-Hebcal, כמו היום. מילוי שדה דורס אותו לתאריך הזה בלבד. אפשר לדרוס רק צד אחד.</div>
+      <h2>זמני שבת, שינוי ידני</h2>
+      <div class="hint">שדה ריק = הזמן האוטומטי, כמו היום. מילוי שדה משנה את הזמן לתאריך הזה בלבד. אפשר לשנות רק את הכניסה או רק את היציאה.</div>
       <div class="rowline">
         <input type="date" id="zmDate">
         <input type="time" id="zmIn" placeholder="כניסה">
         <input type="time" id="zmOut" placeholder="יציאה">
         <button id="zmAdd">שמירה</button>
       </div>
-      <div class="hint" style="margin:0">שדה ריק לא נשמר כדריסה — הוא פשוט נשאר אוטומטי.</div>
+      <div class="hint" style="margin:0">שדה שנשאר ריק לא משנה כלום — הזמן שלו נשאר אוטומטי.</div>
       <div id="zmList" style="margin-top:14px"></div>
     </div>
 
     <div class="card">
-      <h2>אירוע מתוזמן</h2>
+      <h2>להציג מסך שבת בזמן אחר</h2>
       <div class="hint">אירוע משלך שהלוח לא מכיר — תענית, יום משפחתי, אירוע קהילתי. עולה אוטומטית בטווח שהגדרת.</div>
       <div class="rowline">
         <input type="text" id="mwName" placeholder="שם האירוע">
@@ -720,7 +735,7 @@ body.night [data-kidsurface]{background:color-mix(in srgb, var(--cbg) 14%, #111A
     </div>
 
     <div class="card">
-      <h2>לוח זמנים לאירוע</h2>
+      <h2>תפילות ואירועים בשבת</h2>
       <div class="hint">התפילות והאירועים שמופיעים על מסך השבת/חג. כל שורה נושאת את התאריך שבו היא באמת מתקיימת — שורת ערב שבת מקבלת את תאריך יום שישי, לא את תאריך שבת.</div>
       <label for="psType">סוג השורה שמוסיפים</label>
       <div class="rowline">
@@ -876,6 +891,11 @@ body.night [data-kidsurface]{background:color-mix(in srgb, var(--cbg) 14%, #111A
       <label class="chk" style="width:fit-content;margin-top:10px"><input type="checkbox" id="boldSubj"> מקצועות במערכת בהדגשה</label>
       <label class="chk" style="width:fit-content;margin-top:8px"><input type="checkbox" id="boldCh"> חוגים בהדגשה</label>
     </div>
+    <div class="card">
+      <h2>מסך "היום"</h2>
+      <div class="hint">כרטיס ארוחת עשר מוסתר במסך "היום". מה שכבר הוזן נשמר, והלוח במטבח לא משתנה.</div>
+      <label class="chk" style="width:fit-content;margin-top:10px"><input type="checkbox" id="dailyFood"> להציג את ארוחת עשר במסך "היום"</label>
+    </div>
   </div>
 
 </div></div>
@@ -931,12 +951,12 @@ const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>
    חלון אישור אחיד — כל מחיקה, וכל עריכה שמשפיעה על משהו אחר,
    עוברת דרך כאן. אין יותר confirm() מקומי (סעיף 9).
    ============================================================ */
-function ask(title,body,{danger=true,yes='אישור'}={}){
+function ask(title,body,{danger=true,yes='אישור',no='ביטול'}={}){
   return new Promise(res=>{
     $('cTitle').textContent=title;
     $('cBody').textContent=body||'';
     const y=$('cYes'), n=$('cNo');
-    y.textContent=yes;
+    y.textContent=yes; n.textContent=no;
     y.className='yes'+(danger?' danger':'');
     $('confirm').classList.remove('hidden');
     const done=v=>{ $('confirm').classList.add('hidden'); y.onclick=null; n.onclick=null; res(v); };
@@ -1031,6 +1051,20 @@ function renderBoldPanel(){
     $(id).checked=on; $(id).closest('.chk').classList.toggle('on',on);
   }
 }
+/* 6.12.2026: ארוחת עשר במסך "היום" — מוסתרת כברירת מחדל, המתג מחזיר אותה. נשמר מיד. */
+function renderDailyFood(){
+  const on=String((state.settings||{}).daily_show_food||'')==='1';
+  $('dailyFood').checked=on; $('dailyFood').closest('.chk').classList.toggle('on',on);
+}
+$('dailyFood').onchange=async()=>{
+  const on=$('dailyFood').checked;
+  try{
+    const {error}=await db.from('settings').upsert({key:'daily_show_food',value:on?'1':'0'});
+    if(error) throw error;
+    state.settings.daily_show_food=on?'1':'0'; renderDailyFood();
+    toast(on?'ארוחת עשר תוצג במסך "היום"':'ארוחת עשר הוסתרה ממסך "היום"');
+  }catch(e){ toast('השמירה נכשלה',true); renderDailyFood(); }
+};
 for(const [id,[key,label]] of Object.entries(BOLD_KEYS)){
   $(id).onchange=async()=>{
     const on=$(id).checked;
@@ -2085,7 +2119,7 @@ async function clearExpiredNote(){
   $('noteText').value=''; setExpMode('never');
   noteUndo=prev; clearTimeout(noteUndoTimer);
   noteUndoTimer=setTimeout(()=>{ noteUndo=null; renderNoteState(); },10000);
-  renderNoteState();
+  renderNoteState(); updDirty();
 }
 async function undoNoteClear(){
   const prev=noteUndo; if(!prev) return;
@@ -2095,8 +2129,68 @@ async function undoNoteClear(){
   if(prev.until){ setExpMode('custom',{silent:true}); $('expAt').value=prev.until.slice(0,16); }
   else setExpMode('never',{silent:true});
   $('expNow').textContent=describeExpiry(prev.until);
-  renderNoteState(); toast('ההערה הוחזרה');
+  renderNoteState(); updDirty(); toast('ההערה הוחזרה');
 }
+
+/* ---- שינוי שעוד לא נשמר (6.12.2026) ----
+   ליד כפתור השמירה של "הערה לילדים" ושל "כיסוי ללוח" מופיע "לא נשמר עדיין",
+   וכשיוצאים מהלשונית או מהעמוד לפני ששמרו — שואלים אם לשמור. */
+let leaveOK=false, ovBase=null;
+function noteIsDirty(){
+  const box=$('noteText'); if(!box) return false;
+  const v=box.value.trim(), saved=String(state.settings.parent_note||'').trim();
+  const until=String(expiryValue()||'').slice(0,16);
+  const savedUntil=String(state.settings.parent_note_until||'').trim().slice(0,16);
+  return v!==saved || (v!=='' && until!==savedUntil);
+}
+function ovSnap(){
+  const P='ov', kb=$(P+'Kids');
+  const kids=kb?[...kb.querySelectorAll('input:checked')].map(i=>i.value).join(','):'';
+  const val=id=>($(P+id)||{}).value||'';
+  return JSON.stringify([ovScope,ovStart,ovEnd,ovImage,val('Note'),val('FullNote'),val('From'),val('To'),kids]);
+}
+function ovIsDirty(){ return ovBase!==null && ovSnap()!==ovBase; }
+function anyDirty(){ return noteIsDirty()||ovIsDirty(); }
+function updDirty(){
+  const a=$('noteDirty'); if(a) a.classList.toggle('hidden',!noteIsDirty());
+  const b=$('ovDirty'); if(b) b.classList.toggle('hidden',!ovIsDirty());
+}
+function discardChanges(){
+  if(noteIsDirty()){
+    const until=String(state.settings.parent_note_until||'').trim();
+    $('noteText').value=state.settings.parent_note||'';
+    if(!until) setExpMode('never',{silent:true});
+    else { setExpMode('custom',{silent:true}); $('expAt').value=until.slice(0,16); }
+    $('expNow').textContent=describeExpiry(until);
+  }
+  if(ovIsDirty()) ovResetForm();
+  updDirty();
+}
+async function confirmLeave(){
+  const n=noteIsDirty(), o=ovIsDirty();
+  if(!n&&!o) return true;
+  const body = n&&o ? 'ב"הערה לילדים" וב"כיסוי ללוח" יש שינויים שעוד לא נשמרו.'
+    : (n ? 'ב"הערה לילדים" יש שינוי שעוד לא נשמר.' : 'ב"כיסוי ללוח" יש שינוי שעוד לא נשמר.');
+  const save=await ask('לשמור לפני שיוצאים?',body,{danger:false,yes:'שמירה',no:'בלי לשמור'});
+  if(!save){ discardChanges(); return true; }
+  if(n) await $('noteSave').onclick();
+  if(o&&ovIsDirty()) await ovSubmit();
+  updDirty();
+  return !anyDirty();
+}
+(()=>{
+  const upd=()=>setTimeout(updDirty,0);
+  ['input','change','click'].forEach(ev=>$('p-note').addEventListener(ev,upd));
+  /* קישור לעמוד אחר (לוח משפחה, היום, נקודות) */
+  document.addEventListener('click',async e=>{
+    const a=e.target.closest&&e.target.closest('a[href]'); if(!a) return;
+    const href=a.getAttribute('href')||'';
+    if(!href||href.startsWith('#')||a.target==='_blank'||!anyDirty()) return;
+    e.preventDefault(); e.stopPropagation();
+    if(await confirmLeave()){ leaveOK=true; location.href=a.href; }
+  },true);
+  window.addEventListener('beforeunload',e=>{ if(!leaveOK&&anyDirty()){ e.preventDefault(); e.returnValue=''; } });
+})();
 function setExpMode(mode,{silent=false}={}){
   expMode=mode;
   document.querySelectorAll('.expbtn').forEach(b=>b.classList.toggle('on',b.dataset.exp===mode));
@@ -2121,7 +2215,7 @@ $('noteSave').onclick=async()=>{
   try{
     await saveNoteSettings(v,until);
     $('expNow').textContent=describeExpiry(until);
-    clearTimeout(noteUndoTimer); noteUndo=null; renderNoteState();
+    clearTimeout(noteUndoTimer); noteUndo=null; renderNoteState(); updDirty();
     toast(v?'נשמר':'ההערה נמחקה');
   }catch(e){ toast('השמירה נכשלה',true); }
 };
@@ -2294,6 +2388,7 @@ function ovResetForm(){
   const cancel=$(P+'Cancel'); if(cancel) cancel.style.display='none';
   document.querySelectorAll('.ovitem.editing').forEach(e=>e.classList.remove('editing'));
   ovRenderCal();
+  ovBase=ovSnap(); updDirty();
 }
 
 /* ---- קיבוץ שורות לפי group_id, כדי שטווח יופיע כשורה אחת ---- */
@@ -2325,7 +2420,7 @@ function ovRenderList(){
   /* מציגים קבוצה כל עוד היום האחרון שלה עוד לא עבר */
   const groups=ovGroups().filter(g=>g.to>=today);
   if(!groups.length){
-    box.innerHTML='<div class="hint">אין הערות מכסות</div>';
+    box.innerHTML='<div class="hint">אין כיסויים קרובים</div>';
     return;
   }
   box.innerHTML=groups.map(g=>{
@@ -2383,14 +2478,15 @@ function ovStartEdit(gid){
   document.querySelectorAll('.ovitem').forEach(e=>
     e.classList.toggle('editing', e.dataset.g===gid));
   ovRenderCal();
+  ovBase=ovSnap(); updDirty();
   $(P+'MonLabel').scrollIntoView({behavior:'smooth',block:'center'});
 }
 
 async function ovDelete(gid){
   const g=ovGroups().find(x=>x.group_id===gid); if(!g) return;
   const range = g.from===g.to ? ovDM(g.from) : 'מ-'+ovDM(g.from)+' עד '+ovDM(g.to);
-  const ok=await ask('מחיקת הערה',
-    'למחוק את ההערה של '+range+(g.note?' — '+g.note:'')+'?',{yes:'מחיקה'});
+  const ok=await ask('מחיקת כיסוי',
+    'למחוק את הכיסוי של '+range+(g.note?' — '+g.note:'')+'?',{yes:'מחיקה'});
   if(!ok) return;
   try{
     const ids=g.rows.map(r=>r.id);
@@ -2479,6 +2575,7 @@ function ovWire(){
   ovSetScope('schedule');
   ovStart=ovTodayIso(); ovEnd=null;   /* היום מסומן מראש */
   ovRenderCal();
+  ovBase=ovSnap(); updDirty();   /* נקודת ההתחלה של "לא נשמר עדיין" */
 }
 
 
@@ -2606,13 +2703,13 @@ function renderZmanimOv(){
   const up=state.zmanim.filter(z=>z.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
   const past=state.zmanim.filter(z=>z.date<today).sort((a,b)=>b.date.localeCompare(a.date));
   $('zmList').innerHTML = (up.length ? up.map(z=>row(z,false)).join('')
-      : '<div class="hint">אין דריסות קרובות — כל הזמנים אוטומטיים</div>')
+      : '<div class="hint">אין שינויים ידניים קרובים — כל הזמנים אוטומטיים</div>')
     + pastBlock('zm',past,z=>row(z,true));
   bindPast('zmList','zm',renderZmanimOv);
   $('zmList').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
     const rec=state.zmanim.find(x=>x.id==b.dataset.del);
-    const ok=await ask('מחיקת דריסת זמנים',
-      `למחוק את הדריסה של ${rec?fmtDate(rec.date):''}? הזמן יחזור להיות אוטומטי.`,{yes:'מחיקה'});
+    const ok=await ask('מחיקת שינוי ידני',
+      `למחוק את השינוי הידני של ${rec?fmtDate(rec.date):''}? הזמן יחזור להיות אוטומטי.`,{yes:'מחיקה'});
     if(!ok) return;
     await db.from('zmanim_overrides').delete().eq('id',b.dataset.del);
     state.zmanim=state.zmanim.filter(z=>z.id!=b.dataset.del);
@@ -2626,8 +2723,8 @@ $('zmAdd').onclick=async()=>{
   if(!cin&&!cout){ toast('מלאו לפחות זמן אחד',true); return; }
   const exists=state.zmanim.find(z=>z.date===date);
   if(exists){
-    const ok=await ask('עדכון דריסה קיימת',
-      `כבר קיימת דריסה ל-${fmtDate(date)}. להחליף אותה?`,{danger:false,yes:'עדכון'});
+    const ok=await ask('עדכון שינוי קיים',
+      `כבר יש שינוי ידני ל-${fmtDate(date)}. להחליף אותו?`,{danger:false,yes:'עדכון'});
     if(!ok) return;
     const {data}=await db.from('zmanim_overrides')
       .update({candle_time:cin,havdalah_time:cout}).eq('id',exists.id).select().single();
@@ -2654,7 +2751,7 @@ function renderManual(){
   const up=rows.filter(r=>!ended(r)).sort((a,b)=>String(a.start_at).localeCompare(String(b.start_at)));
   const past=rows.filter(ended).sort((a,b)=>String(b.start_at).localeCompare(String(a.start_at)));
   $('mwList').innerHTML = (up.length ? up.map(r=>row(r,false)).join('')
-      : '<div class="hint">אין אירועים מתוזמנים קרובים</div>')
+      : '<div class="hint">לא נקבע זמן קרוב להצגת מסך שבת</div>')
     + pastBlock('mw',past,r=>row(r,true));
   bindPast('mwList','mw',renderManual);
   $('mwList').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
@@ -3317,7 +3414,10 @@ $('cnAdd').onclick=async()=>{
 /* ============================================================
    לשוניות
    ============================================================ */
-document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+document.querySelectorAll('.tab').forEach(t=>t.onclick=async()=>{
+  /* יציאה מ"הערה לילדים" עם שינוי שלא נשמר — שואלים קודם (6.12.2026) */
+  const cur=document.querySelector('.page.on');
+  if(cur&&cur.id==='p-note'&&t.dataset.p!=='note'&&anyDirty()&&!(await confirmLeave())) return;
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
   document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
   t.classList.add('on'); $('p-'+t.dataset.p).classList.add('on');
@@ -3359,7 +3459,7 @@ async function start(){
   await seedShabbatTemplateIfMissing();
   syncKidVars();
   applyNightSettings();
-  renderNightPanel(); renderBoldPanel();
+  renderNightPanel(); renderBoldPanel(); renderDailyFood();
   setInterval(()=>{ applyNightMode(); renderNightPanel(); },10000);
   fillSelects();
   renderKids(); renderKidTabs(); renderSchedule(); renderLastChanged(); renderPeriods();
@@ -3377,7 +3477,7 @@ async function start(){
   if(!until) setExpMode('never');
   else { setExpMode('custom',{silent:true}); $('expAt').value=until.slice(0,16); }
   $('expNow').textContent=describeExpiry(until);
-  renderNoteState();
+  renderNoteState(); updDirty();
 }
 
 await ACC.parentGate({db,start,legacyEmail:CONFIG.LOGIN_EMAIL});
