@@ -152,6 +152,15 @@ button.ghost{background:transparent;color:var(--ink-soft);border:1px solid var(-
 .expcustom{margin-top:8px}
 .expcustom.hidden{display:none}
 .expnow{font-size:13px;color:var(--ink-soft);margin-top:8px}
+/* 6.12.2026: שורת מצב — מוצגת עכשיו / לא מוצגת (פג תוקף) + "לנקות" */
+.notestate{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px;
+  padding:10px 12px;border-radius:12px;font-size:15px;font-weight:700}
+.notestate.hidden{display:none}
+.notestate.live{background:color-mix(in srgb,var(--ok) 13%,transparent);color:var(--ok)}
+.notestate.expired{background:var(--alert-bg);color:var(--alert)}
+.notestate.done{background:var(--soft);color:var(--ink)}
+.notestate .sp{flex:1;min-width:0}
+.notestate button{min-height:44px;padding:8px 16px;font-size:15px}
 .hint{font-size:13px;color:var(--ink-soft)}
 /* --- תצוגה מקדימה של הודעת הכיסוי (זהה ב-daily ו-control) --- */
 .cvprev{margin-top:10px;border:1px solid var(--line);border-radius:14px;
@@ -378,6 +387,7 @@ button.ghost{background:transparent;color:var(--ink-soft);border:1px solid var(-
     <!-- הערה לילדים -->
     <div class="card">
       <h2>הערה לילדים</h2>
+      <div class="notestate hidden" id="noteState" role="status"></div>
       <textarea id="noteText" rows="2" placeholder="מוצגת בראש המסך בבית"></textarea>
       <label>עד מתי מוצגת</label>
       <div class="expwrap">
@@ -798,10 +808,69 @@ function expiryValue(){
   }
   return $('expAt').value || '';                      // custom
 }
+/* 6.12.2026: אותו כלל תפוגה כמו בלוח (noteHasExpired ב-index.html), כדי שהמסך
+   לא יכתוב "תיעלם ב-..." על הערה שכבר לא מוצגת. */
+function noteExpired(v){
+  const s=String(v||'').trim(); if(!s) return false;
+  const n=israelNow(), today=iso(n);
+  const m=/^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})/.exec(s);
+  if(!m) return today>s;
+  if(today!==m[1]) return today>m[1];
+  return (n.getHours()*60+n.getMinutes())>=(+m[2]*60 + +m[3]);
+}
+const shortDM=s=>{const p=String(s).slice(0,10).split('-');return (+p[2])+'.'+(+p[1]);};
 function describeExpiry(v){
   if(!v) return 'ההערה תישאר עד שתוחלף';
   const m=/^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})/.exec(v);
+  if(noteExpired(v)) return m ? `התוקף פג ב-${fmt(m[1])} בשעה ${m[2]}:${m[3]}` : `התוקף פג אחרי ${fmt(v)}`;
   return m ? `תיעלם ב-${fmt(m[1])} בשעה ${m[2]}:${m[3]}` : `תיעלם אחרי ${fmt(v)}`;
+}
+async function saveNoteSettings(note,until){
+  const a=await db.from('settings').upsert({key:'parent_note',value:note});
+  if(a&&a.error) throw a.error;
+  const b=await db.from('settings').upsert({key:'parent_note_until',value:until});
+  if(b&&b.error) throw b.error;
+  S.settings.parent_note=note; S.settings.parent_note_until=until;
+}
+/* שורת מצב בראש הכרטיס: מוצגת עכשיו / לא מוצגת (פג תוקף) + "לנקות" / נוקתה + "ביטול" */
+let noteUndo=null, noteUndoTimer=null;
+function renderNoteState(){
+  const box=$('noteState'); if(!box) return;
+  const note=String(S.settings.parent_note||'').trim();
+  const until=String(S.settings.parent_note_until||'').trim();
+  if(noteUndo){
+    box.className='notestate done';
+    box.innerHTML='<span class="sp">ההערה נוקתה</span><button type="button" class="ghost" id="noteUndoBtn">ביטול</button>';
+    $('noteUndoBtn').onclick=undoNoteClear;
+    return;
+  }
+  if(!note){ box.className='notestate hidden'; box.innerHTML=''; return; }
+  if(noteExpired(until)){
+    box.className='notestate expired';
+    box.innerHTML=`<span class="sp">לא מוצגת בלוח · פג תוקפה ב-${shortDM(until)}</span><button type="button" id="noteClear">לנקות</button>`;
+    $('noteClear').onclick=clearExpiredNote;
+  }else{
+    box.className='notestate live';
+    box.innerHTML='<span class="sp">מוצגת עכשיו בלוח</span>';
+  }
+}
+async function clearExpiredNote(){
+  const prev={note:S.settings.parent_note||'',until:S.settings.parent_note_until||''};
+  try{ await saveNoteSettings('',''); }catch(e){ toast('הניקוי נכשל',true); return; }
+  $('noteText').value=''; setExpMode('never');
+  noteUndo=prev; clearTimeout(noteUndoTimer);
+  noteUndoTimer=setTimeout(()=>{ noteUndo=null; renderNoteState(); },10000);
+  renderNoteState();
+}
+async function undoNoteClear(){
+  const prev=noteUndo; if(!prev) return;
+  clearTimeout(noteUndoTimer); noteUndo=null;
+  try{ await saveNoteSettings(prev.note,prev.until); }catch(e){ toast('הביטול נכשל',true); renderNoteState(); return; }
+  $('noteText').value=prev.note;
+  if(prev.until){ setExpMode('custom',{silent:true}); $('expAt').value=prev.until.slice(0,16); }
+  else setExpMode('never',{silent:true});
+  $('expNow').textContent=describeExpiry(prev.until);
+  renderNoteState(); toast('ההערה הוחזרה');
 }
 function setExpMode(mode,{silent=false}={}){
   expMode=mode;
@@ -816,6 +885,7 @@ $('noteSave').onclick=async()=>{
   const v=$('noteText').value.trim();
   const until=expiryValue();
   if(expMode==='custom' && !until){ toast('בחרו תאריך ושעה',true); return; }
+  if(v && until && noteExpired(until)){ toast('הזמן שבחרתם כבר עבר',true); return; }
 
   const had=(S.settings.parent_note||'').trim();
   if(had && had!==v){
@@ -825,10 +895,9 @@ $('noteSave').onclick=async()=>{
     if(!ok) return;
   }
   try{
-    await db.from('settings').upsert({key:'parent_note',value:v});
-    await db.from('settings').upsert({key:'parent_note_until',value:until});
-    S.settings.parent_note=v; S.settings.parent_note_until=until;
+    await saveNoteSettings(v,until);
     $('expNow').textContent=describeExpiry(until);
+    clearTimeout(noteUndoTimer); noteUndo=null; renderNoteState();
     toast(v?'נשמר':'ההערה נמחקה');
   }catch(e){ toast('השמירה נכשלה',true); }
 };
@@ -1316,6 +1385,7 @@ async function start(){
   if(!until) setExpMode('never');
   else { setExpMode('custom',{silent:true}); $('expAt').value=until.slice(0,16); }
   $('expNow').textContent=describeExpiry(until);
+  renderNoteState();
 
   renderShirt();
   renderFood();

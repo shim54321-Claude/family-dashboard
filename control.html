@@ -283,6 +283,20 @@ td input:focus{outline:2px solid var(--kid1);outline-offset:-2px;background:var(
   background:var(--alert-bg);border-radius:9px;margin-bottom:7px;font-size:15px}
 .dateitem b{color:var(--alert)}
 .dateitem .sp{flex:1}
+/* 6.12.2026: מה שכבר עבר מוסתר מאחורי כפתור; תווית סוג בלו"ז השבת; מצב הערת ההורים */
+.dateitem.past{opacity:.6}
+.pastbtn{display:block;width:100%;min-height:44px;margin:2px 0 9px;font-size:14px}
+.pstag{flex:none;font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;
+  background:var(--card);border:1px solid var(--line);color:var(--ink-soft)}
+.pstag.hol{background:var(--alert-bg);border-color:var(--alert-bg);color:var(--alert)}
+.notestate{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 6px;
+  padding:10px 12px;border-radius:12px;font-size:15px;font-weight:700}
+.notestate.hidden{display:none}
+.notestate.live{background:color-mix(in srgb,var(--ok) 13%,transparent);color:var(--ok)}
+.notestate.expired{background:var(--alert-bg);color:var(--alert)}
+.notestate.done{background:var(--soft);color:var(--ink)}
+.notestate .sp{flex:1;min-width:0}
+.notestate button{min-height:44px;padding:8px 16px}
 
 /* --- שורות גנריות --- */
 .rowline{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
@@ -584,6 +598,7 @@ body.night [data-kidsurface]{background:color-mix(in srgb, var(--cbg) 14%, #111A
     <div class="card">
       <h2>הערת הורים</h2>
       <div class="hint">מוצגת בראש המסך בבית. השאירו ריק כדי להסתיר.</div>
+      <div class="notestate hidden" id="noteState" role="status"></div>
       <textarea id="noteText" rows="3"></textarea>
       <label>עד מתי מוצגת</label>
       <div class="expwrap">
@@ -707,6 +722,7 @@ body.night [data-kidsurface]{background:color-mix(in srgb, var(--cbg) 14%, #111A
     <div class="card">
       <h2>לוח זמנים לאירוע</h2>
       <div class="hint">התפילות והאירועים שמופיעים על מסך השבת/חג. כל שורה נושאת את התאריך שבו היא באמת מתקיימת — שורת ערב שבת מקבלת את תאריך יום שישי, לא את תאריך שבת.</div>
+      <label for="psType">סוג השורה שמוסיפים</label>
       <div class="rowline">
         <select id="psType">
           <option value="regular_shabbat">שבת רגילה</option>
@@ -2017,10 +2033,69 @@ function expiryValue(){
   if(expMode==='eod'){ const u=new Date(n); u.setHours(23,59,0,0); return localStamp(u); }
   return $('expAt').value||'';
 }
+/* 6.12.2026: אותו כלל תפוגה כמו בלוח (noteHasExpired ב-index.html), כדי שהבקרה
+   לא תכתוב "תיעלם ב-..." על הערה שכבר לא מוצגת. */
+function noteExpired(v){
+  const s=String(v||'').trim(); if(!s) return false;
+  const n=israelNow(), today=iso(n);
+  const m=/^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})/.exec(s);
+  if(!m) return today>s;
+  if(today!==m[1]) return today>m[1];
+  return (n.getHours()*60+n.getMinutes())>=(+m[2]*60 + +m[3]);
+}
+const shortDM=s=>{const p=String(s).slice(0,10).split('-');return (+p[2])+'.'+(+p[1]);};
 function describeExpiry(v){
   if(!v) return 'ההערה תישאר עד שתוחלף';
   const m=/^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})/.exec(v);
+  if(noteExpired(v)) return m ? `התוקף פג ב-${fmtDate(m[1])} בשעה ${m[2]}:${m[3]}` : `התוקף פג אחרי ${fmtDate(v)}`;
   return m ? `תיעלם ב-${fmtDate(m[1])} בשעה ${m[2]}:${m[3]}` : `תיעלם אחרי ${fmtDate(v)}`;
+}
+async function saveNoteSettings(note,until){
+  const a=await db.from('settings').upsert({key:'parent_note',value:note});
+  if(a&&a.error) throw a.error;
+  const b=await db.from('settings').upsert({key:'parent_note_until',value:until});
+  if(b&&b.error) throw b.error;
+  state.settings.parent_note=note; state.settings.parent_note_until=until;
+}
+/* שורת מצב בראש הכרטיס: מוצגת עכשיו / לא מוצגת (פג תוקף) + "לנקות" / נוקתה + "ביטול" */
+let noteUndo=null, noteUndoTimer=null;
+function renderNoteState(){
+  const box=$('noteState'); if(!box) return;
+  const note=String(state.settings.parent_note||'').trim();
+  const until=String(state.settings.parent_note_until||'').trim();
+  if(noteUndo){
+    box.className='notestate done';
+    box.innerHTML='<span class="sp">ההערה נוקתה</span><button type="button" class="ghost" id="noteUndoBtn">ביטול</button>';
+    $('noteUndoBtn').onclick=undoNoteClear;
+    return;
+  }
+  if(!note){ box.className='notestate hidden'; box.innerHTML=''; return; }
+  if(noteExpired(until)){
+    box.className='notestate expired';
+    box.innerHTML=`<span class="sp">לא מוצגת בלוח · פג תוקפה ב-${shortDM(until)}</span><button type="button" id="noteClear">לנקות</button>`;
+    $('noteClear').onclick=clearExpiredNote;
+  }else{
+    box.className='notestate live';
+    box.innerHTML='<span class="sp">מוצגת עכשיו בלוח</span>';
+  }
+}
+async function clearExpiredNote(){
+  const prev={note:state.settings.parent_note||'',until:state.settings.parent_note_until||''};
+  try{ await saveNoteSettings('',''); }catch(e){ toast('הניקוי נכשל',true); return; }
+  $('noteText').value=''; setExpMode('never');
+  noteUndo=prev; clearTimeout(noteUndoTimer);
+  noteUndoTimer=setTimeout(()=>{ noteUndo=null; renderNoteState(); },10000);
+  renderNoteState();
+}
+async function undoNoteClear(){
+  const prev=noteUndo; if(!prev) return;
+  clearTimeout(noteUndoTimer); noteUndo=null;
+  try{ await saveNoteSettings(prev.note,prev.until); }catch(e){ toast('הביטול נכשל',true); renderNoteState(); return; }
+  $('noteText').value=prev.note;
+  if(prev.until){ setExpMode('custom',{silent:true}); $('expAt').value=prev.until.slice(0,16); }
+  else setExpMode('never',{silent:true});
+  $('expNow').textContent=describeExpiry(prev.until);
+  renderNoteState(); toast('ההערה הוחזרה');
 }
 function setExpMode(mode,{silent=false}={}){
   expMode=mode;
@@ -2035,6 +2110,7 @@ $('noteSave').onclick=async()=>{
   const v=$('noteText').value.trim();
   const until=expiryValue();
   if(expMode==='custom'&&!until){ toast('בחרו תאריך ושעה',true); return; }
+  if(v && until && noteExpired(until)){ toast('הזמן שבחרתם כבר עבר',true); return; }
   const had=(state.settings.parent_note||'').trim();
   if(had && had!==v){
     const ok=await ask('אישור עדכון',
@@ -2043,10 +2119,9 @@ $('noteSave').onclick=async()=>{
     if(!ok) return;
   }
   try{
-    await db.from('settings').upsert({key:'parent_note',value:v});
-    await db.from('settings').upsert({key:'parent_note_until',value:until});
-    state.settings.parent_note=v; state.settings.parent_note_until=until;
+    await saveNoteSettings(v,until);
     $('expNow').textContent=describeExpiry(until);
+    clearTimeout(noteUndoTimer); noteUndo=null; renderNoteState();
     toast(v?'נשמר':'ההערה נמחקה');
   }catch(e){ toast('השמירה נכשלה',true); }
 };
@@ -2501,19 +2576,39 @@ $('fcOff').onclick=async()=>{
   renderForce(); renderManual(); toast('כובה');
 };
 
+/* ---------- מה שכבר עבר: מוסתר כברירת מחדל (6.12.2026) ----------
+   הרשימות מציגות קודם את מה שעוד לפנינו. מה שעבר מחכה מאחורי כפתור,
+   ונפתח מתחתיו מהקרוב לרחוק, כדי שלא ידחוף את הרשימה למטה. */
+const SHOW_PAST={};
+function pastBlock(key,items,rowFn){
+  if(!items.length) return '';
+  const on=!!SHOW_PAST[key];
+  return `<button type="button" class="ghost pastbtn" data-past="${key}" aria-expanded="${on}">${on?'הסתרת מה שעבר':'הצגת מה שעבר ('+items.length+')'}</button>`
+    + (on ? items.map(rowFn).join('') : '');
+}
+function bindPast(boxId,key,rerender){
+  const b=$(boxId).querySelector('[data-past]');
+  if(b) b.onclick=()=>{ SHOW_PAST[key]=!SHOW_PAST[key]; rerender(); };
+}
+
 /* ---------- דריסת זמני כניסה/יציאה ---------- */
 function renderZmanimOv(){
-  $('zmList').innerHTML = state.zmanim.length
-    ? state.zmanim.map(z=>{
-        const parts=[];
-        parts.push(z.candle_time?`כניסה ${String(z.candle_time).slice(0,5)}`:'כניסה אוטומטית');
-        parts.push(z.havdalah_time?`יציאה ${String(z.havdalah_time).slice(0,5)}`:'יציאה אוטומטית');
-        return `<div class="dateitem" style="background:var(--soft)">
-          <b>${fmtDate(z.date)}</b>
-          <span class="sp">${parts.join(' · ')}</span>
-          <button class="danger" data-del="${z.id}">מחיקה</button></div>`;
-      }).join('')
-    : '<div class="hint">אין דריסות — כל הזמנים אוטומטיים</div>';
+  const today=iso(israelNow());
+  const row=(z,past)=>{
+    const parts=[];
+    parts.push(z.candle_time?`כניסה ${String(z.candle_time).slice(0,5)}`:'כניסה אוטומטית');
+    parts.push(z.havdalah_time?`יציאה ${String(z.havdalah_time).slice(0,5)}`:'יציאה אוטומטית');
+    return `<div class="dateitem${past?' past':''}" style="background:var(--soft)">
+      <b>${fmtDate(z.date)}</b>
+      <span class="sp">${parts.join(' · ')}</span>
+      <button class="danger" data-del="${z.id}">מחיקה</button></div>`;
+  };
+  const up=state.zmanim.filter(z=>z.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
+  const past=state.zmanim.filter(z=>z.date<today).sort((a,b)=>b.date.localeCompare(a.date));
+  $('zmList').innerHTML = (up.length ? up.map(z=>row(z,false)).join('')
+      : '<div class="hint">אין דריסות קרובות — כל הזמנים אוטומטיים</div>')
+    + pastBlock('zm',past,z=>row(z,true));
+  bindPast('zmList','zm',renderZmanimOv);
   $('zmList').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
     const rec=state.zmanim.find(x=>x.id==b.dataset.del);
     const ok=await ask('מחיקת דריסת זמנים',
@@ -2550,12 +2645,18 @@ $('zmAdd').onclick=async()=>{
 /* ---------- אירוע מתוזמן ---------- */
 function renderManual(){
   const rows=state.manualWins.filter(r=>r.source!=='force');
-  $('mwList').innerHTML = rows.length
-    ? rows.map(r=>`<div class="dateitem" style="background:var(--soft)">
-        <b>${esc(r.name||'אירוע')}</b>
-        <span class="sp">${ilStamp(r.start_at)} – ${ilStamp(r.end_at)}</span>
-        <button class="danger" data-del="${r.id}">מחיקה</button></div>`).join('')
-    : '<div class="hint">אין אירועים מתוזמנים</div>';
+  const now=Date.now();
+  const ended=r=>new Date(r.end_at).getTime()<now;
+  const row=(r,past)=>`<div class="dateitem${past?' past':''}" style="background:var(--soft)">
+      <b>${esc(r.name||'אירוע')}</b>
+      <span class="sp">${ilStamp(r.start_at)} – ${ilStamp(r.end_at)}</span>
+      <button class="danger" data-del="${r.id}">מחיקה</button></div>`;
+  const up=rows.filter(r=>!ended(r)).sort((a,b)=>String(a.start_at).localeCompare(String(b.start_at)));
+  const past=rows.filter(ended).sort((a,b)=>String(b.start_at).localeCompare(String(a.start_at)));
+  $('mwList').innerHTML = (up.length ? up.map(r=>row(r,false)).join('')
+      : '<div class="hint">אין אירועים מתוזמנים קרובים</div>')
+    + pastBlock('mw',past,r=>row(r,true));
+  bindPast('mwList','mw',renderManual);
   $('mwList').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
     const rec=state.manualWins.find(x=>x.id==b.dataset.del);
     const ok=await ask('מחיקת אירוע',`למחוק את "${rec?rec.name:''}"?`,{yes:'מחיקה'});
@@ -2582,19 +2683,27 @@ $('mwAdd').onclick=async()=>{
 
 /* ---------- לוח זמנים לאירוע ---------- */
 const PS_TYPE_HE={regular_shabbat:'שבת רגילה',holiday:'חג',shabbat_holiday:'שבת + חג'};
+/* 6.12.2026: כל השורות מוצגות יחד לפי תאריך, עם תווית סוג על כל שורה.
+   התפריט "סוג" קובע רק את הסוג של שורה חדשה, ולא מסנן את הרשימה. */
+const PS_TAG={regular_shabbat:'שבת',holiday:'חג',shabbat_holiday:'שבת וחג'};
 function renderPrayerList(){
-  const type=$('psType').value;
-  const rows=state.prayers.filter(r=>r.schedule_type===type)
-    .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))
-      || (a.display_order||0)-(b.display_order||0)
-      || String(a.time||'').localeCompare(String(b.time||'')));
-  $('psList').innerHTML = rows.length
-    ? rows.map(r=>`<div class="dateitem" style="background:var(--soft)">
-        <b>${esc(r.title||'')}</b>
-        <span class="sp">${r.date?fmtDate(r.date):''}${r.time?' · '+String(r.time).slice(0,5):''}${r.location?' · '+esc(r.location):''}</span>
-        <button class="iconbtn" title="עריכה" aria-label="עריכה" data-edit="${r.id}">&#9998;</button>
-        <button class="danger" data-del="${r.id}">מחיקה</button></div>`).join('')
-    : `<div class="hint">אין שורות ל${PS_TYPE_HE[type]} — המסך לא יציג לו"ז לאירוע כזה</div>`;
+  const today=iso(israelNow());
+  const byOrder=(a,b)=>(a.display_order||0)-(b.display_order||0)
+    || String(a.time||'').localeCompare(String(b.time||''));
+  const up=state.prayers.filter(r=>!r.date||r.date>=today)
+    .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||byOrder(a,b));
+  const past=state.prayers.filter(r=>r.date&&r.date<today)
+    .sort((a,b)=>String(b.date).localeCompare(String(a.date))||byOrder(a,b));
+  const row=(r,isPast)=>`<div class="dateitem${isPast?' past':''}" style="background:var(--soft)">
+      <span class="pstag${r.schedule_type==='regular_shabbat'?'':' hol'}">${PS_TAG[r.schedule_type]||esc(r.schedule_type||'')}</span>
+      <b>${esc(r.title||'')}</b>
+      <span class="sp">${r.date?fmtDate(r.date):''}${r.time?' · '+String(r.time).slice(0,5):''}${r.location?' · '+esc(r.location):''}</span>
+      <button class="iconbtn" title="עריכה" aria-label="עריכה" data-edit="${r.id}">&#9998;</button>
+      <button class="danger" data-del="${r.id}">מחיקה</button></div>`;
+  $('psList').innerHTML = (up.length ? up.map(r=>row(r,false)).join('')
+      : '<div class="hint">אין לו"ז לשבתות ולחגים הקרובים — מסך השבת לא יציג לו"ז עד שיתווספו שורות</div>')
+    + pastBlock('ps',past,r=>row(r,true));
+  bindPast('psList','ps',renderPrayerList);
   $('psList').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>psStartEdit(b.dataset.edit));
   $('psList').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
     const rec=state.prayers.find(x=>x.id==b.dataset.del);
@@ -2605,7 +2714,6 @@ function renderPrayerList(){
     renderPrayerList(); toast('נמחק');
   });
 }
-$('psType').onchange=renderPrayerList;
 /* עריכת שורה (10.11.2026): טוענים את השורה לטופס, ו"שמירת השינויים" מעדכנת אותה במקום.
    התאריך נשמר כמחרוזת YYYY-MM-DD מהשדה עצמו — בלי המרת Date, כדי שלא יזוז ביום. */
 let psEditId=null;
@@ -3146,12 +3254,18 @@ async function loadCommunityNotes(){
 }
 function renderCommunityNotes(){
   const rows=state.cnotes||[];
-  $('cnList').innerHTML=rows.length ? rows.map(r=>`<div class="dateitem" style="background:var(--soft)">
+  const today=iso(israelNow());
+  const row=(r,past)=>`<div class="dateitem${past?' past':''}" style="background:var(--soft)">
       <b>${r.date?fmtDate(r.date):''}</b>
       <span class="sp">${CN_CAT_HE[r.category]?'<span style="color:var(--ink-soft)">'+CN_CAT_HE[r.category]+' · </span>':''}${esc(r.text||'')}</span>
       <button class="iconbtn" title="עריכה" aria-label="עריכה" data-edit="${r.id}">&#9998;</button>
-      <button class="danger" data-del="${r.id}">מחיקה</button></div>`).join('')
-    : '<div class="hint">אין הודעות קהילה קרובות</div>';
+      <button class="danger" data-del="${r.id}">מחיקה</button></div>`;
+  const up=rows.filter(r=>!r.date||r.date>=today);
+  const past=rows.filter(r=>r.date&&r.date<today).slice().reverse();
+  $('cnList').innerHTML=(up.length ? up.map(r=>row(r,false)).join('')
+      : '<div class="hint">אין הודעות קהילה קרובות</div>')
+    + pastBlock('cn',past,r=>row(r,true));
+  bindPast('cnList','cn',renderCommunityNotes);
   $('cnList').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
     const r=rows.find(x=>x.id==b.dataset.edit); if(!r) return;
     cnEditId=r.id; $('cnDate').value=r.date||''; $('cnText').value=r.text||'';
@@ -3263,6 +3377,7 @@ async function start(){
   if(!until) setExpMode('never');
   else { setExpMode('custom',{silent:true}); $('expAt').value=until.slice(0,16); }
   $('expNow').textContent=describeExpiry(until);
+  renderNoteState();
 }
 
 await ACC.parentGate({db,start,legacyEmail:CONFIG.LOGIN_EMAIL});
