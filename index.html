@@ -970,6 +970,26 @@ body.night .pscol .psd b{color:color-mix(in srgb,var(--c) 45%,#FFFFFF)}
 .ring b{font-size:1.8rem;font-weight:800;color:color-mix(in srgb,var(--c) 70%,#000);white-space:nowrap}
 body.night .ring .rb{stroke:color-mix(in srgb,var(--c) 22%,#111A17)}
 body.night .ring text,body.night .ring b{fill:color-mix(in srgb,var(--c) 45%,#fff);color:color-mix(in srgb,var(--c) 45%,#fff)}
+.ring{position:relative}
+/* הגיע ליעד (7.12.2026): טבעת זהב, מדליה קטנה ו"הגעתי ליעד!" מתחת לשם */
+.ring.done .rb{stroke:#F6E3B4}
+.ring.done .rf{stroke:#D9A21B}
+.ring.done text{fill:#8A6210}
+.ring .rmedal{position:absolute;top:-.6rem;inset-inline-end:-.6rem;width:3.6rem;height:3.6rem;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
+.ring .rmedal svg{width:100%;height:100%;display:block}
+.ring .rgoal{font-size:1.35rem;font-weight:800;color:#8A6210;background:#FBEFD0;border-radius:999px;
+  padding:.1rem .8rem;white-space:nowrap;margin-top:-.2rem}
+.rjar.done{color:#8A6210;font-weight:800;background:#FBEFD0;border-radius:999px;padding:.2rem .9rem}
+.rjar.done b{color:#8A6210}
+.rjar .rover{font-weight:800;color:#8A6210;margin-inline-start:.4vw}
+body.night .ring.done .rb{stroke:#5A4718}
+body.night .ring.done .rf{stroke:#E8B73A}
+body.night .ring.done text{fill:#F2CF6E}
+body.night .ring .rgoal,body.night .rjar.done{background:#3A2F12;color:#F2CF6E}
+body.night .rjar.done b,body.night .rjar .rover{color:#F2CF6E}
+.ringstrip .ring .rmedal{position:static;width:2.6rem;height:2.6rem;order:3}
+.ringstrip .ring .rgoal{font-size:1.1rem;margin:0}
 .ringstrip{display:none}
 body.covering .ringstrip:not(.hidden){display:flex;align-self:flex-start;align-items:center;gap:1.6vw;flex-shrink:0;
   background:var(--card);border-radius:1.6rem;padding:.6rem 1.6vw;box-shadow:0 1px 3px rgba(22,33,30,.06)}
@@ -1006,6 +1026,7 @@ body.night .nwe i{color:#8FC3DD}
   .rings{width:100%;height:auto;margin:0;padding:12px;gap:8px}
   .rtitle{font-size:17px}.rjar{font-size:13px}.rjar svg{height:16px}
   .ring svg{width:60px;height:60px}.ring b{font-size:14px}
+  .ring .rmedal{width:24px;height:24px;top:-4px}.ring .rgoal{font-size:11px;padding:1px 6px}
   .nextweek{flex:none;width:100%;height:auto;padding:10px;gap:6px}
   .nwh b{font-size:17px}.nwh span{font-size:12px}
   .nwgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -1381,6 +1402,20 @@ function applyShirtPulse(){
 const DAYS=['א','ב','ג','ד','ה','ו','ש'];
 const DAY_FULL={'א':'ראשון','ב':'שני','ג':'שלישי','ד':'רביעי','ה':'חמישי','ו':'שישי','ש':'שבת'};
 const $=id=>document.getElementById(id);
+/* מסך יציב (7.12.2026): כותבים HTML רק כשהוא באמת השתנה. כך רענון של כל דקה
+   עם אותם נתונים לא נוגע במסך בכלל — שום דבר לא זז, והטיפות/ההבהובים לא מתחילים
+   מחדש. כשיש שינוי אמיתי — מעבר רך קצר במקום החלפה חדה. */
+let FIRST_PAINT=true;
+function setHtml(el,h,fade){
+  if(!el) return false;
+  if(el.__h===h && el.innerHTML!=='' ) return false;
+  if(el.__h===h && h==='') return false;
+  el.innerHTML=h; el.__h=h;
+  if(fade && !FIRST_PAINT && h && el.animate &&
+     !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches))
+    el.animate([{opacity:.25},{opacity:1}],{duration:600,easing:'ease-out'});
+  return true;
+}
 function showErr(m){const e=$('err');e.textContent=m;e.classList.add('on');}
 function hideErr(){const e=$('err'); if(e){e.textContent=''; e.classList.remove('on');}}
 
@@ -2193,7 +2228,7 @@ function renderForecast(){
   const box=$('fc');
   const cols=wxColumns();
   const T=cols?cols.find(c=>c.rel===0):null;
-  if(!T){ box.classList.add('hidden'); box.innerHTML=''; return; }
+  if(!T){ box.classList.add('hidden'); setHtml(box,''); return; }
   const Y=cols.find(c=>c.rel===-1), M=cols.find(c=>c.rel===1);
   const dayName=c=>DAY_FULL[DAYS[new Date(c.iso+'T12:00:00').getDay()]];
   const temps=c=>`<div class="w3tt"><span class="hi">${Math.round(c.max)}°</span><span class="lo">${Math.round(c.min)}°</span></div>`;
@@ -2220,7 +2255,7 @@ function renderForecast(){
     h+=`<div class="w3side w3m" data-d="m"><div class="w3lbl">מחר<br>${dayName(M)}</div>`+
       `<div class="w3ic">${WCODE[M.code]||'🌡️'}</div>${temps(M)}<span class="w3sl ${mw.cls}">${mw.icon} ${mw.text}${mr}</span></div>`;
   }
-  box.innerHTML=h;
+  setHtml(box,h,true);
   box.classList.remove('hidden');
 }
 
@@ -2298,8 +2333,13 @@ function shortDayLabel(iso,w){
 /* ---- מערכת שעות — כרטיס לכל ילד ---- */
 const SPORT_RE=/(חינוך\s*גופני|חנ["׳״”’']?ג|ספורט|התעמלות|שחי[יה]ה)/;
 
-function buildSchedule(periods,rows,overrides,meals,isToday,targetIso){
-  const wrap=$('kidcards'); wrap.innerHTML='';
+/* בונים מחוץ למסך ומחליפים רק אם השתנה (7.12.2026) — רענון עם אותם נתונים לא נוגע בכרטיסים */
+function buildSchedule(...args){
+  const tmp=document.createElement('div');
+  buildScheduleInto(tmp,...args);
+  setHtml($('kidcards'),tmp.innerHTML,true);
+}
+function buildScheduleInto(wrap,periods,rows,overrides,meals,isToday,targetIso){
   overrides = overrides || [];
   meals = meals || {};
   const allOv = overrides.find(o=>!o.kid);
@@ -2443,7 +2483,7 @@ function buildChugim(list){
     return `<td class="${d===nowDay?'chnow':''}">${inner}</td>`;
   }).join('')+'</tr>';
 
-  out.innerHTML=head+body;
+  setHtml(out,head+body,true);
   box.classList.remove('hidden');
 }
 
@@ -2672,7 +2712,12 @@ function ringsHtml(strip){
   if(!kids.length) return '';
   const fam=goalOf(null);
   let jar='';
-  if(fam){ const p=goalProgress(fam); jar=`<span class="rjar">${JAR_MINI}צנצנת <b>${Math.min(p.sum,fam.target)}/${fam.target}</b></span>`; }
+  if(fam){
+    /* 7.12.2026: ביעד — שורת הצנצנת בזהב עם "הגענו ליעד!", ועודף מוצג כ"+N לבא" */
+    const p=goalProgress(fam), done=p.reached && !fam.needs_setup;
+    const over=done && p.sum>fam.target ? `<span class="rover"><bdi dir="ltr">+${p.sum-fam.target}</bdi> לבא</span>` : '';
+    jar=`<span class="rjar${done?' done':''}">${JAR_MINI}${done?'הגענו ליעד!':'צנצנת'} <b>${Math.min(p.sum,fam.target)}/${fam.target}</b>${over}</span>`;
+  }
   const items=kids.map(k=>{
     const g=goalOf(k.id), p=goalProgress(g);
     const frac=g.needs_setup?0:Math.min(1,p.sum/Math.max(1,g.target));
@@ -2680,7 +2725,9 @@ function ringsHtml(strip){
     return `<div class="ring${reached?' done':''}${frac<=0?' zero':''}" style="--c:${esc(k.color)};--cb:${esc(k.bg||'#EEF1EE')}" data-kid="${k.id}" data-frac="${frac.toFixed(3)}">`+
       `<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rb" cx="50" cy="50" r="40"/>`+
       `<circle class="rf" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="${(frac*100).toFixed(1)} 100" transform="rotate(-90 50 50)"/>`+
-      `<text x="50" y="59" text-anchor="middle">${p.sum}</text></svg><b>${esc(k.name)}</b></div>`;
+      `<text x="50" y="59" text-anchor="middle">${p.sum}</text></svg>`+
+      (reached?`<span class="rmedal">${MEDAL_SVG}</span>`:'')+
+      `<b>${esc(k.name)}</b>${reached?'<span class="rgoal">הגעתי ליעד!</span>':''}</div>`;
   }).join('');
   return strip ? `<span class="rtitle">הנקודות שלנו</span>${items}${jar}`
                : `<div class="rhead"><span class="rtitle">הנקודות שלנו</span>${jar}</div><div class="rrow">${items}</div>`;
@@ -2690,9 +2737,9 @@ function renderRings(){
   if(!box||!strip) return;
   const on=PTS.show && partOn('rings') && !document.body.classList.contains('shabbat');
   const h=on?ringsHtml(false):'';
-  box.innerHTML=h; box.classList.toggle('hidden',!h);
+  setHtml(box,h,true); box.classList.toggle('hidden',!h);
   const sh=on?ringsHtml(true):'';
-  strip.innerHTML=sh; strip.classList.toggle('hidden',!sh);
+  setHtml(strip,sh,true); strip.classList.toggle('hidden',!sh);
 }
 /* נשמר בשם הישן — render() קורא לו */
 function renderPointsCard(cardKidNames){ PT_CARD_NAMES=cardKidNames||[]; $('ptstrip').classList.add('hidden'); renderKids4(); renderJarCard(); renderRings(); }
@@ -3435,7 +3482,7 @@ function renderVacation(settingsRows,plan){
   const board=now.getHours()>=CONFIG.SWITCH_HOUR ? vacAdd(today,1) : today;
   const st=vacStateFor(isoOf(board),manual);
   document.body.classList.toggle('vacation',st.on);
-  if(!st.on){ box.classList.add('hidden'); box.innerHTML=''; renderNextWeek(false); return false; }
+  if(!st.on){ box.classList.add('hidden'); setHtml(box,''); renderNextWeek(false); return false; }
   const sun=vacAdd(board,-board.getDay());
   const days=[0,1,2,3,4,5,6].map(i=>vacAdd(sun,i));
   const todayIso=isoOf(today);
@@ -3451,10 +3498,10 @@ function renderVacation(settingsRows,plan){
   box.style.setProperty('--vt-tagfg',th.tagfg);
   box.dataset.theme=th.key;
   const icon=th.icon==='MENORAH'?menorahSvg(headerLit(plan)):th.icon;
-  box.innerHTML=`<div class="vhead"><div class="vt">${icon}<div class="vtitle">${esc(title)}</div>`+
+  setHtml(box,`<div class="vhead"><div class="vt">${icon}<div class="vtitle">${esc(title)}</div>`+
     (range?`<span class="vrange">${esc(range)}</span>`:'')+`</div><span class="vgreet">${esc(th.greet)}</span></div>`+
     '<div class="vgrid">'+days.slice(0,5).map(d=>vacDayHtml(d,ctx)).join('')+
-    '<div class="vpair">'+vacDayHtml(days[5],ctx)+vacDayHtml(days[6],ctx)+'</div></div>';
+    '<div class="vpair">'+vacDayHtml(days[5],ctx)+vacDayHtml(days[6],ctx)+'</div></div>',true);
   box.classList.remove('hidden');
   renderNextWeek(th.key==='summer',sun,plan||[]);
   return true;
@@ -3463,7 +3510,7 @@ function renderVacation(settingsRows,plan){
 function renderNextWeek(on,sunday,plan){
   const box=$('nextweek');
   document.body.classList.toggle('nw',!!on);
-  if(!on){ box.classList.add('hidden'); box.innerHTML=''; return; }
+  if(!on){ box.classList.add('hidden'); setHtml(box,''); return; }
   const start=vacAdd(sunday,7);
   const days=[0,1,2,3,4,5].map(i=>vacAdd(start,i));
   const cols=days.map(d=>{
@@ -3475,7 +3522,7 @@ function renderNextWeek(on,sunday,plan){
       (shown.length?shown.map(r=>`<div class="nwe">${r.time?`<i>${esc(String(r.time).slice(0,5))}</i>`:''}<span>${esc(r.activity||'')}</span></div>`).join(''):'<div class="none">—</div>')+
       (more>0?`<div class="more">ועוד ${more}</div>`:'')+'</div>';
   }).join('');
-  box.innerHTML=`<div class="nwh"><b>השבוע הבא</b><span>${days[0].getDate()}–${days[5].getDate()}.${days[5].getMonth()+1}</span></div><div class="nwgrid">${cols}</div>`;
+  setHtml(box,`<div class="nwh"><b>השבוע הבא</b><span>${days[0].getDate()}–${days[5].getDate()}.${days[5].getMonth()+1}</span></div><div class="nwgrid">${cols}</div>`,true);
   box.classList.remove('hidden');
 }
 
@@ -3526,9 +3573,10 @@ async function render(){
     $('zmanim').classList.add('hidden');
     $('sbwx').classList.add('hidden');
     $('parasha').textContent='';
-    $('toprow').style.display='';
-    $('schedwrap').style.display='';
+    /* toprow/schedwrap נחשפים רק אחרי שהנתונים הגיעו (showBase) — אחרת בזמן ההמתנה
+       לרשת מערכת השעות "קפצה" לרגע ודחפה את לוח החופש למטה (7.12.2026) */
   }
+  const showBase=()=>{ if(!hol){ $('toprow').style.display=''; $('schedwrap').style.display=''; } };
 
   if(db){
     try{
@@ -3574,6 +3622,7 @@ async function render(){
           $('stalenote').classList.add('hidden');
           showErr('לא ניתן לטעון נתונים — בדוק חיבור');
           console.error('fetch failed, no cached data',resList.map(r=>r&&r.error));
+          showBase();
           scheduleFit();
           return;
         }
@@ -3609,6 +3658,7 @@ async function render(){
          כי הוא מחליף את כל התוכן ולא רק את מערכת השעות. */
       /* הודעה לפי שעות (10.11.2026): start_time/end_time רשות. בלי שעות = כל היום.
          הרענון רץ כל דקה, ולכן ההודעה מופיעה ונעלמת לבד. */
+      showBase();   /* מכאן ועד סוף הציור אין המתנה — המסך מתעדכן בבת אחת */
       const nowHM=(()=>{ const n=israelNow(); return n.getHours()*60+n.getMinutes(); })();
       const inWindow=o=>{
         const st=o.start_time?hhmmToMin(String(o.start_time).slice(0,5)):null;
@@ -3685,11 +3735,12 @@ async function render(){
       applyBoardPrefs();
       renderPtScreen();
       maybeCelebrate(!!hol);
-    }catch(e){ showErr('שגיאה בטעינת הנתונים'); console.error(e); }
-  }
+    }catch(e){ showBase(); showErr('שגיאה בטעינת הנתונים'); console.error(e); }
+  }else showBase();
 
   // אחרי שכל התוכן במקום — מתאימים למסך
   scheduleFit();
+  FIRST_PAINT=false;
 }
 
 init();
