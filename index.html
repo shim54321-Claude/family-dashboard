@@ -1132,6 +1132,64 @@ body.night .vkid{background:color-mix(in srgb,var(--c,#8A9691) 18%,#111A17);colo
   .vkids{gap:6px}.vkid{font-size:13px;padding:0 10px}
   .vsub{font-size:14px}
 }
+
+/* ============================================================
+   סבב 13.12.2026 — לוח מבחנים בשורה העליונה, מזג אוויר צר יותר,
+   עיגולי נקודות קטנים, שעה גדולה, חוגים מיושרים לימין (מוקאפ שאושר)
+   ============================================================ */
+.exb.hidden{display:none}
+.rwrap{position:relative;display:block}
+.ringstrip .rwrap{display:contents}
+@media (min-aspect-ratio:1/1){
+  .clock{font-size:5.8rem;color:var(--ink);line-height:.7;letter-spacing:-.01em}
+  .wx3{flex:0 0 32.5vw;gap:.45vw}
+  .w3side{flex:0 0 4.6vw;border-radius:1.4rem;padding:.5rem .2vw;gap:.35rem}
+  .w3lbl{font-size:1.4rem}.w3side .w3ic{font-size:2.3rem}
+  .w3tt{flex-direction:column;align-items:center;gap:0}
+  .w3tt .hi{font-size:2rem;line-height:1.05}.w3tt .lo{font-size:1.4rem;line-height:1.05}
+  .w3sl{font-size:1.25rem;padding:.05rem .45rem;white-space:nowrap}
+  .w3t{gap:.6vw;padding:.8rem .7vw}
+  .w3pill{font-size:1.5rem;padding:.2rem .9rem}
+  .w3a .w3ic{font-size:3.6rem}
+  .w3big{font-size:4.5rem}.w3low{font-size:2.8rem}
+  .w3tl{font-size:1.35rem}
+  .w3chg{font-size:1.3rem;padding:.2rem .7rem;margin-top:.8rem}
+  .w3wear{padding:.5rem .8vw}.w3wear .wt{font-size:3.6rem}.w3wear .wi{font-size:2.8rem}
+  .w3umb{font-size:1.65rem;padding:.3rem .6rem}
+  .rings{padding:1rem 1vw;gap:.7rem}
+  .rtitle{font-size:1.8rem}.rjar{font-size:1.35rem}.rjar.done{padding:.15rem .6rem}.rjar svg{height:1.8rem}
+  .rhead{gap:.5rem;flex-direction:column;align-items:flex-start}
+  .rrow{gap:1.1vw}
+  .ring svg{width:6.6rem;height:6.6rem}
+  .ring b{font-size:1.5rem}.ring .rgoal{font-size:1.15rem}
+  .ring .rmedal{width:2.6rem;height:2.6rem;top:-.5rem;inset-inline-end:-.5rem}
+  .chugim{position:relative}
+  .chtitle{position:absolute;top:1.05rem;right:1.2vw;font-size:1.8rem;font-weight:800;margin:0}
+  table.chweek th{text-align:right}
+  table.chweek th:first-child span{margin-inline-start:6.5vw}
+  table.chweek td{text-align:right}
+}
+.exb{flex:1 1 0;min-width:0;height:21rem;box-sizing:border-box;background:var(--card);border-radius:1.6rem;
+  padding:.8rem 1vw;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 1px 3px rgba(22,33,30,.06)}
+.exgrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--exn,3),minmax(0,1fr));gap:.9vw}
+.excol{min-width:0;display:flex;flex-direction:column;gap:.5rem;border-top:.45rem solid var(--c);padding-top:.3rem}
+.excol .kn{font-family:var(--font-display);font-weight:900;font-size:2.3rem;color:var(--c);line-height:1.05;margin-bottom:.1rem}
+.exi{display:flex;align-items:center;gap:.45vw;background:color-mix(in srgb,var(--c) 9%,var(--card));border-radius:1rem;padding:.35rem .55vw;min-width:0}
+.exi .ic{font-size:2rem;line-height:1;flex:none}
+.exi .s{font-weight:800;font-size:2.1rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}
+.exi .d{font-size:1.45rem;color:var(--ink-soft);font-weight:700;white-space:nowrap;flex:none;margin-inline-start:auto}
+.exi .d.late{color:var(--alert,#9C6B1F)}
+.exi.prep{background:#FFF1D6;box-shadow:inset 0 0 0 2px #E8B04A}
+body.night .exi.prep{background:#3A2F12;box-shadow:inset 0 0 0 2px #B8862E}
+.exi .pc{flex:none;background:#E8B04A;color:#3E2A05;border-radius:999px;font-size:1.25rem;font-weight:800;padding:.05rem .55rem;white-space:nowrap}
+.exnone{font-size:1.7rem;color:var(--ink-faint);padding:.3rem 0}
+@media (max-aspect-ratio:1/1){
+  .exb{flex:none;width:100%;height:auto;padding:10px;border-radius:14px}
+  .exgrid{gap:8px;grid-template-columns:1fr}
+  .excol .kn{font-size:16px}.exi{padding:4px 6px;gap:4px;border-radius:8px}
+  .exi .ic{font-size:15px}.exi .s{font-size:14px}.exi .d{font-size:11px}.exi .pc{font-size:10px;padding:0 4px}
+  .exnone{font-size:12px}
+}
 </style>
 </head>
 <body class="kiosk">
@@ -1183,6 +1241,7 @@ body.night .vkid{background:color-mix(in srgb,var(--c,#8A9691) 18%,#111A17);colo
 
   <div class="toprow" id="toprow">
     <section class="wx3 hidden" id="fc" aria-label="מזג אוויר"></section>
+    <section class="exb hidden" id="exb" aria-label="מבחנים והגשות"></section>
     <section class="kids4 hidden" id="kids4" aria-label="היום קיבלתי"></section>
     <div class="shirtbox" id="shirtbox">
       <svg viewBox="0 0 100 92" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -1227,7 +1286,7 @@ body.night .vkid{background:color-mix(in srgb,var(--c,#8A9691) 18%,#111A17);colo
   <div class="ptstrip hidden" id="ptstrip" aria-label="נקודות"></div>
 
   <div class="chugim hidden" id="chugim">
-    <div class="chtitle" id="chtitle">חוגים — השבוע</div>
+    <div class="chtitle" id="chtitle">חוגים</div>
     <table class="chweek"><tbody id="chlist"></tbody></table>
   </div>
 
@@ -1312,8 +1371,10 @@ function rememberTrustedTime(){
 async function syncClock(){
   try{
     const t0=Date.now();
-    const r=await fetch('manifest.json?clock='+t0,{method:'HEAD',cache:'no-store'});
+    /* 13.12.2026: בודקים את הדף עצמו (לא manifest) — אותה בקשה נותנת גם שעה וגם "טביעת גרסה" */
+    const r=await fetch(location.pathname+'?clock='+t0,{method:'HEAD',cache:'no-store'});
     const t1=Date.now();
+    checkNewVersion(r);
     const h=r.headers.get('date'); const server=h?Date.parse(h):NaN;
     if(isNaN(server)) return false;
     let off=server+500+(t1-t0)/2-t1;          // כותרת Date ברזולוציה של שנייה
@@ -1322,6 +1383,26 @@ async function syncClock(){
     lastRemember=0; rememberTrustedTime();
     return true;
   }catch(e){ return false; }
+}
+/* ============================================================
+   גרסה חדשה (13.12.2026): אחרי Publish הדף משתנה, וה-ETag שלו משתנה.
+   הלוח טוען את עצמו מחדש פעם אחת — רק אחרי שראה את אותה טביעה חדשה
+   פעמיים ברצף (הגנה מקפיצות), ולכל היותר פעם ב-10 דקות.
+   ============================================================ */
+let VER_FIRST=null, VER_PENDING=null;
+function checkNewVersion(r){
+  try{
+    if(!r || !r.ok) return;
+    const tag=r.headers.get('etag')||r.headers.get('last-modified')||'';
+    if(!tag) return;
+    if(VER_FIRST===null){ VER_FIRST=tag; return; }
+    if(tag===VER_FIRST){ VER_PENDING=null; return; }
+    if(VER_PENDING!==tag){ VER_PENDING=tag; return; }       // ראינו פעם ראשונה — מחכים לאישור בדקה הבאה
+    let last=0; try{ last=+sessionStorage.getItem('fd_ver_reload')||0; }catch(_){}
+    if(Date.now()-last<10*60*1000) return;
+    try{ sessionStorage.setItem('fd_ver_reload',String(Date.now())); }catch(_){}
+    location.reload();
+  }catch(_){}
 }
 function renderOffbar(){
   const bar=$('offbar'); if(!bar) return;
@@ -2508,6 +2589,7 @@ const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 
 const PTS_CACHE_KEY='fd_pts_v1';
 let PTS={show:false, goals:[], events:[], settings:{}, kids:[]};
+let PTS_VER=null, PTS_FULL_AT=0, PTS_LOADED=false, PTS_ERR=false;
 
 /* התקדמות ליעד: נקודות שנצברו מאז שהיעד התחיל + עודף שהועבר אליו.
    reachedAt = רגע הנקודה שחצתה את היעד (לחגיגה). */
@@ -2531,6 +2613,12 @@ async function loadPoints(settingsRows){
   PTS.kids=ALL_KIDS;
   if(!db) return;
   try{
+    /* מונה שינויים (13.12.2026): המסד מעלה את board_versions.points בכל שינוי בנקודות.
+       אם המונה לא זז — לא מושכים כלום. משיכה מלאה בכל מקרה בטעינת הדף ופעם ב-3 שעות. */
+    let ver=null;
+    try{ const vr=await db.from('board_versions').select('v').eq('key','points').maybeSingle();
+         if(vr && !vr.error && vr.data && vr.data.v!=null) ver=String(vr.data.v); }catch(_){}
+    if(ver!==null && ver===PTS_VER && PTS_LOADED && (Date.now()-PTS_FULL_AT)<3*3600*1000){ PTS_ERR=false; return; }
     const [g,a]=await Promise.all([
       db.from('point_goals').select('*').eq('status','active'),
       db.from('point_actions').select('id,title'),
@@ -2545,9 +2633,61 @@ async function loadPoints(settingsRows){
     PTS.goals=goals; PTS.events=e.data||[];
     if(a&&!a.error) PTS.actions=a.data||[];
     try{ localStorage.setItem(PTS_CACHE_KEY,JSON.stringify({goals:PTS.goals,events:PTS.events,actions:PTS.actions||[]})); }catch(_){}
+    PTS_VER=ver; PTS_FULL_AT=Date.now(); PTS_LOADED=true; PTS_ERR=false;
   }catch(err){
+    PTS_ERR=true;
     try{ const c=JSON.parse(localStorage.getItem(PTS_CACHE_KEY)||'null'); if(c){ PTS.goals=c.goals||[]; PTS.events=c.events||[]; PTS.actions=c.actions||[]; } }catch(_){}
   }
+}
+
+/* ============================================================
+   מבחנים, הגשות, קריאה, ימי הולדת והערות (13.12.2026) — טבלת board_items.
+   עמודה לכל ילד, עד 4 הפריטים הקרובים, שורה אחת לכל פריט.
+   מבחן/יום הולדת/הערה נעלמים אחרי התאריך; הגשה/קריאה נשארות עד שמסמנים "בוצע".
+   ============================================================ */
+const ITEMS_CACHE_KEY='fd_items_v1';
+let ITEMS=[], ITEMS_ERR=false;
+const ITEM_ICON={exam:'📝',submission:'📂',reading:'📖',birthday:'🎂',note:'⭐'};
+const itemStays=k=>k==='submission'||k==='reading';
+async function loadItems(){
+  if(!db) return;
+  try{
+    const from=new Date(israelNow()); from.setDate(from.getDate()-60);
+    const r=await db.from('board_items').select('id,kid_id,kind,title,due_date,prep_days,done_at')
+                    .gte('due_date',isoDate(from)).is('done_at',null);
+    if(r.error) throw r.error;
+    ITEMS=r.data||[]; ITEMS_ERR=false;
+    try{ localStorage.setItem(ITEMS_CACHE_KEY,JSON.stringify(ITEMS)); }catch(_){}
+  }catch(e){
+    ITEMS_ERR=true;
+    try{ const c=JSON.parse(localStorage.getItem(ITEMS_CACHE_KEY)||'null'); if(Array.isArray(c)) ITEMS=c; }catch(_){}
+  }
+}
+function isoAdd(iso,n){ const [y,m,d]=iso.split('-').map(Number); return isoDate(new Date(y,m-1,d+n)); }
+function itemDate(iso,until){
+  const [y,m,d]=iso.split('-').map(Number);
+  return (until?'עד ':'')+DAY_FULL[DAYS[new Date(y,m-1,d).getDay()]]+' '+d+'.'+m;
+}
+function renderExams(){
+  const box=$('exb'); if(!box) return;
+  const kids=(ALL_KIDS||[]).filter(k=>k.show_schedule!==false);
+  const b=document.body.classList;
+  if(!kids.length || b.contains('shabbat') || b.contains('vacation') || b.contains('nw')){ box.classList.add('hidden'); return; }
+  const today=isoDate(israelNow());
+  const cols=kids.map(k=>{
+    const list=ITEMS.filter(x=>x.kid_id===k.id && !x.done_at && (itemStays(x.kind) || x.due_date>=today))
+      .sort((a,c)=>a.due_date<c.due_date?-1:a.due_date>c.due_date?1:a.id-c.id).slice(0,4);
+    const rows=list.map(x=>{
+      const prep=x.kind==='exam' && x.prep_days!=null && today>=isoAdd(x.due_date,-x.prep_days) && today<=x.due_date;
+      const late=itemStays(x.kind) && x.due_date<today;
+      return `<div class="exi${prep?' prep':''}"><span class="ic">${ITEM_ICON[x.kind]||'⭐'}</span>`+
+        `<span class="s">${esc(x.title)}</span>${prep?'<span class="pc">✏️ להתכונן</span>':''}`+
+        `<span class="d${late?' late':''}">${itemDate(x.due_date,itemStays(x.kind))}</span></div>`;
+    }).join('') || '<div class="exnone">אין מבחנים קרובים</div>';
+    return `<div class="excol" style="--c:${esc(k.color)}"><div class="kn">${esc(k.name)}</div>${rows}</div>`;
+  }).join('');
+  setHtml(box,`<div class="exgrid" style="--exn:${kids.length}">${cols}</div>`,true);
+  box.classList.remove('hidden');
 }
 
 /* שורת "★ 28 / 40" + פס, או כוכבים לילד קטן */
@@ -2723,10 +2863,10 @@ function ringsHtml(strip){
     const frac=g.needs_setup?0:Math.min(1,p.sum/Math.max(1,g.target));
     const reached=p.reached && !g.needs_setup;
     return `<div class="ring${reached?' done':''}${frac<=0?' zero':''}" style="--c:${esc(k.color)};--cb:${esc(k.bg||'#EEF1EE')}" data-kid="${k.id}" data-frac="${frac.toFixed(3)}">`+
-      `<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rb" cx="50" cy="50" r="40"/>`+
+      `<span class="rwrap"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rb" cx="50" cy="50" r="40"/>`+
       `<circle class="rf" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="${(frac*100).toFixed(1)} 100" transform="rotate(-90 50 50)"/>`+
       `<text x="50" y="59" text-anchor="middle">${p.sum}</text></svg>`+
-      (reached?`<span class="rmedal">${MEDAL_SVG}</span>`:'')+
+      (reached?`<span class="rmedal">${MEDAL_SVG}</span>`:'')+`</span>`+
       `<b>${esc(k.name)}</b>${reached?'<span class="rgoal">הגעתי ליעד!</span>':''}</div>`;
   }).join('');
   return strip ? `<span class="rtitle">הנקודות שלנו</span>${items}${jar}`
@@ -3011,7 +3151,8 @@ function fitCover(){
 /* חיווי דיסקרטי: מתי נמשכו הנתונים לאחרונה */
 function stampSync(){
   const el=$('lastsync'); if(!el) return;
-  el.textContent='עודכן '+CLOCK_FMT.format(nowDate())+(HEADER_BLOCKED?' · גישה: מצב חלופי':'');
+  el.textContent='עודכן '+CLOCK_FMT.format(nowDate())+(HEADER_BLOCKED?' · גישה: מצב חלופי':'')+((PTS_ERR||ITEMS_ERR)?' •':'');
+  el.title=(PTS_ERR||ITEMS_ERR)?'חלק מהנתונים לא נטענו — מוצג המידע האחרון':'';
 }
 
 function scheduleFit(){
@@ -3644,6 +3785,7 @@ async function render(){
       // בלי תאריך תפוגה ההודעה נשארת עד שמחליפים אותה.
       applyNightSettings(settings.data||[]);
       await loadPoints(settings.data||[]);
+      await loadItems();
 
       const note=(settings.data||[]).find(s=>s.key==='parent_note');
       const noteUntil=(settings.data||[]).find(s=>s.key==='parent_note_until');
@@ -3732,6 +3874,7 @@ async function render(){
       /* כרטיסי ילדים מוצגים רק ביום לימודים רגיל; אחרת כל הילדים עוברים לכרטיס הנקודות */
       const cardsShown=!hol && !covering && !vacOn && !document.querySelector('#kidcards .dayoff:not(.small)');
       renderPointsCard(cardsShown?KIDS.map(k=>k.name):[]);
+      renderExams();
       applyBoardPrefs();
       renderPtScreen();
       maybeCelebrate(!!hol);

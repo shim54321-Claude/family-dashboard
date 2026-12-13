@@ -397,6 +397,9 @@ body.night .iconbtn{border-color:var(--line)}
       <div class="qpfoot"><a href="points.html">לאפליקציה המלאה ›</a></div>
     </div>
 
+    <!-- מבחנים, הגשות, ימי הולדת והערות ללוח המטבח (13.12.2026) — itemsadmin.js -->
+    <div id="itemsCard"></div>
+
     <!-- הערה שמכסה את מערכת השעות -->
     <div class="card">
       <h2>כיסוי ללוח</h2>
@@ -582,7 +585,8 @@ function applyNightMode(){ document.body.classList.toggle('night', isNightNow())
 
 const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2');
 const ACC=await import('./access.js');
-const VAC=await import('./vacadmin.js');   // כרטיס חופשות קטן (6.12.2026)
+const VAC=await import('./vacadmin.js');
+const ITM=await import('./itemsadmin.js?v=1').catch(e=>{ console.warn('items card unavailable',e); return null; });   // כרטיס חופשות קטן (6.12.2026)
 const db=createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_KEY);
 
 let S={kids:[],foods:[],restrictions:[],meals:[],shirts:[],rules:[],overrides:[],settings:{}};
@@ -1525,6 +1529,7 @@ async function start(){
   ovWire();
   ovRenderList();
   qpInit().catch(e=>console.warn("points unavailable",e));
+  if(ITM) ITM.mountItemsCard($('itemsCard'),{db,kids:S.kids,ask,toast}).catch(e=>console.warn('items card',e));
   VAC.mountVacCard($('vacCard'),{db}).then(placeVacCard).catch(e=>console.warn('vacation card',e));
 }
 
