@@ -13,7 +13,10 @@ const KINDS = [
   { k: 'reading', ic: '📖', name: 'קריאה', ph: 'למשל יומן קריאה' },
   { k: 'birthday', ic: '🎂', name: 'יום הולדת', ph: 'למשל יום הולדת נועה' },
   { k: 'note', ic: '⭐', name: 'הערה', ph: 'למשל להביא תחפושת' },
+  { k: 'bnei_akiva', ic: '<img src="img/bnei-akiva.png" alt="" class="itlogo">', name: 'בני עקיבא', ph: 'למשל פעולה' },
+  { k: 'oz', ic: '<img src="img/oz.png" alt="" class="itlogo">', name: 'עוז', ph: 'למשל פעולה' },
 ];
+const isYouth = k => k === 'oz' || k === 'bnei_akiva';
 const PREP = [[null, 'בלי'], [1, 'יום לפני'], [2, 'יומיים'], [3, '3 ימים'], [7, 'שבוע']];
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -28,7 +31,7 @@ function calUrl(kid, it) {
   const [y, m, d] = it.due_date.split('-').map(Number);
   const a = new Date(y, m - 1, d), b = new Date(y, m - 1, d + 1);
   const f = t => t.getFullYear() + String(t.getMonth() + 1).padStart(2, '0') + String(t.getDate()).padStart(2, '0');
-  const text = `${kind.ic} ${kid ? kid.name + ' – ' : ''}${kind.name}: ${it.title}`;
+  const text = `${isYouth(it.kind) ? '' : kind.ic + ' '}${kid ? kid.name + ' – ' : ''}${kind.name}: ${it.title}`;
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(text) +
     '&dates=' + f(a) + '/' + f(b) + '&ctz=' + encodeURIComponent(TZ) +
     '&details=' + encodeURIComponent('מלוח המבחנים בבית');
@@ -36,6 +39,8 @@ function calUrl(kid, it) {
 
 const CSS = `
 .itcard h2{margin:0 0 10px}
+.itlogo{height:1.3em;width:auto;vertical-align:middle}
+.ittimewrap.hidden{display:none}
 .itkids,.itkinds,.itprep{display:flex;gap:6px;flex-wrap:wrap}
 .itkid{flex:1;min-width:70px;background:var(--card);color:var(--c);border:2px solid var(--line);font-weight:900;padding:10px 6px}
 .itkid.on{background:var(--c);border-color:var(--c);color:#FFFFFF}
@@ -65,7 +70,7 @@ export async function mountItemsCard(el, { db, kids, ask, toast }) {
   if (!el) return;
   if (!document.getElementById('itcss')) { const s = document.createElement('style'); s.id = 'itcss'; s.textContent = CSS; document.head.appendChild(s); }
   const KIDS = (kids || []).filter(k => k.show_schedule !== false);
-  const st = { kid: KIDS[0] ? KIDS[0].id : null, kind: 'exam', prep: 2, editing: null, items: [] };
+  const st = { kid: KIDS[0] ? KIDS[0].id : null, kind: 'exam', prep: 7, editing: null, items: [] };
 
   el.className = 'card itcard';
   el.innerHTML = `
@@ -77,6 +82,7 @@ export async function mountItemsCard(el, { db, kids, ask, toast }) {
     <input id="itTitle" maxlength="40" autocomplete="off">
     <label for="itDate" id="itDateLbl">תאריך</label>
     <input id="itDate" type="date">
+    <div class="ittimewrap hidden" id="itTimeWrap"><label for="itTime">שעה (לא חובה)</label><input id="itTime" type="time"></div>
     <div class="itprepwrap" id="itPrepWrap">
       <label>להציג "להתכונן" מ־</label>
       <div class="itprep" id="itPrep"></div>
@@ -96,6 +102,7 @@ export async function mountItemsCard(el, { db, kids, ask, toast }) {
     $('itTitleLbl').textContent = st.kind === 'exam' || st.kind === 'submission' ? 'מקצוע' : 'מה כתוב בלוח';
     $('itDateLbl').textContent = stays(st.kind) ? 'עד מתי' : 'תאריך';
     $('itPrepWrap').classList.toggle('hidden', st.kind !== 'exam');
+    $('itTimeWrap').classList.toggle('hidden', !isYouth(st.kind));
     $('itEditBar').classList.toggle('hidden', !st.editing);
     $('itSave').textContent = st.editing ? 'שמירת השינוי' : 'שמירה';
     $('itKids').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { st.kid = +b.dataset.k; renderForm(); });
@@ -122,7 +129,7 @@ export async function mountItemsCard(el, { db, kids, ask, toast }) {
       const late = stays(x.kind) && x.due_date < today;
       const prep = x.kind === 'exam' && x.prep_days != null ? ` · להתכונן ${x.prep_days === 7 ? 'שבוע' : x.prep_days === 1 ? 'יום' : x.prep_days + ' ימים'} לפני` : '';
       return `<div class="itli" style="--c:${esc(kid.color)}"><span class="ic">${kind.ic}</span>` +
-        `<div class="tx"><b>${esc(kid.name)} · ${esc(x.title)}</b><span class="${late ? 'late' : ''}">${dateText(x.due_date, stays(x.kind))}${late ? ' · באיחור' : ''}${prep}</span></div>` +
+        `<div class="tx"><b>${esc(kid.name)} · ${esc(x.title)}</b><span class="${late ? 'late' : ''}">${dateText(x.due_date, stays(x.kind))}${x.at_time ? ' ' + String(x.at_time).slice(0, 5) : ''}${late ? ' · באיחור' : ''}${prep}</span></div>` +
         (stays(x.kind) ? `<button type="button" class="ok" data-done="${x.id}">בוצע</button>` : '') +
         `<button type="button" class="ghost" data-edit="${x.id}">עריכה</button>` +
         `<button type="button" class="ghost" data-del="${x.id}" aria-label="מחיקה">✕</button></div>`;
@@ -137,11 +144,11 @@ export async function mountItemsCard(el, { db, kids, ask, toast }) {
   function startEdit(id) {
     const x = st.items.find(i => i.id === id); if (!x) return;
     st.editing = id; st.kid = x.kid_id; st.kind = x.kind; st.prep = x.prep_days;
-    $('itTitle').value = x.title; $('itDate').value = x.due_date;
+    $('itTitle').value = x.title; $('itDate').value = x.due_date; $('itTime').value = x.at_time ? String(x.at_time).slice(0, 5) : '';
     $('itCal').classList.add('hidden');
     renderForm(); $('itTitle').focus();
   }
-  function resetForm() { st.editing = null; $('itTitle').value = ''; $('itDate').value = ''; renderForm(); }
+  function resetForm() { st.editing = null; $('itTitle').value = ''; $('itDate').value = ''; $('itTime').value = ''; renderForm(); }
   $('itCancel').onclick = resetForm;
 
   $('itSave').onclick = async () => {
@@ -149,7 +156,7 @@ export async function mountItemsCard(el, { db, kids, ask, toast }) {
     if (!st.kid) { toast('בחרו ילד', true); return; }
     if (!title) { toast('כתבו מקצוע או נושא', true); return; }
     if (!due) { toast('בחרו תאריך', true); return; }
-    const row = { kid_id: st.kid, kind: st.kind, title, due_date: due, prep_days: st.kind === 'exam' ? st.prep : null, updated_at: new Date().toISOString() };
+    const row = { kid_id: st.kid, kind: st.kind, title, due_date: due, prep_days: st.kind === 'exam' ? st.prep : null, at_time: isYouth(st.kind) && $('itTime').value ? $('itTime').value : null, updated_at: new Date().toISOString() };
     try {
       let saved;
       if (st.editing) {

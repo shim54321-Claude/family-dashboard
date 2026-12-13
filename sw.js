@@ -1,5 +1,5 @@
 /* Service Worker — מאפשר פתיחה כאפליקציה והצגה מהירה */
-const CACHE = 'family-dashboard-v8';   /* v8 (13.12.2026): לוח מבחנים — itemsadmin.js */
+const CACHE = 'family-dashboard-v9';   /* v9 (13.12.2026): סמלי תנועות נוער + מקרא */
 const SHELL = ['./', './index.html', './control.html', './daily.html', './points.html',
                './access.js', './ptscreen.js', './boardtoggles.js', './vacadmin.js', './itemsadmin.js', './manifest.json', './points.webmanifest',
                './icon-192.png', './icon-512.png', './medal-180.png', './medal-192.png', './medal-512.png',

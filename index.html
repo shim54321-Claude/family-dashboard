@@ -1145,7 +1145,10 @@ body.night .w3sr{color:#8FB4E0}
 .ringstrip .rwrap{display:contents}
 @media (min-aspect-ratio:1/1){
   .clock{font-size:5.8rem;color:var(--ink);line-height:.7;letter-spacing:-.01em}
-  .wx3{flex:0 0 33.5vw;gap:.45vw}
+  .wx3{flex:0 0 27vw;gap:.45vw}
+  .w3t{justify-content:space-around}
+  .w3a{gap:.45rem}.w3a .w3ic{font-size:3rem}
+  .w3b .w3umb{margin-bottom:.4rem}
   .w3side{flex:0 0 5vw;border-radius:1.4rem;padding:.5rem .2vw;gap:.35rem;overflow:hidden}
   .w3lbl{font-size:1.4rem}.w3side .w3ic{font-size:2.3rem}
   .w3tt{flex-direction:column;align-items:center;gap:0}
@@ -1186,12 +1189,63 @@ body.night .w3sr{color:#8FB4E0}
 body.night .exi.prep{background:#3A2F12;box-shadow:inset 0 0 0 2px #B8862E}
 .exi .pc{flex:none;background:#E8B04A;color:#3E2A05;border-radius:999px;font-size:1.25rem;font-weight:800;padding:.05rem .55rem;white-space:nowrap}
 .exnone{font-size:1.7rem;color:var(--ink-faint);padding:.3rem 0}
+/* 13.12.2026: "להתכונן" בלי מילה — מסגרת כתומה עבה + ✏️ בולט ליד התאריך */
+.exi.prep{box-shadow:inset 0 0 0 .28rem #E8B04A}
+.exi .pen{flex:none;font-size:1.7rem;line-height:1;background:#E8B04A;border-radius:999px;padding:.1rem .35rem}
+/* עמודת היום / מחר */
+.mainrow{display:flex;gap:1vw;align-items:stretch;min-width:0}
+.maincol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:1.2rem}
+.dayside{flex:0 0 15vw;min-width:0;position:relative}
+/* התוכן לא קובע את גובה השורה — העמודה נמתחת לגובה המערכת+החוגים, ושורות עודפות מוסתרות (trimDaySide) */
+.dsin{position:absolute;inset:0;display:flex;flex-direction:column;gap:1vw}
+.dsi.past{opacity:.42}
+.dsi.cut{display:none}
+.dayside.hidden{display:none}
+.dsf{border-radius:1.6rem;padding:.9rem .9vw;display:flex;flex-direction:column;gap:.55rem;min-height:0;overflow:hidden}
+.dsf.t{flex:1.25 1 0;background:var(--card);border:.3rem solid var(--ink);box-shadow:0 2px 8px rgba(22,33,30,.10)}
+.dsf.m{flex:1 1 0;background:color-mix(in srgb,var(--ink) 4%,var(--bg));border:2px solid var(--line);opacity:.82}
+.dsh{display:flex;align-items:baseline;gap:.5vw}
+.dsh b{font-family:var(--font-display);font-weight:900;font-size:2.6rem;line-height:1}
+.dsf.t .dsh b{background:var(--ink);color:var(--bg);border-radius:999px;padding:.15rem 1rem}
+.dsh span{font-size:1.6rem;font-weight:700;color:var(--ink-soft)}
+.dsi{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;column-gap:.5vw;align-items:center;
+  background:color-mix(in srgb,var(--c) 10%,var(--card));border-inline-start:.45rem solid var(--c);border-radius:1rem;padding:.4rem .6vw;min-width:0}
+.dsi .ic{grid-row:1/3;font-size:2.4rem;line-height:1;display:flex;align-items:center}
+.dsi .ic img{height:2.6rem;width:auto;display:block}
+.dsi .kn{font-weight:800;font-size:1.45rem;color:var(--c);line-height:1.1}
+.dsi .tx{grid-column:2/4;font-weight:800;font-size:2.1rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dsi .tm{grid-row:1;grid-column:3;font-family:var(--font-display);font-weight:800;font-size:1.6rem;direction:ltr;justify-self:end}
+.dsi.prep{box-shadow:inset 0 0 0 .25rem #E8B04A}
+.dsnone{font-size:1.7rem;color:var(--ink-faint);font-weight:700;margin:auto 0;text-align:center}
+.dsmore{font-size:1.3rem;color:var(--ink-soft);font-weight:700;margin-top:auto}
+body.night .dsf.t{border-color:var(--ink)}
+@media (max-aspect-ratio:1/1){
+  .mainrow{flex-direction:column;gap:12px}.maincol{gap:12px}
+  .dayside{flex:none;position:static}.dsin{position:static;flex-direction:row;gap:8px}
+  .dsf{flex:1 1 0;border-radius:14px;padding:8px;gap:5px}
+  .dsh b{font-size:15px;padding:1px 8px}.dsh span{font-size:11px}
+  .dsi{padding:4px 6px;border-radius:8px;border-inline-start-width:3px}
+  .dsi .ic{font-size:16px}.dsi .ic img{height:17px}.dsi .kn{font-size:10px}.dsi .tx{font-size:13px}.dsi .tm{font-size:11px}
+  .dsnone{font-size:11px}.dsmore{font-size:10px}
+  .exi .pen{font-size:11px}
+}
+.exi .ic img{height:1.25em;width:auto;display:block}
+body.night .exi .ic img,body.night .dsi .ic img,body.night .exleg img{background:#FFFFFF;border-radius:.4rem;padding:.1rem}
+.exi.dash{background:color-mix(in srgb,var(--c) 6%,var(--card));border:2px dashed color-mix(in srgb,var(--c) 55%,transparent);padding:calc(.35rem - 2px) calc(.55vw - 2px)}
+.exi.yo{border:2px solid color-mix(in srgb,var(--c) 55%,transparent);padding:calc(.35rem - 2px) calc(.55vw - 2px);background:var(--card)}
+.exleg{flex:none;display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;margin-top:.3rem;padding-top:.3rem;border-top:1px solid var(--line);
+  font-size:1.2rem;line-height:1.2;font-weight:700;color:var(--ink-soft);white-space:nowrap;overflow:hidden}
+.exleg span{display:inline-flex;align-items:center;gap:.3vw;padding:0 .7vw}
+.exleg span+span{border-inline-start:2px solid var(--line)}
+.exleg img{height:1.5rem;width:auto}
+@media (min-aspect-ratio:1/1){.exb{padding:.6rem 1vw}.excol{gap:.35rem}.exi{padding:.22rem .55vw}.exi.dash,.exi.yo{padding:calc(.22rem - 2px) calc(.55vw - 2px)}.excol .kn{font-size:2.1rem}}
 @media (max-aspect-ratio:1/1){
   .exb{flex:none;width:100%;height:auto;padding:10px;border-radius:14px}
   .exgrid{gap:8px;grid-template-columns:1fr}
   .excol .kn{font-size:16px}.exi{padding:4px 6px;gap:4px;border-radius:8px}
   .exi .ic{font-size:15px}.exi .s{font-size:14px}.exi .d{font-size:11px}.exi .pc{font-size:10px;padding:0 4px}
   .exnone{font-size:12px}
+  .exleg{font-size:10px;flex-wrap:wrap;row-gap:4px}.exleg span{padding:0 5px}.exleg img{height:13px}
 }
 </style>
 </head>
@@ -1275,6 +1329,8 @@ body.night .exi.prep{background:#3A2F12;box-shadow:inset 0 0 0 2px #B8862E}
     <div class="covertext" id="covertext"></div>
   </div>
 
+  <div class="mainrow" id="mainrow">
+  <div class="maincol">
   <div class="schedwrap" id="schedwrap">
     <div class="schedhead">
       <div class="schedtitle" id="schedtitle">—</div>
@@ -1291,6 +1347,10 @@ body.night .exi.prep{background:#3A2F12;box-shadow:inset 0 0 0 2px #B8862E}
   <div class="chugim hidden" id="chugim">
     <div class="chtitle" id="chtitle">חוגים</div>
     <table class="chweek"><tbody id="chlist"></tbody></table>
+  </div>
+  </div>
+  <!-- היום ומחר (13.12.2026): פעולות תנועה, ימי הולדת ואירועים, מבחנים והגשות -->
+  <aside class="dayside hidden" id="dayside" aria-label="היום ומחר"></aside>
   </div>
 
   <div class="lastsync" id="lastsync"></div>
@@ -2330,9 +2390,10 @@ function renderForecast(){
   const umb=(T.rain!==null && T.rain>=CONFIG.RAIN_ALERT_PCT)
     ? `<div class="w3umb">☂️ מטרייה · <bdi dir="ltr">${Math.round(T.rain)}%</bdi></div>` : '';
   h+=`<div class="w3t${wet?' rainy':''}" data-d="t">${wet?rainDrops():''}`+
-    `<div class="w3a"><span class="w3pill">היום ${dayName(T)}</span><span class="w3ic">${WCODE[T.code]||'🌡️'}</span></div>`+
-    `<div class="w3b"><div class="w3big"><span class="w3tl">יום</span><bdi>${Math.round(T.max)}°</bdi></div><div class="w3low"><span class="w3tl">לילה</span><bdi>${Math.round(T.min)}°</bdi></div>${chg}</div>`+
-    `<div class="w3c"><div class="w3wear ${w.cls}${sev?' severe':''}"><span class="wi">${sev?'⚠️':''}${w.icon}</span><span class="wt">${w.text}</span></div>${umb}</div></div>`;
+    /* 13.12.2026 (הצעה שלו): מטרייה+אחוז מעל המעלות, קצר/ארוך מתחת לסמל — בלי עמודה שלישית */
+    `<div class="w3a"><span class="w3pill">היום ${dayName(T)}</span><span class="w3ic">${WCODE[T.code]||'🌡️'}</span>`+
+      `<div class="w3wear ${w.cls}${sev?' severe':''}"><span class="wi">${sev?'⚠️':''}${w.icon}</span><span class="wt">${w.text}</span></div></div>`+
+    `<div class="w3b">${umb}<div class="w3big"><span class="w3tl">יום</span><bdi>${Math.round(T.max)}°</bdi></div><div class="w3low"><span class="w3tl">לילה</span><bdi>${Math.round(T.min)}°</bdi></div>${chg}</div></div>`;
   if(M){
     const mw=sleeveFor(M.max);
     /* 13.12.2026: אחוז הגשם בשורה נפרדת — בכרטיס הצר הוא חרג מהכרטיס וכיווץ את כל הלוח */
@@ -2651,13 +2712,16 @@ async function loadPoints(settingsRows){
    ============================================================ */
 const ITEMS_CACHE_KEY='fd_items_v1';
 let ITEMS=[], ITEMS_ERR=false;
-const ITEM_ICON={exam:'📝',submission:'📂',reading:'📖',birthday:'🎂',note:'⭐'};
+const ITEM_ICON={exam:'📝',submission:'📂',reading:'📖',birthday:'🎂',note:'⭐',
+  oz:'<img src="img/oz.png" alt="עוז">',bnei_akiva:'<img src="img/bnei-akiva.png" alt="בני עקיבא">'};
+const ITEM_LEGEND=[['exam','מבחן'],['submission','הגשה'],['reading','קריאה'],['birthday','יום הולדת'],['note','הערה'],['bnei_akiva','בני עקיבא'],['oz','עוז']];
+const isYouth=k=>k==='oz'||k==='bnei_akiva';
 const itemStays=k=>k==='submission'||k==='reading';
 async function loadItems(){
   if(!db) return;
   try{
     const from=new Date(israelNow()); from.setDate(from.getDate()-60);
-    const r=await db.from('board_items').select('id,kid_id,kind,title,due_date,prep_days,done_at')
+    const r=await db.from('board_items').select('id,kid_id,kind,title,due_date,prep_days,done_at,at_time')
                     .gte('due_date',isoDate(from)).is('done_at',null);
     if(r.error) throw r.error;
     ITEMS=r.data||[]; ITEMS_ERR=false;
@@ -2677,21 +2741,74 @@ function renderExams(){
   const kids=(ALL_KIDS||[]).filter(k=>k.show_schedule!==false);
   const b=document.body.classList;
   if(!kids.length || b.contains('shabbat') || b.contains('vacation') || b.contains('nw')){ box.classList.add('hidden'); return; }
-  const today=isoDate(israelNow());
+  const today=isoDate(israelNow()), tomorrow=isoAdd(today,1);
   const cols=kids.map(k=>{
-    const list=ITEMS.filter(x=>x.kid_id===k.id && !x.done_at && (itemStays(x.kind) || x.due_date>=today))
-      .sort((a,c)=>a.due_date<c.due_date?-1:a.due_date>c.due_date?1:a.id-c.id).slice(0,4);
+    const list=ITEMS.filter(x=>x.kid_id===k.id && !x.done_at && (itemStays(x.kind) || x.due_date>=today)
+        && x.due_date!==today && x.due_date!==tomorrow)
+      .sort((a,c)=>a.due_date<c.due_date?-1:a.due_date>c.due_date?1:String(a.at_time||'')<String(c.at_time||'')?-1:String(a.at_time||'')>String(c.at_time||'')?1:a.id-c.id).slice(0,4);
     const rows=list.map(x=>{
       const prep=x.kind==='exam' && x.prep_days!=null && today>=isoAdd(x.due_date,-x.prep_days) && today<=x.due_date;
       const late=itemStays(x.kind) && x.due_date<today;
-      return `<div class="exi${prep?' prep':''}"><span class="ic">${ITEM_ICON[x.kind]||'⭐'}</span>`+
-        `<span class="s">${esc(x.title)}</span>${prep?'<span class="pc">✏️ להתכונן</span>':''}`+
-        `<span class="d${late?' late':''}">${itemDate(x.due_date,itemStays(x.kind))}</span></div>`;
-    }).join('') || '<div class="exnone">אין מבחנים קרובים</div>';
+      const cls=prep?' prep':(x.kind==='birthday'||x.kind==='note')?' dash':isYouth(x.kind)?' yo':'';
+      const tm=x.at_time?' '+String(x.at_time).slice(0,5):'';
+      return `<div class="exi${cls}"><span class="ic">${ITEM_ICON[x.kind]||'⭐'}</span>`+
+        `<span class="s">${esc(x.title)}</span>${prep?'<span class="pen" title="להתכונן">✏️</span>':''}`+
+        `<span class="d${late?' late':''}">${itemDate(x.due_date,itemStays(x.kind))}${tm}</span></div>`;
+    }).join('') || '<div class="exnone">אין עוד משהו קרוב</div>';
     return `<div class="excol" style="--c:${esc(k.color)}"><div class="kn">${esc(k.name)}</div>${rows}</div>`;
   }).join('');
-  setHtml(box,`<div class="exgrid" style="--exn:${kids.length}">${cols}</div>`,true);
+  const leg=ITEM_LEGEND.map(([k,t])=>`<span>${ITEM_ICON[k]} ${t}</span>`).join('');
+  setHtml(box,`<div class="exgrid" style="--exn:${kids.length}">${cols}</div><div class="exleg" aria-label="מקרא">${leg}</div>`,true);
   box.classList.remove('hidden');
+}
+
+/* היום / מחר (13.12.2026) — עמודה קבועה משמאל למערכת ולחוגים.
+   תמיד היום האמיתי + מחר (מתחלף בחצות). היום בהיר ובולט, מחר מעט פחות. */
+const DS_KINDS=['exam','submission','reading','birthday','note','oz','bnei_akiva'];
+function renderDaySide(){
+  const box=$('dayside'); if(!box) return;
+  const kids=(ALL_KIDS||[]).filter(k=>k.show_schedule!==false);
+  const b=document.body.classList;
+  const off=!kids.length || b.contains('shabbat') || b.contains('vacation') || b.contains('nw') || b.contains('covering')
+    || $('schedwrap').style.display==='none';
+  if(off){ box.classList.add('hidden'); return; }
+  const today=isoDate(israelNow()), tomorrow=isoAdd(today,1);
+  const kidOf=id=>kids.find(k=>k.id===id);
+  const frame=(iso,cls,label)=>{
+    const list=ITEMS.filter(x=>x.due_date===iso && !x.done_at && DS_KINDS.includes(x.kind) && kidOf(x.kid_id))
+      /* בלי שעה (מבחן, הגשה, הערה — ביום הלימודים) קודם, אחר כך לפי השעה */
+      .sort((a,c)=>String(a.at_time||'00')<String(c.at_time||'00')?-1:String(a.at_time||'00')>String(c.at_time||'00')?1:a.kid_id-c.kid_id||a.id-c.id);
+    /* כל השורות נבנות; מה שלא נכנס מוסתר אחרי ההתאמה למסך, ואז מופיע "ועוד N" */
+    const nowHm=String(israelNow().getHours()).padStart(2,'0')+':'+String(israelNow().getMinutes()).padStart(2,'0');
+    const rows=list.map(x=>{
+      const k=kidOf(x.kid_id);
+      const tm=x.at_time?String(x.at_time).slice(0,5):'';
+      const past=cls==='t' && tm && tm<=nowHm;      /* בערב: מה שכבר עבר היום מעומעם */
+      return `<div class="dsi${x.kind==='exam'?' prep':''}${past?' past':''}" style="--c:${esc(k.color)}"><span class="ic">${ITEM_ICON[x.kind]||'⭐'}</span>`+
+        `<span class="kn">${esc(k.name)}</span>${tm?`<span class="tm">${tm}</span>`:''}<span class="tx">${esc(x.title)}</span></div>`;
+    }).join('') || '<div class="dsnone">אין משהו מיוחד</div>';
+    const more=`<div class="dsmore" hidden></div>`;
+    const [y,m,d]=iso.split('-').map(Number);
+    return `<div class="dsf ${cls}"><div class="dsh"><b>${label}</b><span>${DAY_FULL[DAYS[new Date(y,m-1,d).getDay()]]} ${d}.${m}</span></div>${rows}${more}</div>`;
+  };
+  setHtml(box,`<div class="dsin">${frame(today,'t','היום')+frame(tomorrow,'m','מחר')}</div>`,true);
+  box.classList.remove('hidden');
+}
+/* מסתיר שורות שלא נכנסות במסגרת ומציג "ועוד N" — רק במסך רחב (בטלפון יש גלילה) */
+function trimDaySide(){
+  const box=$('dayside'); if(!box || box.classList.contains('hidden')) return;
+  const wide=window.innerWidth>window.innerHeight;
+  for(const f of box.querySelectorAll('.dsf')){
+    const rows=[...f.querySelectorAll('.dsi')], more=f.querySelector('.dsmore');
+    rows.forEach(r=>r.classList.remove('cut')); if(more){ more.hidden=true; more.textContent=''; }
+    if(!wide || !rows.length) continue;
+    let hid=0;
+    const over=()=>f.scrollHeight>f.clientHeight+1;
+    for(let i=rows.length-1;i>=0 && over();i--){
+      rows[i].classList.add('cut'); hid++;
+      if(more){ more.hidden=false; more.textContent=`ועוד ${hid}…`; }
+    }
+  }
 }
 
 /* שורת "★ 28 / 40" + פס, או כוכבים לילד קטן */
@@ -3086,6 +3203,7 @@ function fitToScreen(){
     if(overflows()){ hi=mid; } else { best=mid; lo=mid; }
   }
   root.style.setProperty('--k',best.toFixed(4));
+  trimDaySide();
   if(!document.body.classList.contains('shabbat')){
     try{ localStorage.setItem(LAST_K_KEY,best.toFixed(4)); }catch(e){}
   }
@@ -3879,6 +3997,7 @@ async function render(){
       const cardsShown=!hol && !covering && !vacOn && !document.querySelector('#kidcards .dayoff:not(.small)');
       renderPointsCard(cardsShown?KIDS.map(k=>k.name):[]);
       renderExams();
+      renderDaySide();
       applyBoardPrefs();
       renderPtScreen();
       maybeCelebrate(!!hol);

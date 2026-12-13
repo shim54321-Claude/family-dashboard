@@ -586,7 +586,7 @@ function applyNightMode(){ document.body.classList.toggle('night', isNightNow())
 const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2');
 const ACC=await import('./access.js');
 const VAC=await import('./vacadmin.js');
-const ITM=await import('./itemsadmin.js?v=1').catch(e=>{ console.warn('items card unavailable',e); return null; });   // כרטיס חופשות קטן (6.12.2026)
+const ITM=await import('./itemsadmin.js?v=2').catch(e=>{ console.warn('items card unavailable',e); return null; });   // כרטיס חופשות קטן (6.12.2026)
 const db=createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_KEY);
 
 let S={kids:[],foods:[],restrictions:[],meals:[],shirts:[],rules:[],overrides:[],settings:{}};
