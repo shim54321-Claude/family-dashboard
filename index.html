@@ -1139,11 +1139,14 @@ body.night .vkid{background:color-mix(in srgb,var(--c,#8A9691) 18%,#111A17);colo
    ============================================================ */
 .exb.hidden{display:none}
 .rwrap{position:relative;display:block}
+.w3sr{font-weight:800;font-size:1.25rem;color:#0C447C;white-space:nowrap;line-height:1.1}
+.w3sr bdi{unicode-bidi:isolate}
+body.night .w3sr{color:#8FB4E0}
 .ringstrip .rwrap{display:contents}
 @media (min-aspect-ratio:1/1){
   .clock{font-size:5.8rem;color:var(--ink);line-height:.7;letter-spacing:-.01em}
-  .wx3{flex:0 0 32.5vw;gap:.45vw}
-  .w3side{flex:0 0 4.6vw;border-radius:1.4rem;padding:.5rem .2vw;gap:.35rem}
+  .wx3{flex:0 0 33.5vw;gap:.45vw}
+  .w3side{flex:0 0 5vw;border-radius:1.4rem;padding:.5rem .2vw;gap:.35rem;overflow:hidden}
   .w3lbl{font-size:1.4rem}.w3side .w3ic{font-size:2.3rem}
   .w3tt{flex-direction:column;align-items:center;gap:0}
   .w3tt .hi{font-size:2rem;line-height:1.05}.w3tt .lo{font-size:1.4rem;line-height:1.05}
@@ -1175,8 +1178,8 @@ body.night .vkid{background:color-mix(in srgb,var(--c,#8A9691) 18%,#111A17);colo
 .excol{min-width:0;display:flex;flex-direction:column;gap:.5rem;border-top:.45rem solid var(--c);padding-top:.3rem}
 .excol .kn{font-family:var(--font-display);font-weight:900;font-size:2.3rem;color:var(--c);line-height:1.05;margin-bottom:.1rem}
 .exi{display:flex;align-items:center;gap:.45vw;background:color-mix(in srgb,var(--c) 9%,var(--card));border-radius:1rem;padding:.35rem .55vw;min-width:0}
-.exi .ic{font-size:2rem;line-height:1;flex:none}
-.exi .s{font-weight:800;font-size:2.1rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}
+.exi .ic{font-size:1.9rem;line-height:1;height:1em;display:inline-flex;align-items:center;overflow:hidden;flex:none}
+.exi .s{font-weight:800;font-size:2.1rem;line-height:1.2;max-height:1.2em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}
 .exi .d{font-size:1.45rem;color:var(--ink-soft);font-weight:700;white-space:nowrap;flex:none;margin-inline-start:auto}
 .exi .d.late{color:var(--alert,#9C6B1F)}
 .exi.prep{background:#FFF1D6;box-shadow:inset 0 0 0 2px #E8B04A}
@@ -2332,9 +2335,10 @@ function renderForecast(){
     `<div class="w3c"><div class="w3wear ${w.cls}${sev?' severe':''}"><span class="wi">${sev?'⚠️':''}${w.icon}</span><span class="wt">${w.text}</span></div>${umb}</div></div>`;
   if(M){
     const mw=sleeveFor(M.max);
-    const mr=(M.rain!==null && M.rain>=CONFIG.RAIN_ALERT_PCT)?` · ☂️${Math.round(M.rain)}%`:'';
+    /* 13.12.2026: אחוז הגשם בשורה נפרדת — בכרטיס הצר הוא חרג מהכרטיס וכיווץ את כל הלוח */
+    const mr=(M.rain!==null && M.rain>=CONFIG.RAIN_ALERT_PCT)?`<span class="w3sr">☂️ <bdi dir="ltr">${Math.round(M.rain)}%</bdi></span>`:'';
     h+=`<div class="w3side w3m" data-d="m"><div class="w3lbl">מחר<br>${dayName(M)}</div>`+
-      `<div class="w3ic">${WCODE[M.code]||'🌡️'}</div>${temps(M)}<span class="w3sl ${mw.cls}">${mw.icon} ${mw.text}${mr}</span></div>`;
+      `<div class="w3ic">${WCODE[M.code]||'🌡️'}</div>${temps(M)}<span class="w3sl ${mw.cls}">${mw.icon} ${mw.text}</span>${mr}</div>`;
   }
   setHtml(box,h,true);
   box.classList.remove('hidden');
