@@ -20,7 +20,7 @@
   window.stop();
   var de=document.documentElement;
   de.innerHTML='<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-    +'<meta name="color-scheme" content="only light"><title>לוח המשפחה</title>'
+    +'<meta name="color-scheme" content="light dark"><title>לוח המשפחה</title>'
     +'<style>html,body{margin:0;height:100%;overflow:hidden;background:#0F1512}'
     +'iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:transparent}</style></head><body></body>';
   var f=document.createElement('iframe');
@@ -41,9 +41,11 @@
 <title>לוח המשפחה</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#FBF8F3">
-<!-- הלוח מנהל בעצמו מצב יום/לילה. "only light" אוסר על הדפדפן (WebView של ה-TV Stick)
-     להחשיך את הדף בעצמו — זה מה שגרם לרקע הסגול-כהה בקיוסק (15.10.2026) -->
-<meta name="color-scheme" content="only light">
+<!-- הלוח מנהל בעצמו מצב יום/לילה, והדפדפן לא אמור להחשיך אותו בעצמו (רקע סגול-כהה בקיוסק, 15.10.2026).
+     14.12.2026: "only light" הגן רק כשהלוח לא בתוך מסגרת. מאז מסגרת הקיוסק, כשה-TV Stick עובר בערב
+     לערכת נושא כהה, ה-WebView החשיך את כל הלוח. "light dark" אומר לדפדפן שלדף יש עיצוב משלו גם למצב כהה,
+     ולכן הוא לא נוגע בצבעים (נבדק בהדמיה, עם מסגרת ובלי). אין לנו עיצוב כהה נפרד — הצבעים נשארים שלנו. -->
+<meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="לוח המשפחה">
@@ -104,7 +106,9 @@ body.night .kidname,body.night .chent .k{color:color-mix(in srgb, var(--c) 45%, 
 body.night .kidcard .mealchip{background:color-mix(in srgb, var(--c) 10%, #0C1512)}
 body.night .lesson.now{background:color-mix(in srgb, var(--c) 60%, #FFFFFF)}
 body.night .lesson.now .lsubj,body.night .lesson.now .ltime{color:#111A17}
-:root{color-scheme:only light}
+/* ראו הערה ב-<head>: "light dark" + שאילתת prefers-color-scheme = הדפדפן לא מחשיך את הלוח בעצמו */
+:root{color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--os-dark:1}}
 html{font-size:calc(1vh * var(--k))}
 *{margin:0;padding:0;box-sizing:border-box}
 body{height:100vh;overflow:hidden;background:var(--bg);color:var(--ink);
