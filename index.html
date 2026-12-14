@@ -2,6 +2,41 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<script>
+/* ============================================================
+   מסך קטן בקיוסק (14.12.2026)
+   ה-TV Stick מציג את הדף ברוחב קטן (כ-960 פיקסלים). שם כל הטקסט יוצא קטן מ-8px,
+   ואנדרואיד לא מקטין טקסט מתחת למינימום שלו — הטקסט חורג, fitToScreen מקטין
+   את הלוח שוב ושוב, והלוח נדחס לחצי העליון של המסך.
+   הפתרון: במסך שוכב צר מ-1600, הדף טוען את עצמו בתוך מסגרת ברוחב 1920
+   (באותו יחס גובה-רוחב כמו המסך) ומקטין אותה כתמונה (transform). הקטנה כזו
+   לא מפעילה את מינימום הגופן. ?noframe=1 מבטל (לבדיקה).
+   ============================================================ */
+(function(){
+  if(window.top!==window){ document.write('<base target="_top">'); return; }
+  if(/[?&]noframe=1/.test(location.search)) return;
+  var w=window.innerWidth, h=window.innerHeight;
+  if(!(w>h && w<1600)) return;
+  window.stop();
+  var de=document.documentElement;
+  de.innerHTML='<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+    +'<meta name="color-scheme" content="only light"><title>לוח המשפחה</title>'
+    +'<style>html,body{margin:0;height:100%;overflow:hidden;background:#0F1512}'
+    +'iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:transparent}</style></head><body></body>';
+  var f=document.createElement('iframe');
+  f.src=location.href;
+  f.setAttribute('allow','autoplay; fullscreen');
+  document.body.appendChild(f);
+  function size(){
+    var W=1920, ww=window.innerWidth, hh=window.innerHeight;
+    if(!(ww>hh)) { f.style.width=ww+'px'; f.style.height=hh+'px'; f.style.transform='none'; return; }
+    var s=ww/W;
+    f.style.width=W+'px'; f.style.height=Math.round(hh/s)+'px';
+    f.style.transform='scale('+s+')';
+  }
+  size(); window.addEventListener('resize',size);
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>לוח המשפחה</title>
 <link rel="manifest" href="manifest.json">
@@ -1464,7 +1499,7 @@ function checkNewVersion(r){
     let last=0; try{ last=+sessionStorage.getItem('fd_ver_reload')||0; }catch(_){}
     if(Date.now()-last<10*60*1000) return;
     try{ sessionStorage.setItem('fd_ver_reload',String(Date.now())); }catch(_){}
-    location.reload();
+    (window.top!==window ? window.top.location : location).reload();   // בתוך מסגרת הקיוסק — טוענים את כל הדף
   }catch(_){}
 }
 function renderOffbar(){
@@ -3195,12 +3230,25 @@ function fitToScreen(){
   // חיפוש בינארי על מקדם קנה המידה — מדויק ומהיר
   if(document.body.classList.contains('vacation')){ fitVacation(overflows); return; }
 
+  const lo0=0.30;
   let lo=0.30, hi=1.80, best=lo;
   for(let i=0;i<18;i++){
     const mid=(lo+hi)/2;
     root.style.setProperty('--k',mid.toFixed(4));
     app.offsetHeight;                    // מאלץ חישוב מחדש
     if(overflows()){ hi=mid; } else { best=mid; lo=mid; }
+  }
+  /* 14.12.2026: אם החיפוש נתקע ברצפה — משהו חורג ולא מסתדר גם כשמקטינים (למשל
+     מינימום הגופן של אנדרואיד). אז מתאימים רק לגובה/רוחב הלוח כולו, כדי שהלוח
+     ימלא את המסך במקום להידחס לחלק העליון. */
+  if(best<=lo0+0.01){
+    const appOver=()=>app.scrollHeight>window.innerHeight+1 || app.scrollWidth>window.innerWidth+1;
+    let l2=lo0, h2=1.80; best=l2;
+    for(let i=0;i<18;i++){
+      const mid=(l2+h2)/2;
+      root.style.setProperty('--k',mid.toFixed(4)); app.offsetHeight;
+      if(appOver()){ h2=mid; } else { best=mid; l2=mid; }
+    }
   }
   root.style.setProperty('--k',best.toFixed(4));
   trimDaySide();
