@@ -171,6 +171,10 @@ button.ghost{background:transparent;color:var(--ink-soft);border:1px solid var(-
 .cvprev{margin-top:10px;border:1px solid var(--line);border-radius:14px;
   background:var(--soft);padding:14px 16px;text-align:center}
 .cvprev.hidden{display:none}
+.cvprev .rcttl{font-family:var(--font-display);font-size:18px;font-weight:900}
+.cvprev .rccols{display:flex;gap:10px;font-size:12.5px;line-height:1.4;text-align:right}
+.cvprev .rcing{flex:0 0 36%}.cvprev .rcsteps{flex:1;min-width:0}
+.cvprev .rch{font-weight:800}.cvprev .rcs{display:flex;gap:5px}.cvprev .rcn{font-weight:800}
 .cvprev .pvlabel{font-size:11.5px;font-weight:700;color:var(--ink-soft);margin-bottom:9px}
 .cvprev .covertitle{font-family:var(--font-display);font-size:17px;font-weight:800;
   line-height:1.3;margin-bottom:8px;color:var(--ink)}
@@ -400,6 +404,9 @@ body.night .iconbtn{border-color:var(--line)}
     <!-- מבחנים, הגשות, ימי הולדת והערות ללוח המטבח (13.12.2026) — itemsadmin.js -->
     <div id="itemsCard"></div>
 
+    <!-- הודעות לשבת וחג לפי שעות (25.12.2026) — shabbatmsg.js -->
+    <div id="shabbatMsg"></div>
+
     <!-- הערה שמכסה את מערכת השעות -->
     <div class="card">
       <h2>כיסוי ללוח</h2>
@@ -452,7 +459,7 @@ body.night .iconbtn{border-color:var(--line)}
         <div class="hint" style="margin-top:6px">שורה שנגמרת בנקודתיים תוצג ככותרת, וכל שורה אחריה כפריט ברשימה. בלי נקודתיים — הודעה גדולה רגילה. אין צורך להקליד תבליטים.</div>
         <label>שעות הצגה (רשות)</label>
         <div class="timerow"><span>מ-</span><input type="time" id="ovFrom"><span>עד</span><input type="time" id="ovTo"></div>
-        <div class="hint" style="margin-top:6px">בלי שעות — ההודעה מוצגת כל היום. עם שעות — מופיעה ונעלמת לבד על הלוח.</div>
+        <div class="hint" style="margin-top:6px">בלי שעות — ההודעה מוצגת כל היום (בשבת ובחג מוצגת רק הודעה עם שעות). עם שעות — מופיעה ונעלמת לבד על הלוח.</div>
         <div class="cvprev hidden" id="ovFullPreview">
           <div class="pvlabel">כך זה ייראה על הלוח</div>
           <div id="ovFullPreviewBody"></div>
@@ -587,6 +594,7 @@ const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2');
 const ACC=await import('./access.js');
 const VAC=await import('./vacadmin.js');
 const ITM=await import('./itemsadmin.js?v=2').catch(e=>{ console.warn('items card unavailable',e); return null; });   // כרטיס חופשות קטן (6.12.2026)
+const SHM=await import('./shabbatmsg.js').catch(e=>{ console.warn('shabbat messages unavailable',e); return null; });   // הודעות לשבת (25.12.2026)
 const db=createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_KEY);
 
 let S={kids:[],foods:[],restrictions:[],meals:[],shirts:[],rules:[],overrides:[],settings:{}};
@@ -937,7 +945,7 @@ function ovSnap(){
   return JSON.stringify([ovScope,ovStart,ovEnd,ovImage,val('Note'),val('FullNote'),val('From'),val('To'),kids]);
 }
 function ovIsDirty(){ return ovBase!==null && ovSnap()!==ovBase; }
-function anyDirty(){ return noteIsDirty()||ovIsDirty(); }
+function anyDirty(){ return noteIsDirty()||ovIsDirty()||!!(shmCard&&shmCard.dirty()); }
 function updDirty(){
   const a=$('noteDirty'); if(a) a.classList.toggle('hidden',!noteIsDirty());
   const b=$('ovDirty'); if(b) b.classList.toggle('hidden',!ovIsDirty());
@@ -1228,7 +1236,9 @@ function ovGroups(){
   }).sort((a,b)=>a.from.localeCompare(b.from));
 }
 
+let shmCard=null;   /* כרטיס ההודעות לשבת — אותם נתונים, מתעדכן יחד עם הרשימה הזאת */
 function ovRenderList(){
+  if(shmCard) shmCard.refresh();
   const P='ov';
   const box=$(P+'List'); if(!box) return;
   const today=ovTodayIso();
@@ -1529,6 +1539,9 @@ async function start(){
   ovWire();
   ovRenderList();
   qpInit().catch(e=>console.warn("points unavailable",e));
+  if(SHM) shmCard=SHM.mountShabbatMsg($('shabbatMsg'),{db,bucket:OV_BUCKET,ask,toast,
+    parse:parseCoverNote,renderRecipe,
+    get:()=>S.overrides,set:a=>{ ovSetState(a); ovRenderList(); }});
   if(ITM) ITM.mountItemsCard($('itemsCard'),{db,kids:S.kids,ask,toast}).catch(e=>console.warn('items card',e));
   VAC.mountVacCard($('vacCard'),{db}).then(placeVacCard).catch(e=>console.warn('vacation card',e));
 }
@@ -1549,11 +1562,32 @@ function parseCoverNote(raw){
   const text=String(raw==null?'':raw).replace(/\r/g,'').trim();
   if(!text) return {kind:'empty'};
   const lines=text.split('\n').map(s=>s.trim()).filter(Boolean);
+  /* מתכון (25.12.2026): שורת "מצרכים:" ואחריה שורת "הכנה:" -> שני טורים, והשלבים ממוספרים לבד */
+  const iA=lines.findIndex(s=>/^(ה?מצרכים|מרכיבים|חומרים)\s*:?$/.test(s));
+  const iB=lines.findIndex(s=>/^(אופן ה)?(ה?הכנה|הוראות( הכנה)?)\s*:?$/.test(s));
+  if(iA>=0 && iB>iA+1 && iB<lines.length-1){
+    const fix=s=>s.replace(/\d+\s?[¼½¾⅓⅔⅛]|\d+(?:[.,]\d+)?\s*[-–]\s*\d+(?:[.,]\d+)?/g,m=>'\u2066'+m+'\u2069');
+    return {kind:'recipe',
+      title:lines.slice(0,iA).join(' ').replace(/\s*:$/,''),
+      items:lines.slice(iA+1,iB).map(s=>fix(s.replace(/^[-\u2013\u2022*]\s*/,''))),
+      steps:lines.slice(iB+1).map(s=>fix(s.replace(/^([-\u2013\u2022*]\s*|\d{1,2}[.)]\s+)/,'')))};
+  }
   if(lines.length>1 && /:$/.test(lines[0])){
     const items=lines.slice(1).map(s=>s.replace(/^[-\u2013\u2022*]\s*/,'')).filter(Boolean);
     if(items.length) return {kind:'list',title:lines[0],items:items};
   }
   return {kind:'text',text:lines.join('\n')};
+}
+
+/* מתכון: כותרת, ומתחתיה שני טורים — מצרכים והכנה */
+function renderRecipe(el,p){
+  const mk=(c,t)=>{ const d=document.createElement('div'); d.className=c; if(t!=null) d.textContent=t; return d; };
+  if(p.title) el.appendChild(mk('rcttl',p.title));
+  const cols=mk('rccols'), a=mk('rcing'), b=mk('rcsteps');
+  a.appendChild(mk('rch','מצרכים')); p.items.forEach(t=>a.appendChild(mk('rci',t)));
+  b.appendChild(mk('rch','הכנה'));
+  p.steps.forEach((t,i)=>{ const r=mk('rcs'); r.append(mk('rcn',i+1),mk('rct',t)); b.appendChild(r); });
+  cols.append(a,b); el.appendChild(cols);
 }
 
 function renderCoverPreview(){
@@ -1563,6 +1597,7 @@ function renderCoverPreview(){
   body.textContent='';
   if(p.kind==='empty'){ box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
+  if(p.kind==='recipe'){ renderRecipe(body,p); return; }
   if(p.kind==='text'){
     const d=document.createElement('div');
     d.className='covermsg'; d.textContent=p.text;

@@ -304,6 +304,31 @@ body.kiosk{cursor:none}
   body.covering #fullcover.withimg .covertitle{font-size:3em;font-weight:800}
   body.covering #fullcover.withimg .coverlist li{font-size:2.4em;line-height:1.4}
 }
+/* ============================================================
+   הודעה במצב שבת/חג (25.12.2026, מוקאפ שאושר)
+   שורת הכותרת (יום, שעה, תאריך, פרשה, זמני שבת, מזג אוויר) נשארת,
+   וההודעה מכסה את לוח התפילות. כשהשעות נגמרות — לוח התפילות חוזר לבד.
+   ============================================================ */
+body.shabbat.covering #holiday{display:none!important}
+body.shabbat.covering .wmini,body.shabbat.covering .ringstrip{display:none!important}
+body.shabbat.covering .datebar{border-bottom:2px solid var(--line);padding-bottom:.8rem}
+.covertext.recipe{display:block;text-align:right;width:100%;max-width:96%}
+.rcttl{font-weight:900;font-size:26px;line-height:1.1}
+.rccols{display:flex;flex-direction:column;gap:18px;margin-top:12px;font-family:var(--font-body);font-size:18px}
+.rcing{background:var(--card);border-radius:1.2em;padding:.7em 1em}
+.rch{font-family:var(--font-display);font-weight:800;margin-bottom:.3em}
+.rci{font-weight:600;line-height:1.3;padding:.38em 0;border-bottom:1px solid var(--line)}
+.rci:last-child{border-bottom:0}
+.rcs{display:flex;gap:.6em;align-items:baseline;font-weight:600;line-height:1.32;margin-bottom:.4em}
+.rcn{font-family:var(--font-display);font-weight:800;min-width:.9em;flex-shrink:0}
+.rct{min-width:0}
+@media (min-aspect-ratio:1/1){
+  body.covering #fullcover .covertext.recipe{max-width:97%}
+  body.covering #fullcover .rcttl{font-size:6.4em}
+  body.covering #fullcover .rccols{flex-direction:row;align-items:flex-start;gap:1.5em;margin-top:.35em;font-size:4em}
+  body.covering #fullcover .rcing{flex:0 0 30%}
+  body.covering #fullcover .rcsteps{flex:1;min-width:0;padding-top:.7em}
+}
 .dayoff{font-family:var(--font-display);font-size:3.4rem;font-weight:900;color:var(--ink);
   text-align:center;padding:2rem 0;background:var(--card);border-radius:1.6rem}
 .dayoff.small{font-size:2.2rem;padding:1.2rem 0;background:transparent}
@@ -3168,6 +3193,16 @@ function parseCoverNote(raw){
   const text=String(raw==null?'':raw).replace(/\r/g,'').trim();
   if(!text) return {kind:'empty'};
   const lines=text.split('\n').map(s=>s.trim()).filter(Boolean);
+  /* מתכון (25.12.2026): שורת "מצרכים:" ואחריה שורת "הכנה:" -> שני טורים, והשלבים ממוספרים לבד */
+  const iA=lines.findIndex(s=>/^(ה?מצרכים|מרכיבים|חומרים)\s*:?$/.test(s));
+  const iB=lines.findIndex(s=>/^(אופן ה)?(ה?הכנה|הוראות( הכנה)?)\s*:?$/.test(s));
+  if(iA>=0 && iB>iA+1 && iB<lines.length-1){
+    const fix=s=>s.replace(/\d+\s?[¼½¾⅓⅔⅛]|\d+(?:[.,]\d+)?\s*[-–]\s*\d+(?:[.,]\d+)?/g,m=>'\u2066'+m+'\u2069');
+    return {kind:'recipe',
+      title:lines.slice(0,iA).join(' ').replace(/\s*:$/,''),
+      items:lines.slice(iA+1,iB).map(s=>fix(s.replace(/^[-\u2013\u2022*]\s*/,''))),
+      steps:lines.slice(iB+1).map(s=>fix(s.replace(/^([-\u2013\u2022*]\s*|\d{1,2}[.)]\s+)/,'')))};
+  }
   if(lines.length>1 && /:$/.test(lines[0])){
     const items=lines.slice(1).map(s=>s.replace(/^[-\u2013\u2022*]\s*/,'')).filter(Boolean);
     if(items.length) return {kind:'list',title:lines[0],items:items};
@@ -3175,11 +3210,24 @@ function parseCoverNote(raw){
   return {kind:'text',text:lines.join('\n')};
 }
 
+/* מתכון: כותרת, ומתחתיה שני טורים — מצרכים והכנה */
+function renderRecipe(el,p){
+  const mk=(c,t)=>{ const d=document.createElement('div'); d.className=c; if(t!=null) d.textContent=t; return d; };
+  if(p.title) el.appendChild(mk('rcttl',p.title));
+  const cols=mk('rccols'), a=mk('rcing'), b=mk('rcsteps');
+  a.appendChild(mk('rch','מצרכים')); p.items.forEach(t=>a.appendChild(mk('rci',t)));
+  b.appendChild(mk('rch','הכנה'));
+  p.steps.forEach((t,i)=>{ const r=mk('rcs'); r.append(mk('rcn',i+1),mk('rct',t)); b.appendChild(r); });
+  cols.append(a,b); el.appendChild(cols);
+}
+
 function renderCoverNote(el,raw){
   const p=parseCoverNote(raw);
   el.textContent='';
   el.classList.remove('long');
+  el.classList.toggle('recipe',p.kind==='recipe');
   if(p.kind==='empty') return;
+  if(p.kind==='recipe'){ renderRecipe(el,p); return; }
   if(p.kind==='text'){
     const d=document.createElement('div');
     d.className='covermsg'; d.textContent=p.text;
@@ -3215,6 +3263,7 @@ function fitToScreen(){
   if(document.body.classList.contains('covering')){
     let k=NaN; try{ k=parseFloat(localStorage.getItem(LAST_K_KEY)); }catch(e){}
     if(!(k>=0.3 && k<=1.8)) k=1.2;
+    if(document.body.classList.contains('shabbat')) k=1;   /* כמו במוקאפ — הכותרת קטנה, המקום להודעה */
     root.style.setProperty('--k',k.toFixed(4));
     fitCover();
     return;
@@ -3296,7 +3345,7 @@ function fitCover(){
     if(app.scrollHeight > window.innerHeight+1) return true;
     if(fc.scrollHeight > fc.clientHeight+1) return true;
     if(ct.scrollWidth > ct.clientWidth+2) return true;
-    for(const el of ct.querySelectorAll('.covermsg,.covertitle,.coverlist li'))
+    for(const el of ct.querySelectorAll('.covermsg,.covertitle,.coverlist li,.rcttl,.rci,.rct'))
       if(el.scrollWidth > el.clientWidth+2) return true;
     if(fc.classList.contains('withimg')){
       const box=$('cimgbox');
@@ -3983,11 +4032,15 @@ async function render(){
         if(en!==null && nowHM>=en) return false;
         return true;
       };
-      const fullOv=(overrides.data||[]).find(o=>
-        o.scope==='full' && !o.kid && o.date===isoDate(israelNow()) && inWindow(o));
-      const covering=!hol && !!fullOv;
+      /* במצב שבת/חג (25.12.2026) מוצגת רק הודעה שהוגדרו לה שעות — כדי שכיסוי של ימים
+         שלמים (חופש וכד') לא יסתיר את זמני התפילה. אם שתיים חופפות: זו שהתחילה אחרונה. */
+      const fullOv=(overrides.data||[]).filter(o=>
+        o.scope==='full' && !o.kid && o.date===isoDate(israelNow()) && inWindow(o)
+        && (!hol || o.start_time || o.end_time))
+        .sort((a,b)=>String(b.start_time||'').localeCompare(String(a.start_time||'')))[0];
+      const covering=!!fullOv;
       document.body.classList.toggle('covering',covering);
-      if(covering) renderMiniWeather();
+      if(covering && !hol) renderMiniWeather();
       if(covering){
         $('fullcover').classList.remove('hidden');
         const img=$('coverimg');
