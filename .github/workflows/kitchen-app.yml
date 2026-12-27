@@ -18,8 +18,8 @@ jobs:
         run: |
           mkdir -p out apk
           sudo apt-get update -q > /dev/null
-          sudo apt-get install -y -q --no-install-recommends aapt apksigner zipalign dalvik-exchange libandroid-23-java > /dev/null
-          cd kitchen-app/ci && npm init -y > /dev/null && npm install --no-audit --no-fund @supabase/supabase-js@2
+          sudo apt-get install -y -q --no-install-recommends aapt apksigner zipalign dalvik-exchange libandroid-23-java zbar-tools > /dev/null
+          cd kitchen-app/ci && npm init -y > /dev/null && npm install --no-audit --no-fund @supabase/supabase-js@2 playwright-core
       - name: Build
         run: |
           set -o pipefail

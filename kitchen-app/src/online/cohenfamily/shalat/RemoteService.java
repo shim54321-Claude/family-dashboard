@@ -1,7 +1,10 @@
 package online.cohenfamily.shalat;
 
 import android.accessibilityservice.AccessibilityService;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.media.AudioManager;
 import android.os.Build;
@@ -24,14 +27,18 @@ public final class RemoteService extends AccessibilityService implements Line.Li
     private final Map<String, Boolean> seen = new LinkedHashMap<String, Boolean>() {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Boolean> e) { return size() > 300; }
     };
-    private Line line;
-    private volatile boolean up;
+    private final BroadcastReceiver awake = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { connect(); }
+    };
+    private volatile Line line;
     private volatile long phoneAt;
     private volatile String front = "";
 
     @Override protected void onServiceConnected() {
         live = this;
         connect();
+        // after the stick slept the old connection only looks open
+        registerReceiver(awake, new IntentFilter(Intent.ACTION_SCREEN_ON));
     }
 
     @Override public boolean onUnbind(Intent intent) {
@@ -45,22 +52,26 @@ public final class RemoteService extends AccessibilityService implements Line.Li
     }
 
     private void disconnect() {
-        if (live == this) live = null;
+        if (live == this) {
+            live = null;
+            unregisterReceiver(awake);
+        }
         if (line != null) line.close();
         line = null;
-        up = false;
     }
 
     /** Opens the line, or opens it again after a new code was made. */
     void connect() {
         if (line != null) line.close();
-        up = false;
         phoneAt = 0;
         line = new Line(Store.HOST, 443, true, Store.API_KEY, "kitchen-tv-" + Store.key(this), this);
         line.start();
     }
 
-    boolean isUp() { return up; }
+    boolean isUp() {
+        Line l = line;
+        return l != null && l.isUp();
+    }
 
     boolean hasPhone() { return System.currentTimeMillis() - phoneAt < 15000; }
 
@@ -74,8 +85,6 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         front = name;
         if (hasPhone()) beat();
     }
-
-    @Override public void onState(boolean now) { up = now; }
 
     @Override public void onEvent(final String event, final JSONObject d) {
         phoneAt = System.currentTimeMillis();
@@ -139,6 +148,8 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         if (i == null) i = pm.getLaunchIntentForPackage(app);
         if (i == null) { ack(id, "done", false, "האפליקציה לא מותקנת"); return; }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        // the board is already running: bring that one back, never open a second one
+        if (app.equals(BOARD)) i.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         try {
             startActivity(i);
         } catch (RuntimeException e) {

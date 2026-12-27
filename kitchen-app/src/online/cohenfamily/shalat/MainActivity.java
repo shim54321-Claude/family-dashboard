@@ -2,7 +2,6 @@ package online.cohenfamily.shalat;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
@@ -121,7 +120,7 @@ public final class MainActivity extends Activity {
     private void board() {
         Intent i = getPackageManager().getLeanbackLaunchIntentForPackage(RemoteService.BOARD);
         if (i == null) i = getPackageManager().getLaunchIntentForPackage(RemoteService.BOARD);
-        if (i != null) startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        if (i != null) startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
         finish();
     }
 

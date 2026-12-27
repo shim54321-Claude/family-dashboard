@@ -8,12 +8,14 @@
 <meta name="color-scheme" content="only light">
 <title>שלט בדיקה למטבח</title>
 <!-- ============================================================
-     דף בדיקה למסך במטבח (27.12.2026). נפרד מהלוח, ולא משנה בו כלום.
+     דף בדיקה למסך במטבח (28.12.2026). נפרד מהלוח, ולא משנה בו כלום.
      אותו קישור נפתח בשני מקומות:
-       בטלפון  = שלט עם שישה לחצנים.
+       בטלפון  = השלט.
        בסטיק   = דף שמציג את הלוח הרגיל ומבצע את מה שנלחץ בטלפון, דרך הפקודות של Fully.
-     המפתח שאחרי # בקישור מחבר ביניהם. הוא לא כתוב בקוד, ובלעדיו הדף לא עושה כלום.
-     המסך מבצע רק שש פעולות קבועות. אין גישה למסד הנתונים ואין שינוי הגדרות בסטיק.
+     חיצים, OK ו"אחורה" עוברים דרך האפליקציה "שלט המטבח" שבסטיק (התיקייה kitchen-app).
+     הטלפון מתחבר אליה בסריקת הקוד שהיא מציגה, והיא גם מחליפה את הדף כשהוא לא עונה.
+     המפתחות שאחרי # בקישור לא כתובים בקוד, ובלעדיהם הדף לא עושה כלום.
+     הפעולות קבועות מראש. אין גישה למסד הנתונים ואין שינוי הגדרות בסטיק.
      ?sim=1 = הדמיה של הסטיק, לבדיקות בלבד.
      ============================================================ -->
 <style>
@@ -27,23 +29,34 @@ body{background:var(--bg);color:var(--ink);font:17px/1.45 var(--body);-webkit-te
 [hidden]{display:none!important}
 
 /* הטלפון */
-#phone{max-width:480px;margin:0 auto;padding:18px 16px calc(28px + env(safe-area-inset-bottom))}
-#phone h1{font:900 29px/1.15 var(--head)}
-#state{display:grid;grid-template-columns:18px 1fr;gap:0 10px;align-items:center;margin:14px 0 18px;min-height:52px}
-#dot{width:16px;height:16px;border-radius:50%;background:#A9B5AD}
-#dot.on{background:var(--ok)}#dot.off{background:#E07A3A}
-#stateBig{font:800 19px/1.25 var(--head)}
-#stateSmall{grid-column:2;color:var(--soft)}
-.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
-.keys button{grid-column:span 2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:118px;padding:10px 4px;
-  border:1.5px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);font:800 18px/1.2 var(--head);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.keys button small{font:600 15px/1.2 var(--body);color:var(--soft)}
-.keys button.vol{grid-column:span 3;min-height:92px}
-.keys button.back{grid-column:span 6;min-height:76px;flex-direction:row;gap:12px;background:var(--ink);border-color:var(--ink);color:#fff;font-size:22px}
+#phone{max-width:480px;margin:0 auto;padding:14px 16px calc(28px + env(safe-area-inset-bottom))}
+#phone h1{font:900 24px/1.15 var(--head)}
+#state{display:grid;grid-template-columns:14px 1fr;gap:3px 10px;align-items:center;margin:10px 0 14px}
+#state i{width:14px;height:14px;border-radius:50%;background:#A9B5AD}
+#state i.on{background:var(--ok)}#state i.off{background:#E07A3A}
+#stateBig,#navBig{font:800 17px/1.3 var(--head)}
+#stateSmall{grid-column:2;color:var(--soft);min-height:24px}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.keys button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:84px;padding:8px 4px;
+  border:1.5px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);font:800 17px/1.2 var(--head);cursor:pointer;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.keys button.back{grid-column:1/-1;min-height:66px;flex-direction:row;gap:12px;background:var(--ink);border-color:var(--ink);color:#fff;font-size:21px}
 .keys button:active{transform:scale(.97)}
 .keys button.wait{border-color:#E2A13B;box-shadow:0 0 0 3px #F3D9A6}
+.keys button:disabled{opacity:.38;cursor:default;transform:none}
 .keys button:focus-visible,#copy:focus-visible{outline:3px solid #2F5F96;outline-offset:2px}
-.keys svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.keys svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+/* החיצים באמצע, הקול מימין, אחורה משמאל */
+.pad{grid-column:1/-1;display:grid;grid-template-columns:72px 1fr 72px;gap:12px;align-items:stretch}
+.pad .side{display:grid;gap:10px}
+.pad .side button{min-height:0;font-size:16px}
+.pad button{touch-action:none}
+#dpad{direction:ltr;position:relative;width:min(100%,214px);aspect-ratio:1;margin:auto;border-radius:50%;background:var(--card);border:1.5px solid var(--line)}
+#dpad button{position:absolute;min-height:0;padding:0;border:0;background:none;border-radius:16px;width:34%;height:34%}
+#dpad [data-do=up]{left:33%;top:1%}#dpad [data-do=down]{left:33%;bottom:1%}#dpad [data-do=left]{left:1%;top:33%}#dpad [data-do=right]{right:1%;top:33%}
+#dpad [data-do=ok]{left:31%;top:31%;width:38%;height:38%;border-radius:50%;background:var(--ink);color:#fff;font-size:22px}
+#dpad button.wait{box-shadow:none;background:#F3D9A6}#dpad [data-do=ok].wait{background:#B9791B}
+#hint{margin-top:14px;color:var(--soft)}
 #log{list-style:none;margin-top:8px}
 #log li{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:9px 0;border-top:1px solid var(--line)}
 #log b{font-weight:800}
@@ -75,15 +88,30 @@ body.tv{overflow:hidden;background:#0F1512}
 
 <main id="phone" hidden>
   <h1>שלט בדיקה למטבח</h1>
-  <div id="state" role="status"><i id="dot"></i><b id="stateBig">מתחבר…</b><span id="stateSmall"></span></div>
+  <div id="state" role="status"><i id="dot"></i><b id="stateBig">מתחבר…</b><i id="navDot"></i><b id="navBig"></b><span id="stateSmall"></span></div>
   <div class="keys" id="keys">
-    <button type="button" data-do="kan11"><svg viewBox="0 0 40 40"><rect x="4" y="8" width="32" height="21" rx="4"/><path d="M14 35h12M17 24v-10l-3.500 2.500M26 24v-10l-3.500 2.500"/></svg>כאן 11<small>שידור חי</small></button>
-    <button type="button" data-do="kanbox"><svg viewBox="0 0 40 40"><path d="M20 5l14 7v16l-14 7-14-7V12zM6 12l14 7 14-7M20 19v16"/></svg>כאן BOX<small>אפליקציה</small></button>
-    <button type="button" data-do="netflix"><svg viewBox="0 0 40 40"><rect x="5" y="8" width="30" height="24" rx="3"/><path d="M12 8v24M28 8v24M5 16h7M5 24h7M28 16h7M28 24h7"/></svg>נטפליקס<small>אפליקציה</small></button>
-    <button type="button" class="vol" data-do="volup"><svg viewBox="0 0 40 40"><path d="M5 16v8h6l9 7V9l-9 7zM31 14v12M25 20h12"/></svg>קול חזק יותר</button>
-    <button type="button" class="vol" data-do="voldown"><svg viewBox="0 0 40 40"><path d="M5 16v8h6l9 7V9l-9 7zM25 20h12"/></svg>קול חלש יותר</button>
+    <button type="button" data-do="kan11"><svg viewBox="0 0 40 40"><rect x="4" y="8" width="32" height="21" rx="4"/><path d="M14 35h12M17 24v-10l-3.500 2.500M26 24v-10l-3.500 2.500"/></svg>כאן 11</button>
+    <button type="button" data-do="kanbox"><svg viewBox="0 0 40 40"><path d="M20 5l14 7v16l-14 7-14-7V12zM6 12l14 7 14-7M20 19v16"/></svg>כאן BOX</button>
+    <button type="button" data-do="netflix"><svg viewBox="0 0 40 40"><rect x="5" y="8" width="30" height="24" rx="3"/><path d="M12 8v24M28 8v24M5 16h7M5 24h7M28 16h7M28 24h7"/></svg>נטפליקס</button>
+    <div class="pad">
+      <div class="side">
+        <button type="button" data-do="volup" aria-label="קול חזק יותר"><svg viewBox="0 0 40 40"><path d="M5 16v8h6l9 7V9l-9 7zM31 14v12M25 20h12"/></svg>קול</button>
+        <button type="button" data-do="voldown" aria-label="קול חלש יותר"><svg viewBox="0 0 40 40"><path d="M5 16v8h6l9 7V9l-9 7zM25 20h12"/></svg>קול</button>
+      </div>
+      <div id="dpad">
+        <button type="button" data-do="up" aria-label="למעלה"><svg viewBox="0 0 40 40"><path d="M9 26l11-12 11 12"/></svg></button>
+        <button type="button" data-do="left" aria-label="שמאלה"><svg viewBox="0 0 40 40"><path d="M26 9L14 20l12 11"/></svg></button>
+        <button type="button" data-do="ok">OK</button>
+        <button type="button" data-do="right" aria-label="ימינה"><svg viewBox="0 0 40 40"><path d="M14 9l12 11-12 11"/></svg></button>
+        <button type="button" data-do="down" aria-label="למטה"><svg viewBox="0 0 40 40"><path d="M9 14l11 12 11-12"/></svg></button>
+      </div>
+      <div class="side">
+        <button type="button" data-do="back"><svg viewBox="0 0 40 40"><path d="M14 9L6 17l8 8M6 17h19a8 8 0 0 1 0 16h-7"/></svg>אחורה</button>
+      </div>
+    </div>
     <button type="button" class="back" data-do="board"><svg viewBox="0 0 40 40"><path d="M6 19L20 7l14 12M10 17v16h20V17"/></svg>חזרה ללוח</button>
   </div>
+  <p id="hint" hidden></p>
   <section id="res" hidden>
     <h2>מה קרה בכל לחיצה</h2>
     <ol id="log"></ol>
@@ -102,8 +130,12 @@ const SUPA_URL='https://ghnvkgufqtbwfmsaassx.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdobnZrZ3VmcXRid2Ztc2Fhc3N4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU5NDgzODEsImV4cCI6MjEwMTUyNDM4MX0.483IfREbtaqxKi1SQUE2Xw2Eh6xlPwDZDvUcDXzZXz0';
 const SUPA_MOD='https://esm.sh/@supabase/supabase-js@2';
 
-const NAMES={kan11:'כאן 11',kanbox:'כאן BOX',netflix:'נטפליקס',volup:'קול חזק יותר',voldown:'קול חלש יותר',board:'חזרה ללוח'};
-const VIEWS={board:'הלוח',kan11:'כאן 11',kanbox:'כאן BOX',netflix:'נטפליקס'};
+const NAMES={kan11:'כאן 11',kanbox:'כאן BOX',netflix:'נטפליקס',volup:'קול חזק יותר',voldown:'קול חלש יותר',board:'חזרה ללוח',
+  up:'למעלה',down:'למטה',left:'שמאלה',right:'ימינה',ok:'OK',back:'אחורה'};
+const NAV=['up','down','left','right','ok','back'];                      /* רק דרך האפליקציה שבסטיק */
+const APP_CAN=[...NAV,'volup','voldown','board','netflix','kanbox'];      /* מה שהאפליקציה יודעת לעשות גם בלי הדף */
+const FRONT={'de.ozerov.fully':'board','com.netflix.ninja':'netflix','com.applicaster.il.ch1':'kanbox','online.cohenfamily.shalat':'helper'};
+const VIEWS={board:'הלוח',kan11:'כאן 11',kanbox:'כאן BOX',netflix:'נטפליקס',helper:'מסך החיבור',other:'משהו אחר'};
 const APPS={kanbox:'com.applicaster.il.ch1',netflix:'com.netflix.ninja'};
 const KAN_LIVE='https://www.kan.org.il/live/';
 const BOARD='https://n.cohen-family.online/';
@@ -111,7 +143,9 @@ const BOARD='https://n.cohen-family.online/';
 const $=id=>document.getElementById(id);
 const rand=()=>Math.random().toString(36).slice(2,10);
 const SIM=new URLSearchParams(location.search).has('sim');
-const KEY=(location.hash.slice(1).match(/^[a-z0-9]{10,40}$/)||[''])[0];
+/* אחרי # יש מפתח אחד או שניים: של הדף הזה (כמו בקישור מהשיחה), ושל האפליקציה שבסטיק (h=, מהקוד שסורקים) */
+const HASH=location.hash.slice(1).split('&');
+let KEY=HASH.find(x=>/^[a-z0-9]{10,40}$/.test(x))||'', APPKEY=(HASH.find(x=>/^h=[a-z0-9]{20}$/.test(x))||'').slice(2);
 
 /* שעון שרץ ב-Worker, כדי שימשיך גם כשאפליקציה אחרת מכסה את Fully */
 const clock=(()=>{
@@ -124,35 +158,38 @@ const clock=(()=>{
   return ms=>new Promise(done=>{ if(!w){ setTimeout(done,ms); return; } jobs.set(++n,done); w.postMessage([n,ms]); });
 })();
 
-/* ---------- הקו בין הטלפון למסך ---------- */
-const line={up:false,ch:null,
-  async open(on,changed){
-    let db=null, make=null;
-    for(;;){
-      try{ if(!make) make=(await import(SUPA_MOD)).createClient;
-        db=make(SUPA_URL,SUPA_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},realtime:{worker:true}});
-        break;
-      }catch(e){ changed(false); await clock(4000); }
-    }
-    const join=()=>{
+/* ---------- הקווים: דף הבדיקה במסך, והאפליקציה שבסטיק ---------- */
+let db=null;
+async function connect(){
+  for(;;){
+    try{ const {createClient}=await import(SUPA_MOD);
+      db=createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},realtime:{worker:true}});
+      return;
+    }catch(e){ await clock(4000); }
+  }
+}
+function makeLine(name,on,changed=()=>{}){
+  const line={up:false,ch:null,gone:false,
+    join(){
+      if(line.gone) return;
       let dead=false;
-      const ch=this.ch=db.channel('kitchen-test-'+KEY,{config:{broadcast:{self:false,ack:false}}});
-      for(const ev of Object.keys(on)) ch.on('broadcast',{event:ev},m=>on[ev](m.payload||{}));
+      const ch=line.ch=db.channel(name,{config:{broadcast:{self:false,ack:false}}});
+      for(const ev of Object.keys(on)) ch.on('broadcast',{event:ev},m=>{ if(line.ch===ch) on[ev](m.payload||{}); });
       ch.subscribe(async st=>{
-        if(this.ch!==ch) return;
-        this.up=st==='SUBSCRIBED'; changed(this.up);
+        if(line.ch!==ch) return;
+        line.up=st==='SUBSCRIBED'; changed(line.up);
         if(!dead && (st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')){
-          dead=true; await clock(2500);
-          if(this.ch!==ch) return;
-          try{ this.ch=null; await db.removeChannel(ch); }catch(e){}
-          join();
+          dead=true; await clock(1500);
+          if(line.ch===ch) line.again();
         }
       });
-    };
-    join();
-  },
-  say(event,payload){ if(this.up&&this.ch) try{ const r=this.ch.send({type:'broadcast',event,payload}); if(r&&r.catch) r.catch(()=>{}); }catch(e){} }
-};
+    },
+    async again(){ const old=line.ch; line.ch=null; line.up=false; changed(false); if(old) try{ await db.removeChannel(old); }catch(e){} if(!line.ch) line.join(); },
+    say(event,payload){ if(line.up&&line.ch) try{ const r=line.ch.send({type:'broadcast',event,payload}); if(r&&r.catch) r.catch(()=>{}); }catch(e){} },
+    stop(){ line.gone=true; line.ch=null; line.up=false; }
+  };
+  return line;
+}
 
 function stopPage(title,html){ $('stop').hidden=false; $('stop').querySelector('h1').textContent=title; $('stop').querySelector('p').innerHTML=html; }
 
@@ -227,11 +264,11 @@ function startScreen(F){
     }
     return {ok:false,note:'לא נפתח. אולי האפליקציה לא מותקנת'};
   }
+  /* צעד אחד של הסטיק בכל לחיצה, לשני הכיוונים. הסטיק מעגל, לכן מחפשים את השינוי הקטן ביותר שבאמת מזיז */
   async function volume(dir){
     const a=volNow(); if(a<0) return {ok:false,note:'אין גישה לעוצמת הקול'};
-    const to=step=>Math.max(0,Math.min(100,a+dir*step));
-    call('setAudioVolume',to(10),3); let b=volNow();
-    if(b===a&&to(20)!==a){ call('setAudioVolume',to(20),3); b=volNow(); }
+    let b=a;
+    for(let d=1;d<=20&&b===a;d++){ const to=a+dir*d; if(to<0||to>100) break; call('setAudioVolume',to,3); b=volNow(); }
     if(b===a) return a>=100&&dir>0?{ok:true,note:'כבר בקול מלא'}:a<=0&&dir<0?{ok:true,note:'כבר בלי קול'}:{ok:false,note:'הקול לא השתנה'};
     toast('קול '+b); return {ok:true,note:'קול '+b};
   }
@@ -242,7 +279,8 @@ function startScreen(F){
     return {t:Date.now(),view,front:inFront(),vol:volNow()};
   };
   const about=()=>['Fully '+(call('getFullyVersion')||'?'),'Android '+(call('getAndroidVersion')||'?'),'WebView '+String(call('getWebviewVersion')||'?').split('.')[0],call('getDeviceModel')||'',innerWidth+'×'+innerHeight].filter(Boolean).join(' · ');
-  line.open({
+  let line=null;
+  const on={
     async cmd({id,name,exp}){
       if(!id||seen.has(id)||!Object.hasOwn(actions,name)) return; seen.add(id);
       if(Number(exp)&&Date.now()>exp){ line.say('ack',{id,step:'late'}); return; }   /* הגיע מאוחר מדי, לא מבצעים */
@@ -251,8 +289,13 @@ function startScreen(F){
       line.say('ack',{id,step:'done',...r}); line.say('beat',status());
     },
     hello(){ line.say('beat',{...status(),about:about()}); }
-  },up=>{ $('pill').textContent=up?'דף בדיקה · מחובר':'דף בדיקה · מתחבר'; if(up) line.say('beat',{...status(),about:about()}); });
-  (async()=>{ for(;;){ await clock(2500); line.say('beat',status()); } })();
+  };
+  (async()=>{
+    await connect();
+    line=makeLine('kitchen-test-'+KEY,on,up=>{ $('pill').textContent=up?'דף בדיקה · מחובר':'דף בדיקה · מתחבר'; if(up) line.say('beat',{...status(),about:about()}); });
+    line.join();
+    for(;;){ await clock(2500); line.say('beat',status()); }
+  })();
 }
 
 /* הדמיה של הסטיק, לבדיקות בלבד */
@@ -269,73 +312,165 @@ function simFully(){
    ============================================================ */
 function startPhone(){
   $('phone').hidden=false;
-  const STORE='kitchen-test-log-'+KEY.slice(0,4);
-  let log=[], about='', beat=null, beatAt=0, skew=0, up=false;
-  try{ const s=JSON.parse(localStorage.getItem(STORE)||'null'); if(s&&Array.isArray(s.log)){ log=s.log.slice(0,40); about=s.about||''; } }catch(e){}
-  for(const x of log) if(x.state==='wait') x.state='none';
-  const keep=()=>{ try{ localStorage.setItem(STORE,JSON.stringify({log:log.slice(0,40),about})); }catch(e){} };
+  const LOG='kitchen-test-log2';
+  const isNav=n=>NAV.includes(n)&&n!=='back', isVol=n=>n==='volup'||n==='voldown';
+  /* שני מי שעונים בסטיק: הדף שב-Fully, והאפליקציה. key ריק = עוד לא חובר */
+  const far={page:{key:KEY,room:'kitchen-test-',quiet:8000},app:{key:APPKEY,room:'kitchen-tv-',quiet:13000}};
+  const waiting=new Map();
+  let log=[], about={}, life=0, turn=0, hiddenAt=0;
+  try{ const s=JSON.parse(localStorage.getItem(LOG)||'null'); if(s&&Array.isArray(s.log)){ log=s.log; about=s.about||{}; } }catch(e){}
+  for(const g of log) if(g.n>g.ok+g.bad){ g.bad=g.n-g.ok; g.why='הדף בטלפון נסגר לפני התשובה'; }
+  const keep=()=>{ log.length=Math.min(log.length,120); try{ localStorage.setItem(LOG,JSON.stringify({log,about})); }catch(e){} };
   const sec=ms=>(ms/1000).toFixed(1)+' שניות';
 
-  function outcome(x){
-    if(x.state==='wait') return ['מחכה…',''];
-    if(x.state==='offline') return ['הטלפון לא מחובר','bad'];
-    if(x.state==='late') return ['הגיע מאוחר מדי ולא בוצע','bad'];
-    if(x.state==='none') return [x.got!=null?'התקבל, ואין המשך':'אין תשובה מהמסך','bad'];
-    return [x.note+', '+sec(x.ms),x.ok?'good':'bad'];
+  /* ---- מה ידוע על הסטיק ---- */
+  const up=()=>['page','app'].some(k=>far[k].line&&far[k].line.up);
+  const fresh=k=>{ const s=far[k]; return !!(s.line&&s.line.up&&s.beat&&Date.now()-s.at<s.quiet); };
+  function onScreen(){
+    const front=fresh('app')?String(far.app.beat.front||''):'', view=fresh('page')?far.page.beat.view:'';
+    if(!front) return view;
+    if(FRONT[front]!=='board') return FRONT[front]||'other';
+    return view==='kan11'?view:'board';
   }
-  function paint(){
-    const age=beat?(Date.now()-beatAt)/1000:Infinity, on=up&&age<8;
-    $('dot').className=on?'on':beat||!up?'off':'';
-    $('stateBig').textContent=!up?'מתחבר…':on?'המסך במטבח מחובר':beat?'המסך לא עונה כבר '+Math.round(age)+' שניות':'המסך במטבח עוד לא מחובר';
-    $('stateSmall').textContent=!up?'':on?'עכשיו: '+(VIEWS[beat.view]||'')+(beat.vol>=0?' · קול '+beat.vol:''):beat?'לפני כן היה שם: '+(VIEWS[beat.view]||''):'פותחים את אותו קישור על המסך';
-    for(const b of $('keys').children) b.classList.toggle('wait',log.some(x=>x.name===b.dataset.do&&x.state==='wait'));
-    $('res').hidden=!log.length;
-    $('log').replaceChildren(...log.slice(0,12).map(x=>{
-      const li=document.createElement('li'), b=document.createElement('b'), r=document.createElement('span'), s=document.createElement('span'), [t,c]=outcome(x);
-      b.textContent=NAMES[x.name]; r.textContent=t; r.className='r '+c; s.textContent='על המסך היה: '+(VIEWS[x.from]||'לא ידוע'); li.append(b,r,s); return li;
-    }));
+
+  /* ---- לחיצה ---- */
+  /* מי מבצע: הדף קודם, והאפליקציה במקומו כשהוא שותק. חיצים, OK ואחורה רק באפליקציה, וכאן 11 רק בדף */
+  function route(name){
+    const can=['page','app'].filter(k=>far[k].key&&(k==='page'?!NAV.includes(name):APP_CAN.includes(name)));
+    return can.length===2&&!fresh('page')&&fresh('app')?['app']:can;
   }
-  function press(name){
-    const id=rand(), t0=performance.now();
-    const x={id,name,at:new Date().toTimeString().slice(0,8),from:beat&&Date.now()-beatAt<20000?beat.view:'',state:up?'wait':'offline'};
-    x.t0=t0; log.unshift(x);
-    if(up){
-      line.say('cmd',{id,name,exp:beat?Date.now()-skew+10000:0});
-      setTimeout(()=>{ if(x.state==='wait'){ x.state='none'; keep(); paint(); } },name==='kan11'?20000:12000);
+  async function ask(k,name){
+    const s=far[k], quick=isNav(name), until=performance.now()+(quick?2500:10000);
+    while(!(s.line&&s.line.up)){ if(performance.now()>until) return {ok:false,note:'הטלפון לא מחובר'}; await clock(80); }
+    return new Promise(done=>{
+      const id=rand(); let got=false;
+      const end=r=>{ if(waiting.delete(id)) done(r); };
+      waiting.set(id,a=>{
+        if(a.step==='got') got=true;
+        else if(a.step==='late') end({ok:false,note:'הגיע מאוחר מדי ולא בוצע'});
+        else if(a.step==='done') end({ok:!!a.ok,note:String(a.note||'').slice(0,60)});
+      });
+      s.line.say('cmd',{id,name,exp:s.beat?Date.now()-s.skew+(quick?3000:10000):0});
+      if(k==='page'&&APP_CAN.includes(name)&&fresh('app')) setTimeout(()=>{ if(!got) end({ok:false,note:'לא ענה'}); },1500);
+      setTimeout(()=>end({ok:false,note:got?'התקבל, ואין המשך':'אין תשובה'}),quick?4000:name==='kan11'?20000:12000);
+    });
+  }
+  async function press(name){
+    const t0=performance.now(), from=onScreen(), kind=isNav(name)?'nav':isVol(name)?'vol':name;
+    let g=log[0];
+    if(!(g&&(kind==='nav'||kind==='vol')&&g.kind===kind&&g.from===from&&Date.now()-g.t<30000))
+      log.unshift(g={kind,name,from,at:new Date().toTimeString().slice(0,8),n:0,ok:0,bad:0,sum:0,max:0,note:'',why:'',via:'',before:''});
+    g.n++; g.name=name; g.t=Date.now(); keep(); paint();
+    /* אחורה מתוך כאן 11 הוא בעצם חזרה ללוח, כי כאן 11 הוא דף ולא אפליקציה */
+    const real=name==='back'&&from==='kan11'?'board':name, mine=APP_CAN.includes(real)&&!isNav(real)&&!isVol(real)||real==='kan11'?++turn:0;
+    let r={ok:false,note:'אין מי שיבצע'}, before='';
+    for(const k of route(real)){
+      r=await ask(k,real); g.via=k;
+      if(r.ok||(mine&&mine!==turn)) break;                                 /* הצליח, או שבינתיים נלחץ משהו אחר */
+      if(k==='page') before=r.note;
     }
+    const ms=performance.now()-t0;
+    if(r.ok){ g.ok++; g.sum+=ms; g.max=Math.max(g.max,ms); g.note=r.note; }else{ g.bad++; g.why=r.note; }
+    g.before=g.via==='app'?before||(far.page.key&&!NAV.includes(real)&&!fresh('page')?'הדף שותק':''):'';
     keep(); paint();
   }
-  $('keys').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) press(b.dataset.do); });
+
+  /* ---- מה מוצג ---- */
+  const title=g=>g.n===1?NAMES[g.name]:(g.kind==='nav'?'חיצים ו-OK':'קול')+', '+g.n+' לחיצות';
+  function outcome(g){
+    if(g.n>g.ok+g.bad) return ['מחכה…',''];
+    if(g.n===1) return g.ok?[(g.note?g.note+', ':'')+sec(g.sum),'good']:[g.why,'bad'];
+    const speed=g.ok?'ממוצע '+sec(g.sum/g.ok)+', הכי איטית '+sec(g.max):'';
+    return g.bad?[g.bad+' לא עבדו: '+g.why+(speed?'. השאר '+speed:''),'bad']:[(g.kind==='vol'&&g.note?g.note+', ':'')+speed,'good'];
+  }
+  const detail=g=>'על המסך: '+(VIEWS[g.from]||'לא ידוע')+(g.via?' · דרך '+(g.via==='app'?'האפליקציה':'הדף'):'')+(g.before?' (הדף: '+g.before+')':'');
+  function state(k,what){
+    const s=far[k], on=fresh(k), quiet=s.beat?Math.round((Date.now()-s.at)/1000):0;
+    return [on?'on':s.beat?'off':'', what+(on?'מחובר'+(k==='app'?'ים':''):s.beat?'אין תשובה כבר '+quiet+' שניות':'עוד לא מחובר'+(k==='app'?'ים':''))];
+  }
+  function paint(){
+    const view=onScreen(), beats=['app','page'].filter(fresh).map(k=>far[k].beat).filter(b=>b.vol>=0);
+    const rows=[['page','dot','stateBig','המסך: '],['app','navDot','navBig','החיצים: ']];
+    for(const [k,dot,text,what] of rows){
+      const show=!!far[k].key&&up(), [c,s]=state(k,what);
+      $(dot).className=show?c:''; $(dot).hidden=$(text).hidden=!show; $(text).textContent=s;
+    }
+    if(!up()){ $('dot').hidden=$('stateBig').hidden=false; $('dot').className='off'; $('stateBig').textContent='הטלפון מתחבר…'; }
+    $('stateSmall').textContent=view?'עכשיו: '+VIEWS[view]+(beats.length?' · קול '+beats[0].vol:''):'';
+    for(const b of $('keys').querySelectorAll('button')){
+      const n=b.dataset.do;
+      b.classList.toggle('wait',log.some(g=>g.name===n&&g.n>g.ok+g.bad&&Date.now()-g.t>(isNav(n)||isVol(n)?600:0)&&Date.now()-g.t<25000));
+      b.disabled=n==='kan11'?!far.page.key:NAV.includes(n)?view==='board'||!(far.app.key||n==='back'&&view==='kan11'):false;
+    }
+    $('hint').hidden=!!(far.app.key&&far.page.key);
+    $('hint').textContent=!far.app.key?'החיצים יידלקו אחרי שמתקינים את האפליקציה בסטיק וסורקים את הקוד שהיא מציגה.':'כדי להפעיל גם את כאן 11, פותחים פעם אחת באותו דפדפן את הקישור הראשון מהשיחה.';
+    $('res').hidden=!log.length;
+    $('log').replaceChildren(...log.slice(0,12).map(g=>{
+      const li=document.createElement('li'), b=document.createElement('b'), r=document.createElement('span'), s=document.createElement('span'), [x,c]=outcome(g);
+      b.textContent=title(g); r.textContent=x; r.className='r '+c; s.textContent=detail(g); li.append(b,r,s); return li;
+    }));
+  }
+
+  /* ---- הלחצנים: חיצים וקול מגיבים מיד במגע, וחוזרים על עצמם כשמחזיקים ---- */
+  let hold=0;
+  const release=()=>{ hold++; };
+  $('keys').addEventListener('pointerdown',async e=>{
+    const b=e.target.closest('button'), n=b&&b.dataset.do; if(!b||b.disabled||e.button||!(isNav(n)||isVol(n))) return;
+    const h=++hold; press(n); if(n==='ok') return;
+    await clock(450);
+    while(h===hold&&!b.disabled){ press(n); await clock(isVol(n)?260:170); }
+  });
+  for(const ev of ['pointerup','pointercancel','blur']) addEventListener(ev,release);
+  $('keys').addEventListener('pointerout',e=>{ if(e.target.closest('button')) release(); });
+  $('keys').addEventListener('contextmenu',e=>e.preventDefault());
+  $('keys').addEventListener('click',e=>{ const b=e.target.closest('button'), n=b&&b.dataset.do; if(b&&(!e.detail||!(isNav(n)||isVol(n)))) press(n); });
 
   $('copy').addEventListener('click',async()=>{
-    const text=['בדיקת המסך במטבח, '+new Date().toLocaleDateString('he-IL'),about&&'הסטיק: '+about]
-      .concat(log.slice().reverse().map((x,i)=>(i+1)+'. '+x.at+' '+NAMES[x.name]+' (על המסך: '+(VIEWS[x.from]||'לא ידוע')+'): '+outcome(x)[0])).filter(Boolean).join('\n');
+    const text=['בדיקת המסך במטבח, '+new Date().toLocaleDateString('he-IL'),about.page&&'הסטיק: '+about.page,about.app&&'השלט: '+about.app]
+      .concat(log.slice().reverse().map((g,i)=>(i+1)+'. '+g.at+' '+title(g)+' ('+detail(g)+'): '+outcome(g)[0])).filter(Boolean).join('\n');
     let ok=false; try{ await navigator.clipboard.writeText(text); ok=true; }catch(e){}
     if(ok){ $('copy').textContent='הועתק. אפשר להדביק בשיחה'; setTimeout(()=>{ $('copy').textContent='להעתיק את התוצאות'; },2500); }
     else{ $('dump').hidden=false; $('dump').value=text; $('dump').focus(); $('dump').select(); }
   });
 
-  line.open({
-    beat(b){ beat=b; beatAt=Date.now(); skew=Date.now()-Number(b.t||Date.now()); if(b.about) about=b.about; paint(); },
-    ack(a){
-      const x=log.find(y=>y.id===a.id); if(!x||x.t0==null) return;
-      const ms=performance.now()-x.t0;
-      if(a.step==='got') x.got=ms;
-      else if(a.step==='late') x.state='late';
-      else if(a.step==='done'){ x.state='done'; x.ok=!!a.ok; x.note=String(a.note||'').slice(0,60); x.ms=ms; }
-      keep(); paint();
+  /* ---- החיבור. אחרי שהטלפון היה באפליקציה אחרת פותחים חיבור חדש, כי הישן לפעמים נראה פתוח והוא כבר לא ---- */
+  const hello=()=>{ for(const k of ['page','app']) if(far[k].line) far[k].line.say('hello',{}); };
+  async function start(){
+    const mine=++life, old=db;
+    for(const k of ['page','app']) if(far[k].line) far[k].line.stop();
+    paint();
+    if(old) try{ old.realtime.disconnect(); }catch(e){}
+    await connect(); if(mine!==life) return;
+    for(const k of ['page','app']){
+      const s=far[k]; if(!s.key) continue;
+      s.line=makeLine(s.room+s.key,{
+        beat(b){ s.beat=b; s.at=Date.now(); s.skew=Date.now()-Number(b.t||Date.now()); if(b.about) about[k]=String(b.about).slice(0,120); paint(); },
+        ack(a){ s.at=Math.max(s.at||0,s.beat?Date.now():0); const w=waiting.get(a.id); if(w) w(a); }
+      },on=>{ if(on) s.line.say('hello',{}); paint(); });
+      s.line.join();
     }
-  },v=>{ up=v; if(v) line.say('hello',{}); paint(); });
+  }
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden){ hiddenAt=Date.now(); release(); } else if(Date.now()-hiddenAt>1500) start(); else hello(); });
+  addEventListener('pageshow',e=>{ if(e.persisted) start(); });
+  addEventListener('online',()=>start());
+  addEventListener('hashchange',()=>location.reload());
   setInterval(paint,1000);
-  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) line.say('hello',{}); });
-  paint();
+  setInterval(()=>{ if(!document.hidden&&far.app.line) far.app.line.say('hello',{}); },5000);
+  start();
 }
 
 /* ---------- מי פתח את הדף ---------- */
-const F=SIM?simFully():window.fully;
-if(!KEY) stopPage('הקישור לא שלם','פותחים את הקישור המלא מהשיחה, עם כל מה שמופיע בו אחרי הסימן #.');
+const F=SIM?simFully():window.fully, IN_FULLY=/; wv\)/.test(navigator.userAgent);
+if(!F&&!IN_FULLY){
+  /* הטלפון זוכר את שני המפתחות, כך שמספיק לפתוח כל קישור פעם אחת. שניהם נכתבים גם בכתובת, בשביל קיצור במסך הבית */
+  let old={}; try{ old=JSON.parse(localStorage.getItem('kitchen-test-keys')||'{}')||{}; }catch(e){}
+  KEY=KEY||old.page||''; APPKEY=APPKEY||old.app||'';
+  try{ localStorage.setItem('kitchen-test-keys',JSON.stringify({page:KEY,app:APPKEY})); }catch(e){}
+  if(KEY||APPKEY) history.replaceState(null,'','#'+[KEY,APPKEY&&'h='+APPKEY].filter(Boolean).join('&'));
+}
+if(!KEY&&(F||IN_FULLY||!APPKEY)) stopPage('הקישור לא שלם','פותחים את הקישור המלא מהשיחה, עם כל מה שמופיע בו אחרי הסימן #.');
 else if(F) startScreen(F);
-else if(/; wv\)/.test(navigator.userAgent)) stopPage('חסרה הגדרה אחת ב-Fully','מדליקים את <code>Enable JavaScript Interface</code><br>בתוך <code>Advanced Web Settings</code>, ואז טוענים שוב את הקישור.');
+else if(IN_FULLY) stopPage('חסרה הגדרה אחת ב-Fully','מדליקים את <code>Enable JavaScript Interface</code><br>בתוך <code>Advanced Web Settings</code>, ואז טוענים שוב את הקישור.');
 else startPhone();
 </script>
 </body>

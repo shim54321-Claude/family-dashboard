@@ -24,7 +24,6 @@ import org.json.JSONObject;
  */
 final class Line extends Thread {
     interface Listener {
-        void onState(boolean up);
         void onEvent(String event, JSONObject data);
     }
 
@@ -78,7 +77,7 @@ final class Line extends Thread {
             } catch (Exception e) {
                 // connection lost or refused: try again below
             }
-            state(false);
+            up = false;
             shut(socket);
             if (stop) return;
             if (System.currentTimeMillis() - began > 60000) wait = 1;
@@ -180,7 +179,7 @@ final class Line extends Thread {
         } catch (JSONException e) {
             return;
         }
-        if (!topic.equals(m.optString("topic"))) return;
+        if (stop || !topic.equals(m.optString("topic"))) return;
         String event = m.optString("event");
         JSONObject p = m.optJSONObject("payload");
         if (event.equals("broadcast") && p != null) {
@@ -188,16 +187,10 @@ final class Line extends Thread {
             listener.onEvent(p.optString("event"), data == null ? new JSONObject() : data);
         } else if (event.equals("phx_reply") && joinRef.equals(m.optString("ref"))) {
             if (p == null || !"ok".equals(p.optString("status"))) throw new IOException("join refused");
-            state(true);
+            up = true;
         } else if (event.equals("phx_error") || event.equals("phx_close")) {
             throw new IOException(event);
         }
-    }
-
-    private void state(boolean now) {
-        if (up == now) return;
-        up = now;
-        listener.onState(now);
     }
 
     private synchronized String message(String topic, String event, JSONObject payload) throws JSONException {
