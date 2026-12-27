@@ -1,0 +1,13 @@
+@echo off
+rem Made for Shim by Claude. Plain text: everything it does is written below.
+echo.
+echo   Please leave this window open. It closes by itself at the end.
+set "PS=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
+if exist "%SystemRoot%\Sysnative\WindowsPowerShell\v1.0\powershell.exe" set "PS=%SystemRoot%\Sysnative\WindowsPowerShell\v1.0\powershell.exe"
+"%PS%" -NoProfile -Command "$f='%~f0'; $t=[IO.File]::ReadAllText($f,[Text.Encoding]::UTF8); & ([scriptblock]::Create($t.Substring($t.LastIndexOf('#=='+'PS'+'==',[StringComparison]::Ordinal)))) $f '%~1'"
+if errorlevel 1 (
+  echo.
+  echo   This file was stopped. Please take a photo of this window.
+  pause
+)
+exit /b

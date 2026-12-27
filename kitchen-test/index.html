@@ -61,6 +61,7 @@ body{background:var(--bg);color:var(--ink);font:17px/1.45 var(--body);-webkit-te
 #log li{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:9px 0;border-top:1px solid var(--line)}
 #log b{font-weight:800}
 #log span{color:var(--soft)}
+#log span:last-child{grid-column:1/-1}
 #log .r{font-weight:800;text-align:left}
 #log .good{color:var(--ok)}#log .bad{color:var(--bad)}
 #res{margin-top:24px}
@@ -339,9 +340,9 @@ function startPhone(){
     const can=['page','app'].filter(k=>far[k].key&&(k==='page'?!NAV.includes(name):APP_CAN.includes(name)));
     return can.length===2&&!fresh('page')&&fresh('app')?['app']:can;
   }
-  async function ask(k,name){
-    const s=far[k], quick=isNav(name), until=performance.now()+(quick?2500:10000);
-    while(!(s.line&&s.line.up)){ if(performance.now()>until) return {ok:false,note:'הטלפון לא מחובר'}; await clock(80); }
+  async function ask(k,name,t0){
+    const s=far[k], quick=isNav(name);
+    while(!(s.line&&s.line.up)){ if(performance.now()-t0>(quick?2500:10000)) return {ok:false,note:'הטלפון לא מחובר'}; await clock(80); }
     return new Promise(done=>{
       const id=rand(); let got=false;
       const end=r=>{ if(waiting.delete(id)) done(r); };
@@ -365,9 +366,9 @@ function startPhone(){
     const real=name==='back'&&from==='kan11'?'board':name, mine=APP_CAN.includes(real)&&!isNav(real)&&!isVol(real)||real==='kan11'?++turn:0;
     let r={ok:false,note:'אין מי שיבצע'}, before='';
     for(const k of route(real)){
-      r=await ask(k,real); g.via=k;
+      r=await ask(k,real,t0); g.via=k;
       if(r.ok||(mine&&mine!==turn)) break;                                 /* הצליח, או שבינתיים נלחץ משהו אחר */
-      if(k==='page') before=r.note;
+      if(k==='page') before=r.note==='לא ענה'?'הדף לא ענה':'הדף לא הצליח: '+r.note;
     }
     const ms=performance.now()-t0;
     if(r.ok){ g.ok++; g.sum+=ms; g.max=Math.max(g.max,ms); g.note=r.note; }else{ g.bad++; g.why=r.note; }
@@ -376,14 +377,14 @@ function startPhone(){
   }
 
   /* ---- מה מוצג ---- */
-  const title=g=>g.n===1?NAMES[g.name]:(g.kind==='nav'?'חיצים ו-OK':'קול')+', '+g.n+' לחיצות';
+  const title=g=>g.n===1?NAMES[g.name]:g.n+(g.kind==='nav'?' לחיצות בחיצים':' לחיצות בקול');
   function outcome(g){
     if(g.n>g.ok+g.bad) return ['מחכה…',''];
     if(g.n===1) return g.ok?[(g.note?g.note+', ':'')+sec(g.sum),'good']:[g.why,'bad'];
-    const speed=g.ok?'ממוצע '+sec(g.sum/g.ok)+', הכי איטית '+sec(g.max):'';
-    return g.bad?[g.bad+' לא עבדו: '+g.why+(speed?'. השאר '+speed:''),'bad']:[(g.kind==='vol'&&g.note?g.note+', ':'')+speed,'good'];
+    return g.bad?[g.bad+' לא עבדו','bad']:[(g.kind==='vol'&&g.note?g.note+', ':'')+sec(g.sum/g.ok)+' בממוצע','good'];
   }
-  const detail=g=>'על המסך: '+(VIEWS[g.from]||'לא ידוע')+(g.via?' · דרך '+(g.via==='app'?'האפליקציה':'הדף'):'')+(g.before?' (הדף: '+g.before+')':'');
+  const detail=g=>[g.n>1&&g.bad&&g.why, g.n>1&&g.ok&&'הכי איטית '+sec(g.max), 'על המסך: '+(VIEWS[g.from]||'לא ידוע'),
+    g.via&&'דרך '+(g.via==='app'?'האפליקציה':'הדף')+(g.before?' ('+g.before+')':'')].filter(Boolean).join(' · ');
   function state(k,what){
     const s=far[k], on=fresh(k), quiet=s.beat?Math.round((Date.now()-s.at)/1000):0;
     return [on?'on':s.beat?'off':'', what+(on?'מחובר'+(k==='app'?'ים':''):s.beat?'אין תשובה כבר '+quiet+' שניות':'עוד לא מחובר'+(k==='app'?'ים':''))];

@@ -50,12 +50,16 @@ final class Line extends Thread {
         setDaemon(true);
     }
 
-    boolean isUp() { return up; }
+    boolean isUp() { return up && !stop; }
 
     void close() {
         stop = true;
         interrupt();
-        shut(socket);
+        // closing a secure socket sends one last message, and Android forbids that on the screen's thread
+        final Socket last = socket;
+        new Thread("line-end") {
+            @Override public void run() { shut(last); }
+        }.start();
     }
 
     boolean send(String event, JSONObject data) {

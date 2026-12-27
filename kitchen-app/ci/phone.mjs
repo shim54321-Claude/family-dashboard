@@ -21,7 +21,7 @@ const say=(event,payload)=>ch.send({type:'broadcast',event,payload});
 async function hello(tries=20){ for(let i=0;i<tries;i++){ beat=null; await say('hello',{}); for(let k=0;k<10&&!beat;k++) await sleep(150); if(beat) return beat; } return null; }
 let n=0; async function cmd(name,exp){ const id='t'+(++n)+Math.random().toString(36).slice(2,8), t0=Date.now(); const p=new Promise(r=>{ acks.set(id,r); setTimeout(()=>r(null),11000); }); await say('cmd',{id,name,exp:exp??0}); const a=await p; return a&&{...a,ms:Date.now()-t0}; }
 const keys=()=>sh('logcat','-d','-s','DUMMY:I').split('\n').filter(l=>l.includes('DUMMY')).map(l=>l.replace(/^.*DUMMY *: /,'').trim());
-const clear=()=>sh('logcat','-c');
+const clear=()=>sh('logcat','-b','main','-c');
 const focus=()=>((sh('shell','dumpsys','window').match(/mCurrentFocus=.*/)||[''])[0].match(/u0 ([^/} ]+)/)||[,'?'])[1];
 async function part(name,f){ log('== '+name); try{ await f(); }catch(e){ bad++; log('BAD  stopped: '+String(e.message||e).slice(0,300)); } }
 
@@ -53,7 +53,7 @@ await part('the real phone page',async()=>{
   await p.tap('[data-do=board]'); await sleep(2500); log('  '+await top()+'  '+await say()); ok('page: back to the board',focus()==='de.ozerov.fully'); ok('page: arrows are off on the board',await p.isDisabled('[data-do=ok]')); ok('page: no script errors',!errs.length,errs.join(' ')); await b.close();
 });
 await part('network drop',async()=>{
-  sh('shell','svc','wifi','disable'); sh('shell','svc','data','disable'); await sleep(8000); ok('really cut',(await hello(1))===null); sh('shell','svc','wifi','enable'); sh('shell','svc','data','enable');
+  sh('shell','svc','wifi','disable'); await sleep(8000); ok('really cut',(await hello(1))===null); sh('shell','svc','wifi','enable');
   const t=Date.now(); let r=null; while(!r&&Date.now()-t<120000) r=await hello(1); ok('comes back by itself',!!r,`${Math.round((Date.now()-t)/1000)} s`);
 });
 await part('sleep and wake',async()=>{ sh('shell','input','keyevent','SLEEP'); await sleep(6000); sh('shell','input','keyevent','WAKEUP'); const t=Date.now(); let r=null; while(!r&&Date.now()-t<60000) r=await hello(1); ok('answers after waking',!!r,`${((Date.now()-t)/1000).toFixed(1)} s`); });
@@ -66,4 +66,5 @@ await part('a new code cuts the old phones',async()=>{
   open(); await sleep(3000); await hello(1); await sleep(1200); shot('5-screen-with-phone'); sh('shell','input','keyevent','DPAD_DOWN'); await sleep(400); sh('shell','input','keyevent','DPAD_CENTER'); await sleep(700); shot('6-sure'); sh('shell','input','keyevent','DPAD_CENTER'); await sleep(5000);
   const k2=scan('6b-new-code'); ok('a new code is shown',!!k2&&k2!==key); ok('the old phone is cut off',(await hello(3))===null); if(k2){ await join(k2); ok('the new code works',!!(await hello(10))); }
 });
+const crash=sh('logcat','-b','crash','-d').split('\n').filter(l=>/shalat|Exception/.test(l)); ok('the app never crashed',!crash.length,crash.slice(0,6).join('\n   '));
 log(bad?`${bad} PROBLEMS`:'ALL GOOD'); await db.removeAllChannels(); process.exit(bad?1:0);
