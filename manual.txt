@@ -1,0 +1,5 @@
+found after 10 presses down: (['שלט המטבח', 'Off'], 'true')
+inside: ['שלט המטבח', 'Enable', 'Configuration'] focus (['Enable'], 'true')
+after OK: ['Use שלט המטבח?', 'שלט המטבח can collect all of the text you type, except passwords. This includes personal data such as credit card numbers.', 'OK', 'Cancel'] focus (['OK'], 'true')
+after DPAD_CENTER : ['שלט המטבח', 'Enable', 'Configuration'] focus (['Enable'], 'true')
+switched on by hand: True

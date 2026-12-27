@@ -1,0 +1,51 @@
+OK   the code on the TV can be scanned
+OK   the stick app answers over the real line  {"about":"אפליקציה 1 · Android 14 · AOSP TV on x86","arrows":true,"front":"online.cohenfamily.shalat","t":1798415436030,"vol":20}
+== keys and apps
+OK   opens Netflix from the background  {"id":"t1c1hdm8","note":"נפתח","ok":true,"step":"done","ms":186} com.netflix.ninja
+OK   press right  15 ms
+OK   press right  18 ms
+OK   press down  17 ms
+OK   press left  16 ms
+OK   press up  21 ms
+OK   press ok  17 ms
+  the app in front got: com.netflix.ninja KEY KEYCODE_DPAD_RIGHT | com.netflix.ninja FOCUS 1 | com.netflix.ninja KEY KEYCODE_DPAD_RIGHT | com.netflix.ninja FOCUS 2 | com.netflix.ninja KEY KEYCODE_DPAD_DOWN | com.netflix.ninja FOCUS 6 | com.netflix.ninja KEY KEYCODE_DPAD_LEFT | com.netflix.ninja FOCUS 5 | com.netflix.ninja KEY KEYCODE_DPAD_UP | com.netflix.ninja FOCUS 1 | com.netflix.ninja KEY KEYCODE_DPAD_CENTER | com.netflix.ninja CLICK 1
+OK   arrows and OK reached the app in front
+OK   12 fast presses all arrive  all done after 49 ms
+OK   a late press is dropped  {"id":"t20z3427u","note":"","ok":false,"step":"late","ms":16}
+OK   volume up  {"id":"t210ex502","note":"קול 27","ok":true,"step":"done","ms":34}
+OK   volume down  {"id":"t229kdfxh","note":"קול 20","ok":true,"step":"done","ms":122}
+OK   brings the board back over Netflix  {"id":"t23k50kqf","note":"הלוח חזר","ok":true,"step":"done","ms":527} de.ozerov.fully
+OK   only one board is open  1
+OK   Back is refused on the board  {"id":"t24y8chst","note":"הלוח כבר על המסך","ok":false,"step":"done","ms":19}
+OK   opens Kan BOX  {"id":"t254kocdu","note":"נפתח","ok":true,"step":"done","ms":354}
+OK   Back works in an app  {"id":"t26ot864s","note":"","ok":true,"step":"done","ms":16}
+  after Back: de.ozerov.fully
+OK   the same press sent twice runs once
+== the real phone page
+  החיצים: עוד לא מחוברים / 
+  נטפליקס | נפתח, 0.0 שניות | על המסך: לא ידוע · דרך האפליקציה  החיצים: מחוברים / עכשיו: נטפליקס · קול 20
+OK   page: Netflix opens
+  חיצים ו-OK, 3 לחיצות | ממוצע 0.0 שניות, הכי איטית 0.0 שניות | על המסך: נטפליקס · דרך האפליקציה
+OK   page: arrows reach the app  com.netflix.ninja KEY KEYCODE_DPAD_DOWN | com.netflix.ninja FOCUS 9 | com.netflix.ninja KEY KEYCODE_DPAD_RIGHT | com.netflix.ninja FOCUS 10 | com.netflix.ninja KEY KEYCODE_DPAD_CENTER | com.netflix.ninja CLICK 10
+  קול חזק יותר | קול 27, 0.1 שניות | על המסך: נטפליקס · דרך האפליקציה
+  חזרה ללוח | הלוח חזר, 0.2 שניות | על המסך: נטפליקס · דרך האפליקציה  החיצים: מחוברים / עכשיו: הלוח · קול 27
+OK   page: back to the board
+OK   page: arrows are off on the board
+OK   page: no script errors
+== network drop
+BAD  stopped: Command failed: adb shell svc data disable
+cmd: Can't find service: phone
+
+== sleep and wake
+OK   answers after waking  0.2 s
+== quiet when nobody asks
+OK   silent without a phone  0 beats
+OK   still answers after that
+== restart of the stick
+OK   works after a restart without touching it  0 s after boot  {"about":"אפליקציה 1 · Android 14 · AOSP TV on x86","arrows":true,"front":"","t":1798415567275,"vol":27}
+OK   opens an app after the restart  {"id":"t28c4kfwu","note":"נפתח","ok":true,"step":"done","ms":690}
+== a new code cuts the old phones
+BAD  stopped: Command failed: zbarimg --raw -q /home/runner/work/family-dashboard/family-dashboard/out/6b-new-code.png
+2 PROBLEMS
+phone line CLOSED
+exit 1
