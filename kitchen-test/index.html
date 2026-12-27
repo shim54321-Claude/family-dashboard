@@ -201,7 +201,7 @@ function startScreen(F){
       const no=await toFront(g); if(no) return {ok:false,note:no};
       guard(g);
       kan=document.createElement('iframe'); const f=kan;
-      f.setAttribute('allow','autoplay; fullscreen; encrypted-media'); f.allowFullscreen=true;
+      f.setAttribute('allow','autoplay; fullscreen; encrypted-media'); f.allowFullscreen=true; f.scrolling='no';
       const loaded=new Promise(r=>f.addEventListener('load',()=>r(true),{once:true}));
       f.src=KAN_LIVE; $('tv').insertBefore(f,$('toast')); fit();
       board.style.visibility='hidden'; $('pill').hidden=true; view='kan11';
