@@ -1,0 +1,29 @@
+package online.cohenfamily.shalat;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import java.security.SecureRandom;
+
+/** The code that connects phones to this stick. Made here, shown only on this screen. */
+final class Store {
+    static final String HOST = "ghnvkgufqtbwfmsaassx.supabase.co";
+    /** The board's public key, the same one that is already in the board's pages. */
+    static final String API_KEY = "@APIKEY@";
+    static final String PAGE = "https://g.cohen-family.online/kitchen-test/#h=";
+
+    private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("shalat", Context.MODE_PRIVATE); }
+
+    static synchronized String key(Context c) {
+        String k = prefs(c).getString("key", "");
+        return k.length() == 20 ? k : renew(c);
+    }
+
+    static synchronized String renew(Context c) {
+        String abc = "abcdefghijkmnpqrstuvwxyz23456789";
+        SecureRandom r = new SecureRandom();
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < 20; i++) b.append(abc.charAt(r.nextInt(abc.length())));
+        prefs(c).edit().putString("key", b.toString()).commit();
+        return b.toString();
+    }
+}

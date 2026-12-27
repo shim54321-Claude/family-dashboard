@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">שלט המטבח</string>
+    <string name="service_description">לוחץ על חיצים, OK וחזרה לפי הטלפון שסרק את הקוד מהמסך. לא קורא את מה שמוצג על המסך.</string>
+</resources>
