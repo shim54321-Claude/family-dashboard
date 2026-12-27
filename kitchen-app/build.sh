@@ -2,8 +2,8 @@
 # Builds shalat.apk with the Android tools of Ubuntu: aapt, dalvik-exchange, zipalign, apksigner, libandroid-23-java.
 # usage: build.sh <page with the board's public key> <keystore> <password> <output.apk>
 set -euo pipefail
+PAGE=$(realpath -e "$1"); KS=$(realpath -e "$2"); PASS=$3; OUT=$(realpath -m "$4")
 cd "$(dirname "$0")"
-PAGE=$(readlink -f "$1"); KS=$(readlink -f "$2"); PASS=$3; OUT=$(readlink -m "$4")
 JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
 unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
