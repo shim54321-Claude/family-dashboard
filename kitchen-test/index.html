@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="only light">
+<title>שלט בדיקה למטבח</title>
+<!-- ============================================================
+     דף בדיקה למסך במטבח (27.12.2026). נפרד מהלוח, ולא משנה בו כלום.
+     אותו קישור נפתח בשני מקומות:
+       בטלפון  = שלט עם שישה לחצנים.
+       בסטיק   = דף שמציג את הלוח הרגיל ומבצע את מה שנלחץ בטלפון, דרך הפקודות של Fully.
+     המפתח שאחרי # בקישור מחבר ביניהם. הוא לא כתוב בקוד, ובלעדיו הדף לא עושה כלום.
+     המסך מבצע רק שש פעולות קבועות. אין גישה למסד הנתונים ואין שינוי הגדרות בסטיק.
+     ?sim=1 = הדמיה של הסטיק, לבדיקות בלבד.
+     ============================================================ -->
+<style>
+@font-face{font-family:'Rubik';src:url('../fonts/rubik-var.woff2') format('woff2-variations');font-weight:300 900;font-display:swap}
+@font-face{font-family:'Assistant';src:url('../fonts/assistant-var.woff2') format('woff2-variations');font-weight:300 800;font-display:swap}
+:root{color-scheme:only light;--bg:#F2F4F2;--ink:#16211E;--soft:#56645F;--line:#DDE4DF;--card:#fff;--ok:#1F7A46;--bad:#A3491B;
+  --head:'Rubik',Arial,sans-serif;--body:'Assistant',Arial,sans-serif}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 var(--body);-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+
+/* הטלפון */
+#phone{max-width:480px;margin:0 auto;padding:18px 16px calc(28px + env(safe-area-inset-bottom))}
+#phone h1{font:900 29px/1.15 var(--head)}
+#state{display:grid;grid-template-columns:18px 1fr;gap:0 10px;align-items:center;margin:14px 0 18px;min-height:52px}
+#dot{width:16px;height:16px;border-radius:50%;background:#A9B5AD}
+#dot.on{background:var(--ok)}#dot.off{background:#E07A3A}
+#stateBig{font:800 19px/1.25 var(--head)}
+#stateSmall{grid-column:2;color:var(--soft)}
+.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.keys button{grid-column:span 2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:118px;padding:10px 4px;
+  border:1.5px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);font:800 18px/1.2 var(--head);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.keys button small{font:600 15px/1.2 var(--body);color:var(--soft)}
+.keys button.vol{grid-column:span 3;min-height:92px}
+.keys button.back{grid-column:span 6;min-height:76px;flex-direction:row;gap:12px;background:var(--ink);border-color:var(--ink);color:#fff;font-size:22px}
+.keys button:active{transform:scale(.97)}
+.keys button.wait{border-color:#E2A13B;box-shadow:0 0 0 3px #F3D9A6}
+.keys button:focus-visible,#copy:focus-visible{outline:3px solid #2F5F96;outline-offset:2px}
+.keys svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#log{list-style:none;margin-top:8px}
+#log li{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:9px 0;border-top:1px solid var(--line)}
+#log b{font-weight:800}
+#log span{color:var(--soft)}
+#log .r{font-weight:800;text-align:left}
+#log .good{color:var(--ok)}#log .bad{color:var(--bad)}
+#res{margin-top:24px}
+#res h2{font:800 20px/1.2 var(--head)}
+#copy{width:100%;min-height:50px;margin-top:12px;border:1.5px solid var(--ink);border-radius:14px;background:transparent;color:var(--ink);font:800 17px/1.2 var(--body);cursor:pointer}
+#dump{width:100%;height:150px;margin-top:10px;padding:10px;font:15px/1.4 var(--body);border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+
+/* המסך במטבח */
+body.tv{overflow:hidden;background:#0F1512}
+#tv{position:fixed;inset:0;overflow:hidden;background:#0F1512}
+#tv iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#0F1512}
+#sim{position:absolute;inset:0;display:grid;place-items:center;background:#22312B;color:#fff;font:900 60px/1.2 var(--head)}
+#pill,#toast{position:absolute;z-index:5;background:#16211E;color:#fff;border-radius:999px;font-family:var(--head)}
+#pill{left:14px;bottom:12px;padding:5px 14px;font-weight:700;font-size:15px;opacity:.85}
+#toast{top:22px;left:50%;transform:translateX(-50%);padding:10px 26px;font-weight:800;font-size:30px}
+
+/* הודעות שמחליפות את כל הדף */
+#stop{max-width:760px;margin:0 auto;padding:12vh 24px;text-align:center}
+#stop h1{font:900 clamp(28px,5vw,46px)/1.2 var(--head)}
+#stop p{font-size:clamp(19px,2.6vw,27px);margin-top:16px}
+#stop code{direction:ltr;unicode-bidi:isolate;font:700 .95em Arial,sans-serif;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:2px 12px}
+</style>
+</head>
+<body>
+
+<main id="phone" hidden>
+  <h1>שלט בדיקה למטבח</h1>
+  <div id="state" role="status"><i id="dot"></i><b id="stateBig">מתחבר…</b><span id="stateSmall"></span></div>
+  <div class="keys" id="keys">
+    <button type="button" data-do="kan11"><svg viewBox="0 0 40 40"><rect x="4" y="8" width="32" height="21" rx="4"/><path d="M14 35h12M17 24v-10l-3.500 2.500M26 24v-10l-3.500 2.500"/></svg>כאן 11<small>שידור חי</small></button>
+    <button type="button" data-do="kanbox"><svg viewBox="0 0 40 40"><path d="M20 5l14 7v16l-14 7-14-7V12zM6 12l14 7 14-7M20 19v16"/></svg>כאן BOX<small>אפליקציה</small></button>
+    <button type="button" data-do="netflix"><svg viewBox="0 0 40 40"><rect x="5" y="8" width="30" height="24" rx="3"/><path d="M12 8v24M28 8v24M5 16h7M5 24h7M28 16h7M28 24h7"/></svg>נטפליקס<small>אפליקציה</small></button>
+    <button type="button" class="vol" data-do="volup"><svg viewBox="0 0 40 40"><path d="M5 16v8h6l9 7V9l-9 7zM31 14v12M25 20h12"/></svg>קול חזק יותר</button>
+    <button type="button" class="vol" data-do="voldown"><svg viewBox="0 0 40 40"><path d="M5 16v8h6l9 7V9l-9 7zM25 20h12"/></svg>קול חלש יותר</button>
+    <button type="button" class="back" data-do="board"><svg viewBox="0 0 40 40"><path d="M6 19L20 7l14 12M10 17v16h20V17"/></svg>חזרה ללוח</button>
+  </div>
+  <section id="res" hidden>
+    <h2>מה קרה בכל לחיצה</h2>
+    <ol id="log"></ol>
+    <button type="button" id="copy">להעתיק את התוצאות</button>
+    <textarea id="dump" readonly hidden aria-label="התוצאות להעתקה"></textarea>
+  </section>
+</main>
+
+<div id="tv" hidden><div id="toast" hidden></div><div id="pill">דף בדיקה · מתחבר</div></div>
+
+<div id="stop" hidden><h1></h1><p></p></div>
+
+<script type="module">
+const SUPA_URL='https://ghnvkgufqtbwfmsaassx.supabase.co';
+/* המפתח הציבורי, אותו אחד שכבר נמצא בקוד של הלוח. כאן הוא משמש רק להעברת הודעות בין הטלפון למסך */
+const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdobnZrZ3VmcXRid2Ztc2Fhc3N4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU5NDgzODEsImV4cCI6MjEwMTUyNDM4MX0.483IfREbtaqxKi1SQUE2Xw2Eh6xlPwDZDvUcDXzZXz0';
+const SUPA_MOD='https://esm.sh/@supabase/supabase-js@2';
+
+const NAMES={kan11:'כאן 11',kanbox:'כאן BOX',netflix:'נטפליקס',volup:'קול חזק יותר',voldown:'קול חלש יותר',board:'חזרה ללוח'};
+const VIEWS={board:'הלוח',kan11:'כאן 11',kanbox:'כאן BOX',netflix:'נטפליקס'};
+const APPS={kanbox:'com.applicaster.il.ch1',netflix:'com.netflix.ninja'};
+const KAN_LIVE='https://www.kan.org.il/live/';
+const BOARD='https://n.cohen-family.online/';
+
+const $=id=>document.getElementById(id);
+const rand=()=>Math.random().toString(36).slice(2,10);
+const SIM=new URLSearchParams(location.search).has('sim');
+const KEY=(location.hash.slice(1).match(/^[a-z0-9]{10,40}$/)||[''])[0];
+
+/* שעון שרץ ב-Worker, כדי שימשיך גם כשאפליקציה אחרת מכסה את Fully */
+const clock=(()=>{
+  const jobs=new Map(); let n=0, w=null;
+  try{
+    w=new Worker(URL.createObjectURL(new Blob(['onmessage=e=>setTimeout(()=>postMessage(e.data[0]),e.data[1])'],{type:'text/javascript'})));
+    w.onmessage=e=>{const f=jobs.get(e.data); jobs.delete(e.data); if(f) f();};
+    w.onerror=()=>{w=null; for(const f of jobs.values()) f(); jobs.clear();};
+  }catch(e){ w=null; }
+  return ms=>new Promise(done=>{ if(!w){ setTimeout(done,ms); return; } jobs.set(++n,done); w.postMessage([n,ms]); });
+})();
+
+/* ---------- הקו בין הטלפון למסך ---------- */
+const line={up:false,ch:null,
+  async open(on,changed){
+    let db=null, make=null;
+    for(;;){
+      try{ if(!make) make=(await import(SUPA_MOD)).createClient;
+        db=make(SUPA_URL,SUPA_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},realtime:{worker:true}});
+        break;
+      }catch(e){ changed(false); await clock(4000); }
+    }
+    const join=()=>{
+      let dead=false;
+      const ch=this.ch=db.channel('kitchen-test-'+KEY,{config:{broadcast:{self:false,ack:false}}});
+      for(const ev of Object.keys(on)) ch.on('broadcast',{event:ev},m=>on[ev](m.payload||{}));
+      ch.subscribe(async st=>{
+        if(this.ch!==ch) return;
+        this.up=st==='SUBSCRIBED'; changed(this.up);
+        if(!dead && (st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')){
+          dead=true; await clock(2500);
+          if(this.ch!==ch) return;
+          try{ this.ch=null; await db.removeChannel(ch); }catch(e){}
+          join();
+        }
+      });
+    };
+    join();
+  },
+  say(event,payload){ if(this.up&&this.ch) try{ const r=this.ch.send({type:'broadcast',event,payload}); if(r&&r.catch) r.catch(()=>{}); }catch(e){} }
+};
+
+function stopPage(title,html){ $('stop').hidden=false; $('stop').querySelector('h1').textContent=title; $('stop').querySelector('p').innerHTML=html; }
+
+/* ============================================================
+   המסך במטבח
+   ============================================================ */
+function startScreen(F){
+  document.body.classList.add('tv'); $('tv').hidden=false;
+  const call=(name,...a)=>{ try{ return F[name](...a); }catch(e){ return undefined; } };
+  const inFront=()=>String(call('isInForeground'))!=='false';
+  const volNow=()=>{ const v=Number(call('getAudioVolume',3)); return Number.isFinite(v)?v:-1; };
+  let view='board', gen=0, openedAt=0, startedAt=0, kan=null, toastGen=0;
+
+  /* הלוח הרגיל, בדיוק כמו שהוא מוצג היום: רוחב 1920 שמוקטן לגודל המסך */
+  const start=String(call('getStartUrl')||'').split(/\s+/)[0];
+  const boardUrl=/^https:\/\/([a-z0-9-]+\.)*cohen-family\.online(\/|$)/.test(start)&&!start.includes('kitchen-test')?start:BOARD;
+  const board=document.createElement(SIM?'div':'iframe');
+  if(SIM){ board.id='sim'; board.textContent='הלוח (הדמיה)'; }
+  else{ board.setAttribute('allow','autoplay; fullscreen'); board.src=boardUrl; }
+  $('tv').prepend(board);
+  function fit(){
+    if(!SIM){ const s=innerWidth/1920; board.style.width='1920px'; board.style.height=Math.round(innerHeight/s)+'px'; board.style.transform='scale('+s+')'; }
+    /* האתר של כאן נפתח ברוחב 960. שם הנגן מתחיל 52 פיקסלים מלמעלה ותופס את כל הרוחב, אז מזיזים אותו לראש המסך */
+    if(kan){ kan.style.width='960px'; kan.style.height='1000px'; kan.style.transform='scale('+innerWidth/960+') translateY(-52px)'; }
+  }
+  fit(); addEventListener('resize',fit);
+
+  async function toast(text){ const g=++toastGen; $('toast').textContent=text; $('toast').hidden=false; await clock(2500); if(g===toastGen) $('toast').hidden=true; }
+  function closeKan(){ if(kan){ kan.src='about:blank'; kan.remove(); kan=null; } board.style.visibility='visible'; $('pill').hidden=false; }
+  /* מחזיר את Fully לקדמת המסך. התשובה: '' = הצליח, אחרת מה קרה */
+  async function toFront(g){
+    if(inFront()) return '';
+    call('bringToForeground');
+    for(let i=0;i<24;i++){ await clock(250); if(g!==gen) return 'הוחלף בלחיצה אחרת'; if(inFront()) return ''; }
+    return 'הלוח לא חזר לקדמת המסך';
+  }
+
+  /* לחצו "חזרה ללוח" לפני שהאפליקציה הספיקה לעלות: היא עוד תקפוץ, אז מחזירים שוב */
+  async function guard(g){
+    while(g===gen&&Date.now()-startedAt<8000){ await clock(300); if(g===gen&&!inFront()) await toFront(g); }
+  }
+
+  const actions={
+    async kan11(){
+      const g=++gen; closeKan();
+      const no=await toFront(g); if(no) return {ok:false,note:no};
+      guard(g);
+      kan=document.createElement('iframe'); const f=kan;
+      f.setAttribute('allow','autoplay; fullscreen; encrypted-media'); f.allowFullscreen=true;
+      const loaded=new Promise(r=>f.addEventListener('load',()=>r(true),{once:true}));
+      f.src=KAN_LIVE; $('tv').insertBefore(f,$('toast')); fit();
+      board.style.visibility='hidden'; $('pill').hidden=true; view='kan11';
+      const ok=await Promise.race([loaded,clock(15000).then(()=>false)]);
+      return ok?{ok:true,note:'הדף של כאן נטען'}:{ok:false,note:'הדף של כאן לא נטען'};
+    },
+    kanbox:()=>openApp('kanbox'),
+    netflix:()=>openApp('netflix'),
+    async board(){
+      const g=++gen; closeKan(); const no=await toFront(g); if(no) return {ok:false,note:no};
+      view='board'; guard(g); return {ok:true,note:'הלוח חזר'};
+    },
+    volup:()=>volume(1),
+    voldown:()=>volume(-1)
+  };
+  async function openApp(name){
+    const g=++gen; closeKan();
+    const no=await toFront(g); if(no) return {ok:false,note:no};
+    view='board'; startedAt=Date.now(); call('startApplication',APPS[name]);
+    for(let i=0;i<24;i++){
+      await clock(250); if(g!==gen) return {ok:false,note:'הוחלף בלחיצה אחרת'};
+      if(!inFront()){ view=name; openedAt=Date.now(); return {ok:true,note:'נפתח'}; }
+    }
+    return {ok:false,note:'לא נפתח. אולי האפליקציה לא מותקנת'};
+  }
+  async function volume(dir){
+    const a=volNow(); if(a<0) return {ok:false,note:'אין גישה לעוצמת הקול'};
+    const to=step=>Math.max(0,Math.min(100,a+dir*step));
+    call('setAudioVolume',to(10),3); let b=volNow();
+    if(b===a&&to(20)!==a){ call('setAudioVolume',to(20),3); b=volNow(); }
+    if(b===a) return a>=100&&dir>0?{ok:true,note:'כבר בקול מלא'}:a<=0&&dir<0?{ok:true,note:'כבר בלי קול'}:{ok:false,note:'הקול לא השתנה'};
+    toast('קול '+b); return {ok:true,note:'קול '+b};
+  }
+
+  const seen=new Set();
+  const status=()=>{
+    if(APPS[view]&&inFront()&&Date.now()-openedAt>3000) view='board';      /* חזרו ללוח עם השלט של הסטיק */
+    return {t:Date.now(),view,front:inFront(),vol:volNow()};
+  };
+  const about=()=>['Fully '+(call('getFullyVersion')||'?'),'Android '+(call('getAndroidVersion')||'?'),'WebView '+String(call('getWebviewVersion')||'?').split('.')[0],call('getDeviceModel')||'',innerWidth+'×'+innerHeight].filter(Boolean).join(' · ');
+  line.open({
+    async cmd({id,name,exp}){
+      if(!id||seen.has(id)||!Object.hasOwn(actions,name)) return; seen.add(id);
+      if(Number(exp)&&Date.now()>exp){ line.say('ack',{id,step:'late'}); return; }   /* הגיע מאוחר מדי, לא מבצעים */
+      line.say('ack',{id,step:'got'});
+      const r=await actions[name]();
+      line.say('ack',{id,step:'done',...r}); line.say('beat',status());
+    },
+    hello(){ line.say('beat',{...status(),about:about()}); }
+  },up=>{ $('pill').textContent=up?'דף בדיקה · מחובר':'דף בדיקה · מתחבר'; if(up) line.say('beat',{...status(),about:about()}); });
+  (async()=>{ for(;;){ await clock(2500); line.say('beat',status()); } })();
+}
+
+/* הדמיה של הסטיק, לבדיקות בלבד */
+function simFully(){
+  let vol=50, front=true;
+  const paint=t=>{ const e=$('sim'); if(e) e.textContent=t||'הלוח (הדמיה)'; };
+  return {getAudioVolume:()=>vol,setAudioVolume:l=>{vol=l;},isInForeground:()=>front,getStartUrl:()=>'',
+    startApplication:p=>setTimeout(()=>{front=false;paint(p);},900),bringToForeground:()=>setTimeout(()=>{front=true;paint('');},400),
+    getFullyVersion:()=>'הדמיה',getAndroidVersion:()=>'0',getWebviewVersion:()=>'0',getDeviceModel:()=>''};
+}
+
+/* ============================================================
+   הטלפון
+   ============================================================ */
+function startPhone(){
+  $('phone').hidden=false;
+  const STORE='kitchen-test-log-'+KEY.slice(0,4);
+  let log=[], about='', beat=null, beatAt=0, skew=0, up=false;
+  try{ const s=JSON.parse(localStorage.getItem(STORE)||'null'); if(s&&Array.isArray(s.log)){ log=s.log.slice(0,40); about=s.about||''; } }catch(e){}
+  for(const x of log) if(x.state==='wait') x.state='none';
+  const keep=()=>{ try{ localStorage.setItem(STORE,JSON.stringify({log:log.slice(0,40),about})); }catch(e){} };
+  const sec=ms=>(ms/1000).toFixed(1)+' שניות';
+
+  function outcome(x){
+    if(x.state==='wait') return ['מחכה…',''];
+    if(x.state==='offline') return ['הטלפון לא מחובר','bad'];
+    if(x.state==='late') return ['הגיע מאוחר מדי ולא בוצע','bad'];
+    if(x.state==='none') return [x.got!=null?'התקבל, ואין המשך':'אין תשובה מהמסך','bad'];
+    return [x.note+', '+sec(x.ms),x.ok?'good':'bad'];
+  }
+  function paint(){
+    const age=beat?(Date.now()-beatAt)/1000:Infinity, on=up&&age<8;
+    $('dot').className=on?'on':beat||!up?'off':'';
+    $('stateBig').textContent=!up?'מתחבר…':on?'המסך במטבח מחובר':beat?'המסך לא עונה כבר '+Math.round(age)+' שניות':'המסך במטבח עוד לא מחובר';
+    $('stateSmall').textContent=!up?'':on?'עכשיו: '+(VIEWS[beat.view]||'')+(beat.vol>=0?' · קול '+beat.vol:''):beat?'לפני כן היה שם: '+(VIEWS[beat.view]||''):'פותחים את אותו קישור על המסך';
+    for(const b of $('keys').children) b.classList.toggle('wait',log.some(x=>x.name===b.dataset.do&&x.state==='wait'));
+    $('res').hidden=!log.length;
+    $('log').replaceChildren(...log.slice(0,12).map(x=>{
+      const li=document.createElement('li'), b=document.createElement('b'), r=document.createElement('span'), s=document.createElement('span'), [t,c]=outcome(x);
+      b.textContent=NAMES[x.name]; r.textContent=t; r.className='r '+c; s.textContent='על המסך היה: '+(VIEWS[x.from]||'לא ידוע'); li.append(b,r,s); return li;
+    }));
+  }
+  function press(name){
+    const id=rand(), t0=performance.now();
+    const x={id,name,at:new Date().toTimeString().slice(0,8),from:beat&&Date.now()-beatAt<20000?beat.view:'',state:up?'wait':'offline'};
+    x.t0=t0; log.unshift(x);
+    if(up){
+      line.say('cmd',{id,name,exp:beat?Date.now()-skew+10000:0});
+      setTimeout(()=>{ if(x.state==='wait'){ x.state='none'; keep(); paint(); } },name==='kan11'?20000:12000);
+    }
+    keep(); paint();
+  }
+  $('keys').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) press(b.dataset.do); });
+
+  $('copy').addEventListener('click',async()=>{
+    const text=['בדיקת המסך במטבח, '+new Date().toLocaleDateString('he-IL'),about&&'הסטיק: '+about]
+      .concat(log.slice().reverse().map((x,i)=>(i+1)+'. '+x.at+' '+NAMES[x.name]+' (על המסך: '+(VIEWS[x.from]||'לא ידוע')+'): '+outcome(x)[0])).filter(Boolean).join('\n');
+    let ok=false; try{ await navigator.clipboard.writeText(text); ok=true; }catch(e){}
+    if(ok){ $('copy').textContent='הועתק. אפשר להדביק בשיחה'; setTimeout(()=>{ $('copy').textContent='להעתיק את התוצאות'; },2500); }
+    else{ $('dump').hidden=false; $('dump').value=text; $('dump').focus(); $('dump').select(); }
+  });
+
+  line.open({
+    beat(b){ beat=b; beatAt=Date.now(); skew=Date.now()-Number(b.t||Date.now()); if(b.about) about=b.about; paint(); },
+    ack(a){
+      const x=log.find(y=>y.id===a.id); if(!x||x.t0==null) return;
+      const ms=performance.now()-x.t0;
+      if(a.step==='got') x.got=ms;
+      else if(a.step==='late') x.state='late';
+      else if(a.step==='done'){ x.state='done'; x.ok=!!a.ok; x.note=String(a.note||'').slice(0,60); x.ms=ms; }
+      keep(); paint();
+    }
+  },v=>{ up=v; if(v) line.say('hello',{}); paint(); });
+  setInterval(paint,1000);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) line.say('hello',{}); });
+  paint();
+}
+
+/* ---------- מי פתח את הדף ---------- */
+const F=SIM?simFully():window.fully;
+if(!KEY) stopPage('הקישור לא שלם','פותחים את הקישור המלא מהשיחה, עם כל מה שמופיע בו אחרי הסימן #.');
+else if(F) startScreen(F);
+else if(/; wv\)/.test(navigator.userAgent)) stopPage('חסרה הגדרה אחת ב-Fully','מדליקים את <code>Enable JavaScript Interface</code><br>בתוך <code>Advanced Web Settings</code>, ואז טוענים שוב את הקישור.');
+else startPhone();
+</script>
+</body>
+</html>
