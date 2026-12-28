@@ -35,10 +35,11 @@ public final class RemoteService extends AccessibilityService implements Line.Li
     private volatile String front = "";
 
     @Override protected void onServiceConnected() {
+        boolean first = live != this;
         live = this;
         connect();
         // after the stick slept the old connection only looks open
-        registerReceiver(awake, new IntentFilter(Intent.ACTION_SCREEN_ON));
+        if (first) registerReceiver(awake, new IntentFilter(Intent.ACTION_SCREEN_ON));
     }
 
     @Override public boolean onUnbind(Intent intent) {

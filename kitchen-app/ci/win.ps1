@@ -69,12 +69,17 @@ Say '== a changed app file'
 Ok 'refuses to install it' (Wait-Text 'משהו לא הסתדר'); Shot 7; Ok 'nothing was sent' (-not (Log)); Press; Finish $p
 [IO.File]::WriteAllText('C:\fake\shalat.apk', 'stand-in')
 
+Say '== the final file, with the app from its real address'
+python "$here\build.py" "$env:GITHUB_WORKSPACE\kitchen-app\shalat.apk" C:\fake\START-shalat.cmd; Say ('   file: ' + (Get-FileHash C:\fake\START-shalat.cmd).Hash)
+$p = Start-It C:\fake\START-shalat.cmd 'mdns'
+$null = Wait-Text '6 הספרות'; Type-In 0 '123456'; Press; Ok 'downloaded, checked and installed' (Wait-Text 'השלט מותקן'); Press; Finish $p
+
 Say "== with Google's real tool, and no stick around"
 $p = Start-It C:\fake\START-test.cmd 'x' '' '' $false
 Ok 'downloads it and asks for the code' (Wait-Text '6 הספרות' 120); Say ('   ' + (& "$Folder\platform-tools\adb.exe" version)[1]); $sig = Get-AuthenticodeSignature "$Folder\platform-tools\adb.exe"; Say "   signature: $($sig.Status) $($sig.SignerCertificate.Subject)"; Say ('   mdns: ' + ((& "$Folder\platform-tools\adb.exe" mdns check 2>&1) -join ' '))
 Type-In 0 '123456'; Press; Ok 'says it was not found' (Wait-Text 'לא מצאתי' 60); Close-It; Finish $p; Start-Sleep 1; Ok 'the tool is not left running' (-not (Get-Process adb -ErrorAction SilentlyContinue))
 
 Say '== virus check of the real file'
-$mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"; if (Test-Path $mp) { Copy-Item C:\fake\START-test.cmd C:\fake\START-shalat.cmd; $r = (& $mp -Scan -ScanType 3 -File C:\fake\START-shalat.cmd -DisableRemediation 2>&1) -join ' '; Say "   $LASTEXITCODE  $r" }
+$mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"; if (Test-Path $mp) { $r = (& $mp -Scan -ScanType 3 -File C:\fake\START-shalat.cmd -DisableRemediation 2>&1) -join ' '; Say "   $LASTEXITCODE  $r" }
 Say $(if ($script:Bad) { "$($script:Bad) PROBLEMS" } else { 'ALL GOOD' })
 exit 0

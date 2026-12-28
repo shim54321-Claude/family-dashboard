@@ -1,3 +1,4 @@
 *.jks
 *.apk
+!shalat.apk
 node_modules
