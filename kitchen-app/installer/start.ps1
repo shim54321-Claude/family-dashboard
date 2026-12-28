@@ -16,11 +16,13 @@ $Adb      = Join-Path $Folder 'platform-tools\adb.exe'
 $env:ADB_MDNS_OPENSCREEN = '1'
 $script:Calls = 0
 $script:Clicked = $false
+$script:Skipped = $false
+$script:Report = ''
 
 # ---- the window ----
 $form = New-Object System.Windows.Forms.Form
 $form.Text = 'התקנת שלט המטבח'
-$form.ClientSize = New-Object System.Drawing.Size(640, 400)
+$form.ClientSize = New-Object System.Drawing.Size(640, 424)
 $form.StartPosition = 'CenterScreen'
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
@@ -35,15 +37,20 @@ function New-Part([string]$Kind, [int]$Top, [int]$Height, [single]$Size, [string
     return $part
 }
 $head = New-Part 'Label' 24 44 20 'Bold'
-$body = New-Part 'Label' 74 124 13
+$body = New-Part 'Label' 74 132 13
 $head.UseMnemonic = $false; $body.UseMnemonic = $false
-$code = New-Part 'TextBox' 202 50 22 'Bold'
-$place = New-Part 'TextBox' 262 40 16
+$code = New-Part 'TextBox' 210 50 22 'Bold'
+$place = New-Part 'TextBox' 270 40 16
 foreach ($box in $code, $place) { $box.RightToLeft = 'No'; $box.TextAlign = 'Center' }
 $next = New-Part 'Button' 326 48 14 'Bold'
 $next.FlatStyle = 'Flat'; $next.BackColor = [System.Drawing.Color]::FromArgb(24, 33, 30); $next.ForeColor = [System.Drawing.Color]::White
 $next.Add_Click({ $script:Clicked = $true })
 $form.AcceptButton = $next
+$secret = New-Part 'TextBox' 212 50 20
+$secret.UseSystemPasswordChar = $true; $secret.RightToLeft = 'No'; $secret.TextAlign = 'Center'
+$skip = New-Part 'Button' 380 34 11
+$skip.FlatStyle = 'Flat'; $skip.FlatAppearance.BorderSize = 0; $skip.Text = 'לדלג על הסיסמה'
+$skip.Add_Click({ $script:Skipped = $true; $script:Clicked = $true })
 
 function Stop-Here { try { $null = Start-Process -FilePath $Adb -ArgumentList 'kill-server' -WindowStyle Hidden -Wait } catch { }; Clear-Folder; exit 0 }
 function Clear-Folder { for ($i = 0; $i -lt 5 -and (Test-Path -LiteralPath $Folder); $i++) { Start-Sleep -Milliseconds 400; Remove-Item -LiteralPath $Folder -Recurse -Force -ErrorAction SilentlyContinue } }
@@ -57,7 +64,7 @@ function Wait-Ms([int]$Ms) {
 }
 function Show-Text([string]$Title, [string]$Text) {
     $head.Text = $Title; $body.Text = $Text
-    $code.Visible = $false; $place.Visible = $false; $next.Visible = $false
+    foreach ($part in $code, $place, $next, $secret, $skip) { $part.Visible = $false }
     Wait-Ms 30
 }
 function Wait-Click([string]$Label) {
@@ -82,6 +89,12 @@ function Get-File([string]$Url, [string]$To) {
     $task = (New-Object Net.WebClient).DownloadFileTaskAsync($Url, $To)
     while (-not $task.IsCompleted) { Wait-Ms 60 }
     if ($task.IsFaulted) { throw $task.Exception.GetBaseException() }
+}
+# What the app on the stick says about the kiosk: ok, wrong, silent, none, or nothing while it is still starting
+function Get-Kiosk { $script:Report = Adb "-s `"$stick`" shell dumpsys activity service $Service" 10; if ($script:Report -match 'shalat v=\d+ .*kiosk=(\w+)') { return $Matches[1] } }
+function Wait-Kiosk([int]$Seconds) {
+    $end = [DateTime]::UtcNow.AddSeconds($Seconds)
+    do { $state = Get-Kiosk; if ($state -and $state -ne 'new') { return $state }; Wait-Ms 700 } while ([DateTime]::UtcNow -lt $end)
 }
 # The stick, if it is connected. Only a Xiaomi TV device is accepted, never a phone or another computer
 function Get-Stick {
@@ -154,10 +167,12 @@ try {
 
     Show-Text 'מתקין על הסטיק' "עוד כמה שניות.`nאם מופיעה שאלה בטלוויזיה, אשר אותה."
     $on = "-s `"$stick`""
+    $before = (Adb "$on shell pm path $App" 10) -match 'package:'
     $answer = Adb "$on install -r `"$apk`"" 120
     if ($answer -match 'UPDATE_INCOMPATIBLE') { $null = Adb "$on uninstall $App" 60; $answer = Adb "$on install -r `"$apk`"" 120 }   # an older copy of this same app
     if ($answer -notmatch 'Success') { throw "install: $answer" }
     $null = Adb "$on shell appops set $App ACCESS_RESTRICTED_SETTINGS allow"
+    $null = Adb "$on shell appops set $App REQUEST_INSTALL_PACKAGES allow"   # lets the app replace itself with its own next version
     # switch the remote on, and keep whatever other services are already on
     $list = Adb "$on shell settings get secure enabled_accessibility_services"
     if ($list -notmatch '/') { $list = '' }
@@ -168,10 +183,33 @@ try {
     $null = Adb "$on shell settings put secure accessibility_enabled 1"
     $ready = (Adb "$on shell settings get secure enabled_accessibility_services") -match [regex]::Escape($App)
     $null = Adb "$on shell am start -n $App/.MainActivity"
+
+    # The kiosk's own password. With it a locked kiosk lets the remote open Netflix and the channels. It goes only to the stick
+    $kiosk = if ($ready) { Wait-Kiosk 15 }
+    $again = ''
+    while ($ready -and $kiosk -ne 'ok') {
+        Show-Text 'הסיסמה של הקיוסק' ($again + "כתוב את הסיסמה שאיתה אתה נכנס לדף הניהול של הקיוסק.`nהיא נשמרת רק על הסטיק. בזכותה נטפליקס והערוצים יעבדו גם כשהמסך נעול.")
+        $secret.Text = ''; $secret.Visible = $true; $skip.Visible = $true; $script:Skipped = $false; $null = $secret.Focus()
+        Wait-Click 'להמשיך'
+        if ($script:Skipped) { break }
+        $typed = $secret.Text; $secret.Text = ''
+        if (-not $typed) { $again = "עוד לא כתבת סיסמה.`n"; continue }
+        Show-Text 'בודק את הסיסמה' 'עוד כמה שניות.'
+        $safe = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($typed)).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+        $typed = ''
+        $null = Adb "$on shell am start -n $App/.MainActivity --es kiosk $safe"
+        Wait-Ms 1200
+        $kiosk = Wait-Kiosk 20
+        if ($kiosk -eq 'silent') { $again = "הקיוסק לא ענה לבדיקה. אפשר לנסות שוב, או לדלג.`n" }
+        elseif ($kiosk -ne 'ok') { $again = "הסיסמה לא התקבלה. נסה שוב.`n" }
+        if ($kiosk -ne 'ok' -and $script:Report -match 'said=(\S.*)') { $again += "(הקיוסק ענה: $($Matches[1].Trim().Substring(0, [Math]::Min(60, $Matches[1].Trim().Length))))`n" }
+    }
     $null = Adb "$on shell settings put global adb_wifi_enabled 0" 10
 
-    if ($ready) { Show-Text 'השלט מותקן' "עכשיו מופיע בטלוויזיה קוד מרובע.`nפתח את המצלמה בטלפון, כוון אותה לקוד, ולחץ על הקישור שמופיע." }
-    else { Show-Text 'השלט מותקן, וצריך להדליק אותו' "בטלוויזיה לחץ על `"פתיחת ההגדרות`", בחר `"שלט המטבח`", ואז Enable ואז OK.`nאחר כך חזור אחורה, ויופיע קוד מרובע לסריקה עם הטלפון." }
+    $rest = if ($kiosk -eq 'ok') { '' } else { "`nבלי הסיסמה, כשהמסך נעול ייפתח רק הלוח. אפשר להריץ את הקובץ שוב מתי שנוח." }
+    if (-not $ready) { Show-Text 'השלט מותקן, וצריך להדליק אותו' "בטלוויזיה לחץ על `"פתיחת ההגדרות`", בחר `"שלט המטבח`", ואז Enable ואז OK.`nאחר כך חזור אחורה, ויופיע קוד מרובע לסריקה עם הטלפון." }
+    elseif ($before) { Show-Text 'השלט מעודכן' "פתח בטלפון את דף השלט, כמו קודם. אין צורך לסרוק שוב את הקוד.`nלחץ שם `"חזרה ללוח`", ואז `"נעל מסך`".$rest" }
+    else { Show-Text 'השלט מותקן' "עכשיו מופיע בטלוויזיה קוד מרובע.`nפתח את המצלמה בטלפון, כוון אותה לקוד, ולחץ על הקישור שמופיע.$rest" }
     Wait-Click 'סיום'
     $form.Close()
     Stop-Here
