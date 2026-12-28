@@ -24,7 +24,6 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import java.io.IOException;
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONTokener;
@@ -37,7 +36,7 @@ final class Live {
     /** What is on now, for the phone: the channel, and opening / playing / stuck. */
     static volatile String channel = "", state = "";
 
-    private static String list, script; // the last good copies
+    private static String script; // the last good copy
 
     private final Context c;
     private final FrameLayout box;
@@ -67,17 +66,16 @@ final class Live {
         box.setVisibility(View.VISIBLE);
         new Thread("live-list") {
             @Override public void run() {
-                String l = list, s = script, why = "";
+                JSONObject l = null;
+                String why = "";
                 try {
-                    l = Web.text(Store.BASE + "live.json");
-                    s = Web.text(Store.BASE + "live.js");
-                    list = l;
-                    script = s;
+                    l = Lists.get(0);
+                    script = Web.text(Store.BASE + "live.js");
                 } catch (IOException e) {
                     why = String.valueOf(e.getMessage());
                 }
-                final JSONObject found = find(l, want);
-                final String reason = l == null || s == null ? "רשימת הערוצים לא נטענה. " + why : found == null ? "הערוץ לא ברשימה" : "";
+                final JSONObject found = l == null ? null : Lists.find(l, "channels", want);
+                final String reason = l == null || script == null ? "רשימת הערוצים לא נטענה. " + why : found == null || found.optString("url").length() == 0 ? "הערוץ לא ברשימה" : "";
                 clock.post(new Runnable() {
                     @Override public void run() {
                         if (mine != turn) return;
@@ -86,16 +84,6 @@ final class Live {
                 });
             }
         }.start();
-    }
-
-    private static JSONObject find(String list, String want) {
-        try {
-            JSONArray a = new JSONObject(list == null ? "{}" : list).optJSONArray("channels");
-            for (int i = 0; a != null && i < a.length(); i++) if (want.equals(a.getJSONObject(i).optString("id"))) return a.getJSONObject(i);
-        } catch (JSONException e) {
-            // a broken list is the same as no list
-        }
-        return null;
     }
 
     private void show(JSONObject channel) {

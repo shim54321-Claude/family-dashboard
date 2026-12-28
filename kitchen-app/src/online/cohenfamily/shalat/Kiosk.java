@@ -7,6 +7,7 @@ import java.io.InputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URLEncoder;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -103,6 +104,18 @@ final class Kiosk {
     static boolean start(Context c, String app) { return call(c, "startApplication", "package", app) != null; }
 
     static boolean startIntent(Context c, String uri) { return call(c, "startIntent", "url", uri) != null; }
+
+    /** Adds apps to the ones that Fully allows while it is locked, and keeps those that are already there. */
+    static boolean allow(Context c, JSONArray apps) {
+        JSONObject all = call(c, "listSettings");
+        if (all == null) return false;
+        String now = all.optString("kioskAppWhitelist").trim(), more = now;
+        for (int i = 0; i < apps.length(); i++) {
+            String a = apps.optString(i);
+            if (a.matches("[A-Za-z0-9_.]+") && !("\n" + more + "\n").contains("\n" + a + "\n")) more += (more.length() == 0 ? "" : "\n") + a;
+        }
+        return more.equals(now) || call(c, "setStringSetting", "key", "kioskAppWhitelist", "value", more) != null;
+    }
 
     static boolean front(Context c) { return call(c, "toForeground") != null; }
 

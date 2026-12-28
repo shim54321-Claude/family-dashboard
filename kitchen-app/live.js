@@ -75,7 +75,7 @@ function shalat(a){
   function report(){
     const all=videos(D,null,[]).slice(0,3).map(({v,at})=>{ const r=box(at); return Math.round(r.width)+'x'+Math.round(r.height)+(v.paused?' עצור':' רץ')+(v.muted?' מושתק':'')+' מצב '+v.readyState+(v.error?' שגיאה '+v.error.code:''); });
     const frames=[...D.querySelectorAll('iframe')].filter(size).slice(0,3).map(f=>{ const r=box(f); let h=''; try{ h=new URL(f.src,location.href).host; }catch(e){} return (h||'ריקה')+' '+Math.round(r.width)+'x'+Math.round(r.height); });
-    const text=S.root?String(S.root.innerText||'').replace(/\s+/g,' ').trim().slice(0,70):'';
+    const text=String((S.root||D.body||{}).innerText||'').replace(/\s+/g,' ').trim().slice(0,70);
     return [location.host+location.pathname.slice(0,40),Math.round(seen.w)+'x'+Math.round(seen.h)+(seen.x||seen.y?' מוזז '+Math.round(seen.x)+','+Math.round(seen.y):''),'סרטונים: '+(all.join(', ')||'אין'),frames.length&&'מסגרות: '+frames.join(', '),S.taps&&'נגיעות: '+S.taps,text&&'כתוב: '+text].filter(Boolean).join(' · ');
   }
 
@@ -99,7 +99,10 @@ function shalat(a){
   const style=css(), was=H.style.transform;
   style.disabled=true; H.style.removeProperty('transform');
   const p=pick();
-  if(!p){ S.idle++; return say('wait'); }                    /* אין נגן: משאירים את הדף כמו שהוא */
+  if(!p){                                                    /* אין נגן: משאירים את הדף כמו שהוא, קריא */
+    if(getComputedStyle(D.body).backgroundColor==='rgba(0, 0, 0, 0)') H.style.setProperty('background','#fff');
+    S.idle++; return say('wait');
+  }
   style.disabled=false; fit(p.root,was);
 
   const v=p.v, moved=!!v&&v===S.v&&!v.paused&&v.currentTime>S.t+.1;

@@ -12,6 +12,9 @@
         <package android:name="de.ozerov.fully" />
         <package android:name="com.netflix.ninja" />
         <package android:name="com.applicaster.il.ch1" />
+        <!-- apps that will be added to the list later -->
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LEANBACK_LAUNCHER" /></intent>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
     </queries>
     <application android:label="@string/app_name" android:icon="@drawable/icon" android:banner="@drawable/banner"
         android:allowBackup="false" android:supportsRtl="true" android:hardwareAccelerated="true" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">

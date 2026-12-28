@@ -29,6 +29,13 @@ final class Update {
             if (Boolean.TRUE.equals(Kiosk.locked)) {
                 Store.lockAgain(c, true);
                 Kiosk.lock(c, false);
+                // nobody answered the question: do not stay unlocked because of it
+                new Thread("lock-later") {
+                    @Override public void run() {
+                        try { sleep(180000); } catch (InterruptedException e) { return; }
+                        lockAgain(c);
+                    }
+                }.start();
             }
             install(c, apk, told);
         } catch (Exception e) {

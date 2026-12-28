@@ -12,7 +12,9 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.accessibility.AccessibilityEvent;
 import java.io.FileDescriptor;
+import java.io.IOException;
 import java.io.PrintWriter;
+import java.net.URISyntaxException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -62,6 +64,7 @@ public final class RemoteService extends AccessibilityService implements Line.Li
             @Override public void run() {
                 String was = Kiosk.state + Kiosk.locked;
                 Kiosk.look(RemoteService.this);
+                Lists.allow(RemoteService.this);
                 if (!was.equals(Kiosk.state + Kiosk.locked) && hasPhone()) beat();
             }
         });
@@ -162,8 +165,30 @@ public final class RemoteService extends AccessibilityService implements Line.Li
                 }
             }.start();
         }
-        else if (name.equals("netflix")) open(id, NETFLIX, "נפתח");
-        else if (name.equals("kanbox")) open(id, KANBOX, "נפתח");
+        else if (name.equals("netflix")) open(id, NETFLIX, "", "נפתח");
+        else if (name.equals("kanbox")) open(id, KANBOX, "", "נפתח");
+        else if (name.equals("app")) listed(id, arg);
+    }
+
+    /** Opens an app from the family's list. Only from the list, so that a phone link that got lost cannot open the settings. */
+    private void listed(final String id, final String want) {
+        jobs.execute(new Runnable() {
+            @Override public void run() {
+                JSONObject a = null;
+                String why = "האפליקציה לא ברשימה";
+                try {
+                    JSONObject all = Lists.get(60000);
+                    a = Lists.find(all, "apps", want);
+                    if (a == null) a = Lists.find(all, "channels", want);
+                } catch (IOException e) {
+                    why = "רשימת האפליקציות לא נטענה";
+                }
+                final String app = a == null ? "" : a.optString("app"), uri = a == null ? "" : a.optString("intent"), no = why;
+                main.post(new Runnable() {
+                    @Override public void run() { if (app.length() == 0) ack(id, "done", false, no); else open(id, app, uri, "נפתח"); }
+                });
+            }
+        });
     }
 
     /** Android's own arrow and OK actions. They exist from Android 13. */
@@ -217,15 +242,22 @@ public final class RemoteService extends AccessibilityService implements Line.Li
     }
 
     /** Opens an app through Fully, so that a locked kiosk lets it stay. Without Fully's password it is opened directly. */
-    private void open(final String id, final String app, final String done) {
-        final Intent i = launch(app);
-        if (i == null) { ack(id, "done", false, "האפליקציה לא מותקנת"); return; }
+    private void open(final String id, final String app, final String uri, final String done) {
+        Intent plain = launch(app), exact = null;
+        if (plain == null) { ack(id, "done", false, "האפליקציה לא מותקנת"); return; }
+        if (uri.length() > 0) try {
+            exact = Intent.parseUri(uri, Intent.URI_INTENT_SCHEME).setPackage(app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        } catch (URISyntaxException e) {
+            ack(id, "done", false, "כתובת לא תקינה ברשימה");
+            return;
+        }
+        final Intent i = exact == null ? plain : exact;
         final int mine = next();
-        if (app.equals(front)) { ack(id, "done", true, done); return; }
+        if (exact == null && app.equals(front)) { ack(id, "done", true, done); return; }
         ack(id, "got", true, "");
         jobs.execute(new Runnable() {
             @Override public void run() {
-                final boolean asked = mine == turn && Kiosk.start(RemoteService.this, app);
+                final boolean asked = mine == turn && (uri.length() > 0 ? Kiosk.startIntent(RemoteService.this, i.toUri(Intent.URI_INTENT_SCHEME)) : Kiosk.start(RemoteService.this, app));
                 main.post(new Runnable() {
                     @Override public void run() {
                         if (!asked && mine == turn) go(i);
@@ -313,6 +345,7 @@ public final class RemoteService extends AccessibilityService implements Line.Li
     }
 
     private void lock(final String id, final boolean on) {
+        if (!on) turn++; // whoever unlocks is about to open something: the board does not jump back over it
         jobs.execute(new Runnable() {
             @Override public void run() {
                 boolean ok = Kiosk.lock(RemoteService.this, on);

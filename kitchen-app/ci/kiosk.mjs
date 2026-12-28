@@ -1,14 +1,7 @@
 // The locked kiosk, the channels and the self-update, with stand-ins for Fully, Netflix and the channels' pages.
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { T, L, ok, log, run, sh, sleep, shot, scan, open, join, hello, cmd, J, keys, clear, focus, dump, part, end, APP, OUT } from './lib.mjs';
-const PASS='ab+c d&1=ש', b64=t=>Buffer.from(t,'utf8').toString('base64url'), FULLY='de.ozerov.fully', NET='com.netflix.ninja';
-const uid=(sh('shell','dumpsys','package',APP).match(/(?:userId|appId)=(\d+)/)||[])[1];
-const sounding=()=>sh('shell','dumpsys','audio').split('\n').filter(l=>/AudioPlaybackConfiguration/.test(l)&&l.includes(`u/pid:${uid}/`)&&/state:started/.test(l)).length;
-const fully=(q,p=PASS)=>sh('shell',`printf '${('GET /?'+q+'&type=json&password='+encodeURIComponent(p)).replace(/%/g,'%%')} HTTP/1.0\\r\\n\\r\\n' | nc 127.0.0.1 2323`).replace(/[\s\S]*?\r?\n\r?\n/,'').replace(/\s+/g,' ').slice(0,200);
-const state=()=>JSON.stringify({kiosk:L.beat&&L.beat.kiosk,locked:L.beat&&L.beat.locked,live:L.beat&&L.beat.live,liveState:L.beat&&L.beat.liveState,front:L.beat&&L.beat.front});
-const live=(arg,most=62000)=>cmd('live',{arg,most});
-const stays=async(app,s=5)=>{ for(let i=0;i<s*2;i++){ await sleep(500); if(focus()!==app) return false; } return true; };
-
+import { PASS, b64, FULLY, NET, uid, sounding, fully, state, live, stays } from './kiosk-lib.mjs';
 log('WebView: '+(sh('shell','dumpsys','webviewupdate').match(/Current WebView package.*/)||['none'])[0]+'  uid '+uid);
 sh('shell','monkey','-p',FULLY,'-c','android.intent.category.LAUNCHER','1'); await sleep(2500); ok('the pretend board is up',focus()===FULLY,focus());
 log('  it answers: '+fully('cmd=deviceInfo')); fully('cmd=unlockKiosk'); open(); await sleep(6000);
@@ -39,21 +32,15 @@ await part('channels, while locked',async()=>{
   await live('kan11'); a=await cmd('netflix'); await sleep(1500); ok('from a channel straight to Netflix',a&&a.ok&&focus()===NET&&sounding()===0,J(a)+' players '+sounding()); a=await live('kan11'); ok('and from Netflix straight to a channel',a&&a.ok&&focus()===APP,J(a)); await cmd('board');
 });
 await part('lock and unlock from the phone',async()=>{
-  let a=await cmd('unlock'); await hello(); ok('unlocks',a&&a.ok&&L.beat.locked===false,J(a)+' '+state()); sh('shell','am','start','-n','com.android.tv.settings/.MainSettings'); await sleep(2500); ok('then the settings can be opened',focus().includes('settings'),focus()); a=await cmd('lock'); await sleep(2500); await hello(); ok('locks again, and the settings are closed',a&&a.ok&&L.beat.locked===true&&focus()===FULLY,J(a)+' '+focus());
+  let a=await cmd('unlock'); await hello(); ok('unlocks',a&&a.ok&&L.beat.locked===false,J(a)+' '+state()); sh('shell','am','start','-n','com.android.tv.settings/.MainSettings'); await sleep(7000); ok('then the settings can be opened, and stay',focus().includes('settings'),focus()); a=await cmd('lock'); await sleep(2500); await hello(); ok('locks again, and the settings are closed',a&&a.ok&&L.beat.locked===true&&focus()===FULLY,J(a)+' '+focus());
 });
-const texts=()=>{ sh('shell','uiautomator','dump','/sdcard/u.xml'); return [...run('adb',['exec-out','cat','/sdcard/u.xml']).matchAll(/<node [^>]*>/g)].map(m=>m[0]).filter(n=>/text="[^"]+"/.test(n)||/focused="true"/.test(n)).map(n=>(n.match(/text="([^"]*)"/)||[])[1]+(/focused="true"/.test(n)?' <focus>':'')+(/clickable="true"/.test(n)?' *':'')); };
-await part('replaces itself with a newer version',async()=>{
-  const t=Date.now(); const up=cmd('update',{most:90000}); let v=null, n=0, seen='', asked=false;
-  while(Date.now()-t<90000&&!(v&&v.v===3)){
-    const f=focus(); if(f!==seen){ seen=f; log(`  ${((Date.now()-t)/1000).toFixed(1)} s: in front ${f}`); }
-    if(/vending|packageinstaller|gms/.test(f)&&n<6){ n++; asked=true; shot('k9-question-'+n); log('   the question: '+texts().join(' | ')); await sleep(2500); if(process.env.ANSWER) for(const k of process.env.ANSWER.split(' ')){ const a=await cmd(k); log('   '+k+': '+J(a)); await sleep(500); } await sleep(2500); }
-    v=await hello(1);
-  }
-  const a=await Promise.race([up,sleep(100)]); ok('version 3 answers, with the same code and password',v&&v.v===3&&(await hello()),`${((Date.now()-t)/1000).toFixed(1)} s  asked on the screen: ${asked}  ack ${J(a)}  ${JSON.stringify(v)}`); await sleep(4000); await hello(); shot('k9-after-update'); ok('the kiosk is locked again',L.beat&&L.beat.kiosk==='ok'&&L.beat.locked===true,dump()+'  front '+focus());
-  const c=await live('kan11'); ok('channels work in it',c&&c.ok,J(c)); await cmd('board'); const d=await cmd('update'); ok('nothing newer',d&&d.ok&&/מעודכן/.test(d.note),J(d));
+const WEB=process.env.WEBDIR, list=()=>JSON.parse(readFileSync(WEB+'/live.json','utf8')), put=l=>writeFileSync(WEB+'/live.json',JSON.stringify(l));
+await part('apps that are added later, only by a line in the list',async()=>{
+  const l=list(), old=JSON.stringify(l); l.apps=[{id:'films',name:'films',app:NET},{id:'exact',name:'exact',app:'com.applicaster.il.ch1',intent:'intent:#Intent;component=com.applicaster.il.ch1/dummy.Dummy;S.page=five;end'},{id:'gone',name:'gone',app:'com.not.here'}]; put(l); await sleep(500);
+  let a=await cmd('app',{arg:'films'}); ok('opens by its name in the list',a&&a.ok&&await stays(NET,2),J(a)); a=await cmd('app',{arg:'exact'}); ok('opens an exact page of an app',a&&a.ok&&await stays('com.applicaster.il.ch1',2),J(a)); a=await cmd('app',{arg:'gone'}); ok('one that is not installed is explained',a&&!a.ok,J(a)); a=await cmd('app',{arg:'com.android.tv.settings'}); ok('nothing outside the list',a&&!a.ok,J(a)); await cmd('board'); put(JSON.parse(old));
 });
-await part('restart of the stick',async()=>{
-  sh('reboot'); await sleep(15000); sh('wait-for-device'); const t=Date.now(); while(sh('shell','getprop','sys.boot_completed').trim()!=='1'&&Date.now()-t<240000) await sleep(2000); sh('reverse','tcp:8123','tcp:8123'); sh('reverse','tcp:8124','tcp:8124');
-  sh('shell','monkey','-p',FULLY,'-c','android.intent.category.LAUNCHER','1'); let r=null; while(!r&&Date.now()-t<240000) r=await hello(1); ok('connected again without touching it',!!r); await sleep(14000); await hello(2); await sleep(2500); await hello(2); ok('and knows the kiosk',L.beat&&L.beat.kiosk==='ok',state()); const a=await live('kan11'); ok('a channel after the restart',a&&a.ok,J(a));
+await part('if a locked kiosk throws out even what it opened itself',async()=>{
+  fully('cmd=strict'); let a=await cmd('netflix'); let s=await stays(NET,3); log('  before: '+J(a)+' stays '+s); await cmd('board'); const l=list(); l.kioskAllow=[NET,'com.applicaster.il.ch1',APP]; put(l); await sleep(13000); await hello(); await sleep(5000); await hello(); await sleep(1500);
+  log('  the allowed list now: '+(fully('cmd=listSettings').match(/kioskAppWhitelist":"([^"]*)/)||[])[1]); a=await cmd('netflix'); s=await stays(NET,3); ok('the list opens it, and what was there is kept',a&&a.ok&&s&&/com\.kept\.app/.test(fully('cmd=listSettings')),J(a)); a=await live('kan11'); ok('channels too',a&&a.ok&&await stays(APP,3),J(a)); await cmd('board'); fully('cmd=strict'); delete l.kioskAllow; put(l);
 });
 await end();

@@ -87,7 +87,7 @@ body{background:var(--bg);color:var(--ink);font:17px/1.45 var(--body);-webkit-te
 <main id="phone" hidden>
   <h1>שלט בדיקה למטבח</h1>
   <div id="state" role="status"><i id="dot"></i><b id="stateBig">מתחבר…</b><span id="stateSmall"></span></div>
-  <div id="news" hidden><b>יש גרסה חדשה לאפליקציה שבסטיק</b><button type="button" data-do="update">לעדכן</button></div>
+  <div id="news" hidden><b id="newsText">יש גרסה חדשה לאפליקציה שבסטיק</b><button type="button" data-do="update">לעדכן</button></div>
   <div class="keys" id="keys">
     <h2 id="chTitle">ערוצים בשידור חי</h2>
     <h2 id="appTitle">סרטים וסדרות</h2>
@@ -134,7 +134,7 @@ const HOME='../kitchen-app/';                                             /* ש�
 const NAMES={netflix:'נטפליקס',kanbox:'כאן BOX',volup:'קול חזק יותר',voldown:'קול חלש יותר',board:'חזרה ללוח',
   up:'למעלה',down:'למטה',left:'שמאלה',right:'ימינה',ok:'OK',back:'אחורה',lock:'נעל מסך',unlock:'שחרר מסך',update:'עדכון האפליקציה'};
 const ARROWS=['up','down','left','right','ok'];
-const SINCE2=['live','lock','unlock','update'];                           /* מה שהאפליקציה יודעת רק מגרסה 2 */
+const SINCE2=['live','app','lock','unlock','update'];                     /* מה שהאפליקציה יודעת רק מגרסה 2 */
 const FRONT={'de.ozerov.fully':'board','com.netflix.ninja':'netflix','com.applicaster.il.ch1':'kanbox','online.cohenfamily.shalat':'helper'};
 const VIEWS={board:'הלוח',kanbox:'כאן BOX',netflix:'נטפליקס',helper:'מסך החיבור',other:'משהו אחר'};
 const REPLACED='הוחלף בלחיצה אחרת';
@@ -183,7 +183,7 @@ function startPhone(KEY){
   const LOG='kitchen-test-log3', QUIET=13000;
   const isNav=n=>ARROWS.includes(n), isVol=n=>n==='volup'||n==='voldown';
   let line=null, beat=null, at=0, skew=0;                                 /* מה שהסטיק סיפר לאחרונה */
-  let channels=[], newest=0;
+  let channels=[], apps=[], newest=0;
   const waiting=new Map();
   let log=[], about='', life=0, turn=0, hiddenAt=0;
   try{ const s=JSON.parse(localStorage.getItem(LOG)||'null'); if(s&&Array.isArray(s.log)){ log=s.log; about=s.about||''; } }catch(e){}
@@ -196,13 +196,14 @@ function startPhone(KEY){
   const up=()=>!!(line&&line.up);
   const fresh=()=>up()&&!!beat&&Date.now()-at<QUIET;
   const version=()=>beat?Number(beat.v)||1:0;
-  const chName=id=>(channels.find(c=>c.id===id)||{}).name||'ערוץ';
-  const named=(name,arg)=>name==='live'?chName(arg):NAMES[name];
-  const viewName=v=>v.startsWith('live:')?chName(v.slice(5)):VIEWS[v]||'לא ידוע';
+  /* ערוץ נפתח כדף שידור (url) או כאפליקציה (app), לפי מה שכתוב ברשימה */
+  const item=id=>[...channels,...apps].find(c=>c.id===id)||{name:'ערוץ'};
+  const named=(name,arg)=>name==='live'||name==='app'?item(arg).name:NAMES[name];
+  const viewName=v=>v.includes(':')?item(v.split(':')[1]).name:VIEWS[v]||'לא ידוע';
   function onScreen(){
     if(!fresh()) return '';
-    const v=FRONT[beat.front]||(beat.front?'other':'');
-    return v==='helper'&&beat.live?'live:'+beat.live:v;
+    const v=FRONT[beat.front], a=!v&&beat.front&&[...channels,...apps].find(c=>c.app===beat.front);
+    return v==='helper'&&beat.live?'live:'+beat.live:v||(a?'app:'+a.id:beat.front?'other':'');
   }
 
   /* ---- לחיצה ---- */
@@ -230,13 +231,13 @@ function startPhone(KEY){
     if(!(g&&(kind==='nav'||kind==='vol')&&g.kind===kind&&g.from===from&&Date.now()-g.t<30000))
       log.unshift(g={kind,title:named(name,arg),from,where:viewName(from),at:new Date().toTimeString().slice(0,8),n:0,ok:0,bad:0,sum:0,max:0,note:'',why:''});
     g.n++; g.title=named(name,arg); g.key=name+arg; g.t=Date.now(); keep(); paint();
-    const opens=['netflix','kanbox','board','live','back'].includes(name), mine=opens?++turn:0;
+    const opens=['netflix','kanbox','app','board','live','back'].includes(name), mine=opens?++turn:0;
     const r=await ask(name,arg,t0), ms=performance.now()-t0;
     if(r.ok){ g.ok++; g.sum+=ms; g.max=Math.max(g.max,ms); g.note=r.note; }
     else if(r.note===REPLACED) g.skip=(g.skip||0)+1;
     else{ g.bad++; g.why=r.note; }
     /* אפליקציה שנפתחה והלוח קפץ חזרה מעליה: ככה זה נראה כשהקיוסק נעול ולא מרשה אותה */
-    if(r.ok&&['netflix','kanbox','live'].includes(name)) wait(5000).then(()=>{ if(mine===turn&&onScreen()==='board'){ g.ok--; g.bad++; g.why='נפתח, ואז הלוח חזר לבד'; keep(); paint(); } });
+    if(r.ok&&['netflix','kanbox','app','live'].includes(name)) wait(5000).then(()=>{ if(mine===turn&&onScreen()==='board'){ g.ok--; g.bad++; g.why='נפתח, ואז הלוח חזר לבד'; keep(); paint(); } });
     keep(); paint();
   }
 
@@ -264,7 +265,7 @@ function startPhone(KEY){
     for(const b of document.querySelectorAll('#keys button,#news button')){
       const n=b.dataset.do, arg=b.dataset.ch||'';
       b.classList.toggle('wait',log.some(g=>g.key===n+arg&&open(g)>0&&Date.now()-g.t>(isNav(n)||isVol(n)?600:0)&&Date.now()-g.t<(n==='live'?60000:25000)));
-      if(n==='live'){ b.classList.toggle('on',view==='live:'+arg); b.setAttribute('aria-pressed',view==='live:'+arg); }
+      if(arg){ const on=view.split(':')[1]===arg; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }
       b.disabled=SINCE2.includes(n)&&!v2?true
         :n==='lock'||n==='unlock'?beat.kiosk==='none'||beat.locked===(n==='lock')
         :n==='update'?log.some(g=>g.key==='update'&&open(g)>0)
@@ -272,6 +273,7 @@ function startPhone(KEY){
         :n==='back'?view==='board':false;
     }
     $('news').hidden=!(v2&&newest>version());
+    $('newsText').textContent=log.some(g=>g.key==='update'&&open(g)>0)?'מתקין. אם מופיעה שאלה על המסך, בוחרים בה להתקין עם החיצים ו-OK':'יש גרסה חדשה לאפליקציה שבסטיק';
     const h=hint(); $('hint').hidden=!h; $('hint').textContent=h;
     $('res').hidden=!log.length;
     $('log').replaceChildren(...log.slice(0,12).map(g=>{
@@ -285,9 +287,10 @@ function startPhone(KEY){
     const get=async f=>{ try{ const r=await fetch(HOME+f,{cache:'no-store'}); return r.ok?await r.json():null; }catch(e){ return null; } };
     const [l,v]=await Promise.all([get('live.json'),get('version.json')]);
     if(v) newest=Number(v.v)||0;
-    if(l&&Array.isArray(l.channels)&&JSON.stringify(l.channels)!==JSON.stringify(channels)){
-      channels=l.channels; for(const b of $('keys').querySelectorAll('.ch')) b.remove();
-      $('appTitle').before(...channels.map(c=>{ const b=document.createElement('button'); b.type='button'; b.className='ch'; b.dataset.do='live'; b.dataset.ch=c.id; b.textContent=c.name; return b; }));
+    if(l&&Array.isArray(l.channels)&&JSON.stringify([l.channels,l.apps||[]])!==JSON.stringify([channels,apps])){
+      channels=l.channels; apps=l.apps||[]; for(const b of $('keys').querySelectorAll('[data-ch]')) b.remove();
+      const key=(c,cls)=>{ const b=document.createElement('button'); b.type='button'; b.className=cls; b.dataset.do=c.url?'live':'app'; b.dataset.ch=c.id; b.textContent=c.name; return b; };
+      $('appTitle').before(...channels.map(c=>key(c,'ch'))); $('keys').querySelector('.pad').before(...apps.map(c=>key(c,'half')));
     }
     $('chTitle').hidden=!channels.length; paint();
   }

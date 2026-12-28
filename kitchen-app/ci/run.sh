@@ -13,9 +13,11 @@ mkdir -p $A/web && cp $CI/live/* $R/kitchen-app/live.js $A/web/ && cp $A/shalat3
 (cd $A/web && python3 -m http.server 8123 > /dev/null 2>&1) & W1=$!; (cd $A/web && python3 -m http.server 8124 > /dev/null 2>&1) & W2=$!
 adb reverse tcp:8123 tcp:8123; adb reverse tcp:8124 tcp:8124
 adb install -r $A/shalat.apk; adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow; turn_on
-node $CI/kiosk.mjs $R/kitchen-test/index.html $OUT kiosk.txt; echo "exit $?" >> $OUT/kiosk.txt
+export WEBDIR=$A/web
+[ -n "$ONLYUPDATE" ] || { node $CI/kiosk.mjs $R/kitchen-test/index.html $OUT kiosk.txt; echo "exit $?" >> $OUT/kiosk.txt; cp $CI/live/live.json $A/web/; }
+node $CI/update.mjs $R/kitchen-test/index.html $OUT update.txt; echo "exit $?" >> $OUT/update.txt
 adb logcat -d | grep -E "AndroidRuntime|chromium|DUMMY|E .*shalat" | tail -200 > $OUT/logcat-kiosk.txt; adb logcat -b crash -c
-kill $W1 $W2; adb uninstall $PKG; adb shell am force-stop de.ozerov.fully; adb shell settings delete secure enabled_accessibility_services
+kill $W1 $W2; [ -z "$ONLYUPDATE" ] || exit 0; adb uninstall $PKG; adb shell am force-stop de.ozerov.fully; adb shell settings delete secure enabled_accessibility_services
 
 # 2. the real files: today's app, the real version 2 over it, and the phone page
 adb install -r $CI/old/shalat-v1.apk; turn_on; adb shell am start -W -n $PKG/.MainActivity; sleep 7

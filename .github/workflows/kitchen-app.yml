@@ -5,6 +5,7 @@ on:
 permissions:
   contents: write
 env:
+  ONLYUPDATE: ${{ contains(github.event.head_commit.message, '[upd]') && '1' || '' }}
   # [final] = the files are already on the family's site, and they are the ones to test
   PAGE: ${{ contains(github.event.head_commit.message, '[final]') && 'https://g.cohen-family.online/kitchen-test/' || '' }}
   APPURL: ${{ contains(github.event.head_commit.message, '[final]') && 'https://g.cohen-family.online/kitchen-app/shalat.apk' || format('https://raw.githubusercontent.com/{0}/{1}/kitchen-app/shalat.apk', github.repository, github.sha) }}
