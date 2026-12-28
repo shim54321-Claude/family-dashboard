@@ -1,0 +1,91 @@
+﻿== the usual way: the stick is found by itself
+OK   asks for the code  
+OK   too short a code is noticed  
+OK   a wrong code is noticed  
+OK   asks for the password of the kiosk  
+OK   an empty one is noticed  
+OK   a wrong one is noticed, with the answer of the kiosk  
+OK   installed  
+OK   the password is not left in the window or in a file  
+   השלט מותקן | עכשיו מופיע בטלוויזיה קוד מרובע.
+פתח את המצלמה בטלפון, כוון אותה לקוד, ולחץ על הקישור שמופיע. | סיום | התקנת שלט המטבח | System | Minimize | Maximize | Close
+      start-server
+      devices
+      -s R5CX1234 shell getprop ro.product.model
+      devices
+      -s R5CX1234 shell getprop ro.product.model
+      devices
+      -s R5CX1234 shell getprop ro.product.model
+      devices
+      -s R5CX1234 shell getprop ro.product.model
+      mdns services
+      pair 10.0.0.22:37123 111111
+      mdns services
+      pair 10.0.0.22:37123 123456
+      devices
+      -s R5CX1234 shell getprop ro.product.model
+      -s adb-TEST (2)._adb-tls-connect._tcp shell getprop ro.product.model
+      -s adb-TEST (2)._adb-tls-connect._tcp shell pm path online.cohenfamily.shalat
+      -s adb-TEST (2)._adb-tls-connect._tcp install -r C:\Users\runneradmin\AppData\Local\ShalatMitbach\shalat.apk
+      -s adb-TEST (2)._adb-tls-connect._tcp shell appops set online.cohenfamily.shalat ACCESS_RESTRICTED_SETTINGS allow
+      -s adb-TEST (2)._adb-tls-connect._tcp shell appops set online.cohenfamily.shalat REQUEST_INSTALL_PACKAGES allow
+      -s adb-TEST (2)._adb-tls-connect._tcp shell settings get secure enabled_accessibility_services
+      -s adb-TEST (2)._adb-tls-connect._tcp shell settings put secure enabled_accessibility_services com.other/com.other.Svc:online.cohenfamily.shalat/online.cohenfamily.shalat.RemoteService
+      -s adb-TEST (2)._adb-tls-connect._tcp shell settings put secure accessibility_enabled 1
+      -s adb-TEST (2)._adb-tls-connect._tcp shell settings get secure enabled_accessibility_services
+      -s adb-TEST (2)._adb-tls-connect._tcp shell am start -n online.cohenfamily.shalat/.MainActivity
+      -s adb-TEST (2)._adb-tls-connect._tcp shell dumpsys activity service online.cohenfamily.shalat/online.cohenfamily.shalat.RemoteService
+      -s adb-TEST (2)._adb-tls-connect._tcp shell am start -n online.cohenfamily.shalat/.MainActivity --es kiosk d3Jvbmc
+      -s adb-TEST (2)._adb-tls-connect._tcp shell dumpsys activity service online.cohenfamily.shalat/online.cohenfamily.shalat.RemoteService
+      -s adb-TEST (2)._adb-tls-connect._tcp shell am start -n online.cohenfamily.shalat/.MainActivity --es kiosk YWIrYyBkJjE916k_
+      -s adb-TEST (2)._adb-tls-connect._tcp shell dumpsys activity service online.cohenfamily.shalat/online.cohenfamily.shalat.RemoteService
+      -s adb-TEST (2)._adb-tls-connect._tcp shell settings put global adb_wifi_enabled 0
+OK   lets the app update itself  
+OK   the network installation is closed at the end  
+OK   keeps the other service  
+OK   never touches the phone  
+OK   closed, and left nothing on the computer  
+== the stick is not found by itself
+OK   asks for the address  
+OK   asks for the second number  
+OK   the password can be skipped, and says what that means  
+OK   switched on  
+OK   closed, and left nothing on the computer  
+== already connected before, and the switch is refused
+OK   no code needed, and says how to switch it on  
+OK   closed, and left nothing on the computer  
+== the evening case: version 1 is on the stick, this computer is already known to it
+OK   no code needed, straight to the password  
+OK   updated, without a new scan  
+OK   the service was left as it is  
+OK   closed, and left nothing on the computer  
+== the kiosk does not answer
+OK   says so  
+OK   and goes on  
+OK   closed, and left nothing on the computer  
+== closed in the middle
+   window 590390 class WindowsForms10.Window.8.app.0.cd6b6f_r8_ad1 enabled True
+   after WM_CLOSE there is a window: False
+OK   closed, and left nothing on the computer  
+OK   told the tool to stop  
+== a changed app file
+OK   refuses to install it  
+OK   nothing was sent  
+OK   closed, and left nothing on the computer  
+== the final file, with the app from its real address
+   file: 99CD10C594D5FBBE51C81346976DFFDEF2F8B0CEC615C70A6C2A914DA427B6F3
+OK   downloaded, checked and installed  
+OK   closed, and left nothing on the computer  
+== with Google's real tool, and no stick around
+OK   downloads it and asks for the code  
+   Version 37.0.3-16887417
+   signature: Valid CN=Google LLC, O=Google LLC, L=Mountain View, S=California, C=US, SERIALNUMBER=3582691, OID.2.5.4.15=Private Organization, OID.1.3.6.1.4.1.311.60.2.1.2=Delaware, OID.1.3.6.1.4.1.311.60.2.1.3=US
+   mdns: mdns daemon version [adb discovery 0.0.0]
+OK   says it was not found  
+   window 918100 class WindowsForms10.Window.8.app.0.cd6b6f_r8_ad1 enabled True
+   after WM_CLOSE there is a window: False
+OK   closed, and left nothing on the computer  
+OK   the tool is not left running  
+== virus check of the real file
+   0  Scan starting... Scan finished. Scanning C:\fake\START-shalat.cmd found no threats.
+ALL GOOD
