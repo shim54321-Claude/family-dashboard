@@ -22,14 +22,15 @@ def focus():
         if n.get('focused')=='true': return words(n)
     return []
 def go(*names,n=45):
-    last=None; same=0
+    last=None; same=0; seen=[]
     for _ in range(n):
         f=focus()
         if any(x.lower() in ' '.join(f).lower() for x in names): return f
         same=same+1 if f==last else 0; last=f
+        if not seen or seen[-1]!=f[:1]: seen.append(f[:1])
         if same>3: break
         key('DPAD_DOWN')
-    say('   NOT FOUND',names,'stopped on',f); return None
+    say('   NOT FOUND',names,'passed',seen); return None
 def page(name): time.sleep(1.2); w=words(tree()); say(f'[{name}]',' | '.join(w)); shot(name); return w
 def walk(tag,build,system,about,dev,wireless):
     S('shell','am','force-stop','com.android.tv.settings'); S('shell','am','start','-W','-a','android.settings.SETTINGS'); time.sleep(3); page(tag+'-1-settings')
@@ -41,7 +42,7 @@ def walk(tag,build,system,about,dev,wireless):
     page(tag+'-4-after-7'); key('BACK',1.2); f=go(*dev); say('  ->',f); key('DPAD_CENTER',1.5); page(tag+'-5-developer')
     f=go(*wireless); say('  ->',f); shot(tag+'-6-wireless-row'); key('DPAD_CENTER',2); return page(tag+'-7-wireless')
 S('shell','settings','put','global','development_settings_enabled','0')
-w=walk('en',['Android TV OS build','build'],['System'],['About'],['Developer options'],['Wireless debugging'])
+w=walk('en',['Android TV OS build','Build'],['System','Device Preferences'],['About'],['Developer options'],['Wireless debugging'])
 f=go('Wireless debugging','Use wireless debugging'); say('  ->',f); key('DPAD_CENTER',2.5); page('en-8-after-switch'); say('  focus',focus())
 f=go('Allow',n=4) ; say('  ->',f)
 if f: key('DPAD_CENTER',2.5)
@@ -56,4 +57,4 @@ if m and q:
         say('list before:',T('shell','settings','get','secure','enabled_accessibility_services')); T('shell','settings','put','secure','enabled_accessibility_services',f'{P}/{P}.RemoteService'); T('shell','settings','put','secure','accessibility_enabled','1'); say('list after:',T('shell','settings','get','secure','enabled_accessibility_services'))
         say('open:',T('shell','am','start','-n',P+'/.MainActivity')); time.sleep(6); shot('en-12-app'); say('switch off:',T('shell','settings','put','global','adb_wifi_enabled','0')); time.sleep(3); say(adb('devices'))
 S('shell','cmd','locale','set-app-locales','com.android.tv.settings','--locales','iw-IL'); S('shell','settings','put','global','development_settings_enabled','0'); time.sleep(1)
-walk('he',['build','Build','גרסת','גירסת'],['מערכת'],['מידע'],['למפתחים','מפתח'],['ניפוי באגים אלחוטי','אלחוטי'])
+walk('he',['Build','build','גרסת','גירסת'],['מערכת','העדפות מכשיר'],['מידע','פרטים','אודות','על '],['למפתחים','מפתח'],['ניפוי באגים אלחוטי','אלחוטי'])

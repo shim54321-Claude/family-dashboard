@@ -36,10 +36,12 @@ function New-Part([string]$Kind, [int]$Top, [int]$Height, [single]$Size, [string
 }
 $head = New-Part 'Label' 24 44 20 'Bold'
 $body = New-Part 'Label' 74 124 13
+$head.UseMnemonic = $false; $body.UseMnemonic = $false
 $code = New-Part 'TextBox' 202 50 22 'Bold'
 $place = New-Part 'TextBox' 262 40 16
 foreach ($box in $code, $place) { $box.RightToLeft = 'No'; $box.TextAlign = 'Center' }
 $next = New-Part 'Button' 326 48 14 'Bold'
+$next.FlatStyle = 'Flat'; $next.BackColor = [System.Drawing.Color]::FromArgb(24, 33, 30); $next.ForeColor = [System.Drawing.Color]::White
 $next.Add_Click({ $script:Clicked = $true })
 $form.AcceptButton = $next
 
