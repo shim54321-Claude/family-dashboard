@@ -1,10 +1,11 @@
 <!DOCTYPE html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>like kan</title>
-<style>body{margin:0;font:18px Arial}header{position:fixed;top:0;left:0;right:0;height:52px;background:#fff;border-bottom:1px solid #000;z-index:50}
+<style>html,body{height:100%}body{margin:0;font:18px Arial}header{position:fixed;top:0;left:0;right:0;height:52px;background:#fff;border-bottom:1px solid #000;z-index:50}
 main{padding-top:52px}.live{position:relative;width:100%;aspect-ratio:16/9;background:#123}.live video{width:100%;height:100%;display:block}
 .ov{position:absolute;inset:0;display:grid;place-items:center;background:#0008;color:#fff;font-size:30px;cursor:pointer}
 .ctl{position:absolute;bottom:0;left:0;right:0;height:40px;background:#0009;color:#fff}.strip{height:130px;background:#111;color:#fff}
-.cookie{position:fixed;bottom:0;left:0;right:0;height:120px;background:#fd0;z-index:999999}.more{height:3000px;background:#ddd}</style>
+.cookie{position:fixed;bottom:0;left:0;right:0;height:120px;background:#fd0;z-index:999999}.more{height:3000px;background:#ddd}
+nav.bar{position:fixed;bottom:0;left:0;right:0;height:75px;z-index:900}nav.bar ul.list{visibility:visible!important;height:75px;margin:0;padding:0;background:#ff6a3d;display:flex}nav.bar li{flex:1}</style>
 <header>האתר</header><main><div class="wrap"><div class="live" id="pl"><video autoplay muted loop playsinline src="a.webm"></video>
 <div class="ov"><span>לחץ להשמעת קול</span></div><div class="ctl">00:00</div></div></div><div class="strip">ערוצים</div><div class="more">תוכניות</div></main>
-<div class="cookie">עוגיות</div>
+<div class="cookie">עוגיות</div><nav class="bar"><ul class="list"><li>דף הבית</li><li>LIVE</li><li>האזנה</li></ul></nav>
 <script>document.querySelector('.ov').onclick=e=>{if(!e.isTrusted)return;document.querySelector('video').muted=false;e.currentTarget.remove()}</script>

@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>like 12: starts late, and waits for the net in the middle</title>
+<style>body{margin:0;font:18px Arial;background:#223}nav{height:80px;background:#ff6a3d}.hero{position:relative;width:100%;aspect-ratio:16/9;background:#8f84ff}.hero video{width:100%;height:100%}.foot{height:900px;background:#ff6a3d}
+nav.side{position:fixed;right:0;top:0;bottom:0;width:70px;display:block!important;visibility:visible!important;height:auto}</style>
+<nav>12+</nav><nav class="side">תפריט</nav><main><div class="hero" id="h"></div></main><div class="foot">תחתית</div>
+<script>let clicks=0, stopped=null, off=0; window.clicks=()=>clicks; window.stalled=()=>stopped!==null;
+setTimeout(()=>{const v=document.createElement('video'), real=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'currentTime');
+ Object.defineProperty(v,'currentTime',{get(){return stopped!==null?stopped:real.get.call(v)-off},set(x){real.set.call(v,x)}});
+ v.src='a.webm';v.loop=v.autoplay=true;document.getElementById('h').append(v);v.onclick=()=>{clicks++;v.paused?v.play():v.pause()};
+ setTimeout(()=>{stopped=v.currentTime;setTimeout(()=>{off=real.get.call(v)-stopped;stopped=null},26000)},5000)},9000)</script>

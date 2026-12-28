@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>like 13, on a slow stick</title>
+<style>body{margin:0;background:#101018;color:#fff;font:18px Arial}header{height:80px}.ad{height:533px;background:#ff6a3d}
+.col{width:84%;margin:auto}.videoPlayer_box{position:relative;padding-top:56.25%;height:0;background:#345}.videoPlayer_box>*{position:absolute;inset:0;width:100%;height:100%}
+.playkit-pre-playback-play-overlay{display:grid;place-items:center}.playkit-pre-playback-play-button{width:80px;height:80px;border-radius:50%;font-size:40px}.subs{height:40px}.feed{background:#333}.feed div{padding:9px;border:1px solid #ff6a3d}</style>
+<header>13</header><div class="ad">פרסומת</div><div class="col"><div class="videoPlayer_box" id="b"></div><div class="subs">הפעלת כתוביות</div><h1 style="font-size:20px;margin:0">עכשיו בערוץ 13 - שידור חי</h1></div><div class="feed" id="feed"></div>
+<script>const b=document.getElementById('b'); let v=null, clicks=0;
+setTimeout(()=>{const f=document.createElement('iframe');f.style.border=0;b.append(f)},2000);
+function overlay(){const o=document.createElement('div');o.className='playkit-pre-playback-play-overlay';o.innerHTML='<button class="playkit-pre-playback-play-button" aria-label="נגן, title: undefined">▶</button>';b.append(o);
+ o.onclick=()=>{clicks++;o.remove();const s=document.createElement('div');s.textContent='…';b.append(s);
+  setTimeout(()=>{s.remove();const ad=document.createElement('video');ad.src='ad.webm';ad.autoplay=true;b.append(ad);
+   setTimeout(()=>{ad.remove();v=document.createElement('video');v.src='a.webm';v.loop=v.autoplay=true;b.append(v);v.onclick=()=>{clicks++;v.paused?v.play():v.pause()}},4000)},3500)}}
+setTimeout(overlay,16000); window.clicks=()=>clicks;
+let n=0; const t=setInterval(()=>{const h=document.createDocumentFragment();for(let i=0;i<150;i++){const d=document.createElement('div');d.className='video-card';d.innerHTML='<span><b>כתבה</b><i>'+(++n)+'</i></span><p><u>עוד</u></p>';h.append(d)}document.getElementById('feed').append(h);if(n>=1500)clearInterval(t)},700)</script>

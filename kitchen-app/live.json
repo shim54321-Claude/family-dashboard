@@ -10,8 +10,8 @@
   ],
   "channels": [
     {"id": "kan11", "name": "כאן 11", "url": "https://www.kan.org.il/live/"},
-    {"id": "keshet12", "name": "ערוץ 12", "url": "https://www.mako.co.il/mako-vod-live-tv/VOD-6540b8dcb64fd31006.htm"},
-    {"id": "reshet13", "name": "ערוץ 13", "url": "https://13tv.co.il/live/"},
+    {"id": "keshet12", "name": "ערוץ 12", "url": "https://www.mako.co.il/mako-vod-live-tv/VOD-6540b8dcb64fd31006.htm", "wait": 90},
+    {"id": "reshet13", "name": "ערוץ 13", "url": "https://13tv.co.il/live/", "start": ".playkit-pre-playback-play-overlay", "wait": 90},
     {"id": "now14", "name": "ערוץ 14", "url": "https://www.c14.co.il/live"},
     {"id": "hinuchit", "name": "כאן חינוכית", "url": "https://www.kan.org.il/live/?stationId=4471"}
   ]
