@@ -32,7 +32,7 @@ function Start-It($file, $mode, $state = '', $list = '', [bool]$fake = $true) {
     if ($fake) { $null = New-Item -ItemType Directory -Force "$Folder\platform-tools"; Copy-Item C:\fake\adb.exe "$Folder\platform-tools\adb.exe" }
     Start-Process cmd.exe -ArgumentList "/c `"$file`"" -PassThru
 }
-function Finish($p) { if (-not $p.WaitForExit(20000)) { Ok 'the window closes' $false; Stop-Process -Id $p.Id -Force } else { Ok 'closed, and left nothing on the computer' (-not (Test-Path $Folder)) } }
+function Finish($p) { if (-not $p.WaitForExit(20000)) { Ok 'the window closes' $false; Say ('   ' + (Texts)); Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(adb|cmd|powershell|conhost)' } | ForEach-Object { Say "      $($_.ProcessId) < $($_.ParentProcessId)  $($_.CommandLine)".Substring(0, [Math]::Min(200, "      $($_.ProcessId) < $($_.ParentProcessId)  $($_.CommandLine)".Length)) }; Stop-Process -Id $p.Id -Force } else { Ok 'closed, and left nothing on the computer' (-not (Test-Path $Folder)) } }
 function Log { if (Test-Path C:\fake\log.txt) { Get-Content C:\fake\log.txt } }
 
 [IO.File]::WriteAllText('C:\fake\shalat.apk', 'stand-in'); $here = "$env:GITHUB_WORKSPACE\kitchen-app\installer"
@@ -47,12 +47,16 @@ Ok 'keeps the other service' ((Get-Content C:\fake\list) -eq "com.other/com.othe
 
 Say '== the stick is not found by itself'
 $p = Start-It C:\fake\START-test.cmd 'nomdns'
-$null = Wait-Text '6 הספרות'; Type-In 0 '123456'; Press; Ok 'asks for the address' (Wait-Text 'IP address & Port'); Shot 4; Type-In 0 '123456'; Type-In 1 '10.0.0.22:37123'; Press; Ok 'asks for the second number' (Wait-Text 'עוד מספר אחד' 60); Shot 5
+$null = Wait-Text '6 הספרות'; Type-In 0 '123456'; Press; Ok 'asks for the address' (Wait-Text 'IP address &? ?Port'); Shot 4; Type-In 0 '123456'; Type-In 1 '10.0.0.22:37123'; Press; Ok 'asks for the second number' (Wait-Text 'עוד מספר אחד' 60); Shot 5
 Type-In 0 '10.0.0.22:41234'; Press; Ok 'installed' (Wait-Text 'השלט מותקן'); Ok 'switched on' ((Get-Content C:\fake\list) -eq $S); Press; Finish $p
 
 Say '== already connected before, and the switch is refused'
 $p = Start-It C:\fake\START-test.cmd 'stubborn' 'on'
 Ok 'no code needed, and says how to switch it on' (Wait-Text 'צריך להדליק'); Shot 6; Press; Finish $p
+
+Say '== closed in the middle'
+$p = Start-It C:\fake\START-test.cmd 'nomdns'
+$null = Wait-Text '6 הספרות'; (Win).GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close(); Finish $p; Ok 'told the tool to stop' ((Log) -contains 'kill-server')
 
 Say '== a changed app file'
 [IO.File]::WriteAllText('C:\fake\shalat.apk', 'something else'); $p = Start-It C:\fake\START-test.cmd 'mdns'

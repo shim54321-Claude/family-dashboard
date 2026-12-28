@@ -84,7 +84,7 @@ final class Line extends Thread {
             up = false;
             shut(socket);
             if (stop) return;
-            if (System.currentTimeMillis() - began > 60000) wait = 1;
+            if (System.currentTimeMillis() - began > 10000) wait = 1;
             try {
                 Thread.sleep(wait * 1000L + random.nextInt(500));
             } catch (InterruptedException e) {
