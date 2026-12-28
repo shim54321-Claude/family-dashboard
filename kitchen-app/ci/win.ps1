@@ -18,7 +18,7 @@ class P { static string G(string n){ var f="C:\\fake\\"+n; return File.Exists(f)
   if(s.Contains(" install ")){ o.WriteLine("Performing Streamed Install"); o.WriteLine(File.Exists(a[a.Length-1])?"Success":"adb: failed to stat"); return; }
   if(s.Contains("pm path")){ if(G("installed")=="yes") o.WriteLine("package:/data/app/x/base.apk"); return; }
   if(s.Contains("--es kiosk ")){ var v=a[a.Length-1].Replace('-','+').Replace('_','/'); while(v.Length%4!=0) v+="="; var t=Encoding.UTF8.GetString(Convert.FromBase64String(v)); S("kiosk",t=="ab+c d&1=\u05e9?"?(mode=="deaf"?"silent":"ok"):"wrong"); o.WriteLine("Starting: Intent { cmp=x (has extras) }"); return; }
-  if(s.Contains("dumpsys activity service")){ var k=G("kiosk"); o.WriteLine("SERVICE x\r\n  Client:\r\n    shalat v=2 line=true kiosk="+(k==""?"none":k)+" locked=null front= live=: said="+(k=="wrong"?"HTTP/1.1 200 OK {\"status\":\"Error\",\"statustext\":\"Please login\"}":"")); return; }
+  if(s.Contains("dumpsys activity service")){ var k=G("kiosk"); o.WriteLine("SERVICE x\r\n  Client:\r\n    shalat v=3 line=true kiosk="+(k==""?"none":k)+" locked=null front= live=: said="+(k=="wrong"?"HTTP/1.1 200 OK {\"status\":\"Error\",\"statustext\":\"Please login\"}":"")); return; }
   if(s.Contains("settings get secure enabled")){ var l=G("list"); o.WriteLine(l==""?"null":l); return; }
   if(s.Contains("settings put secure enabled")){ if(mode!="stubborn") S("list",a[a.Length-1]); return; } } }
 '@

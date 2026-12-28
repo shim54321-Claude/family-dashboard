@@ -51,6 +51,11 @@ final class Kiosk {
         return null;
     }
 
+    /** What to say on the phone when something did not work. */
+    static String why() {
+        return state.equals(NONE) ? "סיסמת הקיוסק לא הוקלדה בהתקנה" : state.equals(WRONG) ? "סיסמת הקיוסק לא נכונה" : state.equals(SILENT) ? "הקיוסק לא עונה" : "הקיוסק לא ביצע";
+    }
+
     private static String get(String path) throws IOException {
         Socket s = new Socket();
         try {
@@ -108,9 +113,31 @@ final class Kiosk {
 
     static boolean startIntent(Context c, String uri) { return call(c, "startIntent", "url", uri) != null; }
 
+    /** All of Fully's settings. Some of them are secrets, so nothing of this answer goes into the report. */
+    private static JSONObject settings(Context c) {
+        JSONObject all = call(c, "listSettings");
+        if (all != null) said = "settings";
+        return all;
+    }
+
+    /**
+     * Sets the code that is typed at the TV to leave the kiosk. Fully does not tell this code to anyone.
+     * It shows only a scrambled copy that changes with every writing, and that is how a change can be noticed.
+     */
+    static boolean pin(Context c, String pin) {
+        JSONObject was = settings(c);
+        boolean ok = call(c, "setStringSetting", "key", "kioskPin", "value", pin) != null;
+        said = ok ? "code changed" : "code refused";
+        if (!ok) return false;
+        JSONObject now = settings(c);
+        if (was == null || now == null) return true;
+        if (now.optString("kioskPin").length() > 0) return pin.equals(now.optString("kioskPin"));
+        return !was.has("kioskPinEnc") || !was.optString("kioskPinEnc").equals(now.optString("kioskPinEnc"));
+    }
+
     /** Adds apps to the ones that Fully allows while it is locked, and keeps those that are already there. */
     static boolean allow(Context c, JSONArray apps) {
-        JSONObject all = call(c, "listSettings");
+        JSONObject all = settings(c);
         if (all == null) return false;
         String now = all.optString("kioskAppWhitelist").trim(), more = now;
         for (int i = 0; i < apps.length(); i++) {

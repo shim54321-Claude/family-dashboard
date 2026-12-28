@@ -10,6 +10,8 @@ import android.media.AudioManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityEvent;
 import java.io.FileDescriptor;
 import java.io.IOException;
@@ -19,12 +21,17 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Presses the arrows, OK and Back for the phone. It does not read what is on the screen. */
+/**
+ * Presses the arrows, OK and Back for the phone, opens apps and channels, and brings the board back.
+ * While the kiosk is locked it also watches the door: only what the phone opened may stay over the board.
+ * It does not read what is on the screen, only which app is in front.
+ */
 public final class RemoteService extends AccessibilityService implements Line.Listener {
-    static final int VERSION = 2;
+    static final int VERSION = 3;
     static final String BOARD = "de.ozerov.fully", NETFLIX = "com.netflix.ninja", KANBOX = "com.applicaster.il.ch1";
 
     private static final String REPLACED = "הוחלף בלחיצה אחרת";
@@ -34,8 +41,10 @@ public final class RemoteService extends AccessibilityService implements Line.Li
     static volatile String wantLive, wantId;
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    /** Requests to Fully and to the site, one after the other and off the screen's thread. */
+    /** Requests to Fully, one after the other and off the screen's thread. They stay on the stick, so they are quick. */
     private final ExecutorService jobs = Executors.newSingleThreadExecutor();
+    /** Requests to the family's site. They may take long when the internet is bad, and nothing else waits for them. */
+    private final ExecutorService site = Executors.newSingleThreadExecutor();
     private final Map<String, Boolean> seen = new LinkedHashMap<String, Boolean>() {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Boolean> e) { return size() > 300; }
     };
@@ -47,13 +56,39 @@ public final class RemoteService extends AccessibilityService implements Line.Li
     private volatile Line line;
     private volatile long phoneAt;
     private volatile String front = "";
+    /** The app that the phone opened: it may stay over the board while the kiosk is locked, until the board is back. */
+    private volatile String allowed = "";
+    /** That app has already been in front. Until then the board under it does not end the permission. */
+    private volatile boolean came;
+    private volatile long allowedAt;
+    /** How many times something that the phone did not open was closed, for the tests. */
+    private int closed;
+    /** The apps on the phone's list that are not on this stick, as a JSON list. */
+    private volatile String gone = "[]";
+    private final AudioManager.OnAudioFocusChangeListener deaf = new AudioManager.OnAudioFocusChangeListener() {
+        @Override public void onAudioFocusChange(int change) { }
+    };
+    /** The kiosk may have been locked while something else was already in front, or may not have answered in time. */
+    private final Runnable patrol = new Runnable() {
+        @Override public void run() {
+            guard();
+            main.postDelayed(this, 15000);
+        }
+    };
 
     @Override protected void onServiceConnected() {
         boolean first = live != this;
         live = this;
         connect();
-        // after the stick slept the old connection only looks open
-        if (first) registerReceiver(awake, new IntentFilter(Intent.ACTION_SCREEN_ON));
+        if (first) {
+            // after the stick slept the old connection only looks open
+            registerReceiver(awake, new IntentFilter(Intent.ACTION_SCREEN_ON));
+            // if this app was replaced or restarted in the middle of a film, the film goes on. After a power cut nothing is allowed
+            if (SystemClock.elapsedRealtime() < 300000) Store.opened(this, "");
+            allowed = Store.opened(this);
+            came = allowed.length() > 0;
+            main.postDelayed(patrol, 15000);
+        }
         jobs.execute(new Runnable() { @Override public void run() { Update.started(RemoteService.this); } });
         look();
     }
@@ -62,19 +97,31 @@ public final class RemoteService extends AccessibilityService implements Line.Li
     void look() {
         jobs.execute(new Runnable() {
             @Override public void run() {
-                String was = Kiosk.state + Kiosk.locked;
+                final String was = Kiosk.state + Kiosk.locked;
                 Kiosk.look(RemoteService.this);
-                Lists.allow(RemoteService.this);
-                // right after the service starts it has not seen any window change yet
-                if (front.length() == 0) front = Kiosk.front;
-                if (!was.equals(Kiosk.state + Kiosk.locked) && hasPhone()) beat();
+                main.post(new Runnable() {
+                    @Override public void run() {
+                        // right after the service starts it has not seen any window change yet
+                        if (front.length() == 0) arrived(Kiosk.front);
+                        if (!was.equals(Kiosk.state + Kiosk.locked) && hasPhone()) beat();
+                    }
+                });
+                site.execute(new Runnable() {
+                    @Override public void run() {
+                        Lists.refresh(RemoteService.this);
+                        String now = Lists.gone(RemoteService.this);
+                        if (now.equals(gone)) return;
+                        gone = now;
+                        if (hasPhone()) beat();
+                    }
+                });
             }
         });
     }
 
     /** For the installer: "dumpsys activity service" shows these lines. No password and no code are in them. */
     @Override protected void dump(FileDescriptor fd, PrintWriter w, String[] args) {
-        w.println("shalat v=" + VERSION + " line=" + isUp() + " kiosk=" + Kiosk.state + " locked=" + Kiosk.locked + " front=" + front + " live=" + Live.channel + ":" + Live.state + " said=" + Kiosk.said);
+        w.println("shalat v=" + VERSION + " line=" + isUp() + " kiosk=" + Kiosk.state + " locked=" + Kiosk.locked + " front=" + front + " allowed=" + allowed + " closed=" + closed + " gone=" + gone + " live=" + Live.channel + ":" + Live.state + " said=" + Kiosk.said);
     }
 
     @Override public boolean onUnbind(Intent intent) {
@@ -91,6 +138,7 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         if (live == this) {
             live = null;
             unregisterReceiver(awake);
+            main.removeCallbacks(patrol);
         }
         if (line != null) line.close();
         line = null;
@@ -116,10 +164,89 @@ public final class RemoteService extends AccessibilityService implements Line.Li
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         if (e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || e.getPackageName() == null) return;
         String name = e.getPackageName().toString(), cls = String.valueOf(e.getClassName());
-        if (name.equals("android") || name.equals("com.android.systemui") || cls.contains("InputMethod") || cls.contains("SoftInputWindow")) return;
-        if (name.equals(front)) return;
+        if (!passing(name, cls)) arrived(name);
+    }
+
+    /**
+     * A window that only lies over an app for a moment: the sound bar, a keyboard, a question about a permission,
+     * a message from the TV itself, the screen saver. The screen of an app always comes with that screen's own name,
+     * and a window of these kinds comes with the name of the part of Android that draws it.
+     */
+    private boolean passing(String name, String cls) {
+        return name.equals("android") || name.equals("com.android.systemui") || name.endsWith(".permissioncontroller")
+                || cls.startsWith("android.widget.") || cls.startsWith("android.view.") || cls.startsWith("android.app.") && cls.endsWith("Dialog")
+                || cls.contains("InputMethod") || cls.contains("SoftInputWindow") || cls.endsWith("DreamActivity")
+                || name.equals("com.google.android.gms") && allowed.length() > 0;
+    }
+
+    private void arrived(String name) {
+        if (name.length() == 0 || name.equals(front)) return;
         front = name;
+        if (name.equals(allowed)) came = true;
+        else if (name.equals(BOARD) && came) allow("");
+        guard();
         if (hasPhone()) beat();
+    }
+
+    /** The phone opened this app. Nothing = from now on only the board. */
+    private void allow(String app) {
+        came = app.length() > 0 && app.equals(front);
+        allowedAt = System.currentTimeMillis();
+        if (app.equals(allowed)) return;
+        allowed = app;
+        Store.opened(this, app);
+    }
+
+    private boolean may(String app) {
+        return app.length() == 0 || app.equals(BOARD) || app.equals(allowed)
+                // the phone has just asked for another app, and it is on its way up
+                || allowed.length() > 0 && !came && System.currentTimeMillis() - allowedAt < 12000
+                // the installer shows the code to scan
+                || app.equals(getPackageName()) && System.currentTimeMillis() - MainActivity.installed < 180000;
+    }
+
+    /**
+     * While the kiosk is locked, brings the board back over anything that the phone did not open.
+     * Fully itself lets an app stay if it once opened it for the phone, and then the app's own key on the remote would open it again.
+     */
+    private void guard() {
+        final String who = front;
+        final int mine = turn;
+        if (may(who)) return;
+        jobs.execute(new Runnable() {
+            @Override public void run() {
+                if (mine != turn || !who.equals(front)) return;
+                Kiosk.look(RemoteService.this);
+                // only when it is surely locked: whoever left with the code or unlocked it is not thrown back
+                if (!Boolean.TRUE.equals(Kiosk.locked)) return;
+                main.post(new Runnable() {
+                    @Override public void run() {
+                        if (mine != turn || !who.equals(front) || may(who)) return;
+                        closed++;
+                        turn++;
+                        allow("");
+                        quiet();
+                        bring();
+                    }
+                });
+            }
+        });
+    }
+
+    /** Stops the sound of a film that was closed in the middle. An app should stop by itself; this is for one that does not. */
+    private void quiet() {
+        final AudioManager a = (AudioManager) getSystemService(AUDIO_SERVICE);
+        final int mine = turn;
+        for (int wait : new int[]{0, 1500, 4000}) main.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (mine != turn || !a.isMusicActive()) return;
+                long t = SystemClock.uptimeMillis();
+                a.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
+                a.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
+                a.requestAudioFocus(deaf, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+                a.abandonAudioFocus(deaf);
+            }
+        }, wait);
     }
 
     @Override public void onEvent(final String event, final JSONObject d) {
@@ -148,15 +275,15 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         else if (name.equals("ok")) press(id, 20);
         else if (name.equals("back")) {
             if (BOARD.equals(front)) ack(id, "done", false, "הלוח כבר על המסך");
-            else if (Live.channel.length() > 0) board(id);
+            else if (Live.channel.length() > 0) board(id, false);
             else ack(id, "done", performGlobalAction(GLOBAL_ACTION_BACK), "");
         }
         else if (name.equals("volup")) volume(id, AudioManager.ADJUST_RAISE);
         else if (name.equals("voldown")) volume(id, AudioManager.ADJUST_LOWER);
-        else if (name.equals("board")) board(id);
+        else if (name.equals("board") || name.equals("lock")) board(id, true);
         else if (name.equals("live")) channel(id, arg);
-        else if (name.equals("lock")) lock(id, true);
-        else if (name.equals("unlock")) lock(id, false);
+        else if (name.equals("unlock")) unlock(id);
+        else if (name.equals("code")) code(id, arg);
         else if (name.equals("update")) {
             ack(id, "got", true, "");
             turn++; // a question may come up on the screen: the board does not jump back over it
@@ -175,7 +302,7 @@ public final class RemoteService extends AccessibilityService implements Line.Li
 
     /** Opens an app from the family's list. Only from the list, so that a phone link that got lost cannot open the settings. */
     private void listed(final String id, final String want) {
-        jobs.execute(new Runnable() {
+        site.execute(new Runnable() {
             @Override public void run() {
                 JSONObject a = null;
                 String why = "האפליקציה לא ברשימה";
@@ -259,11 +386,13 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         }
         final Intent i = exact == null ? plain : exact;
         final int mine = next();
+        allow(app);
         if (exact == null && app.equals(front)) { ack(id, "done", true, done); return; }
         ack(id, "got", true, "");
         jobs.execute(new Runnable() {
             @Override public void run() {
-                final boolean asked = mine == turn && (uri.length() > 0 ? Kiosk.startIntent(RemoteService.this, i.toUri(Intent.URI_INTENT_SCHEME)) : Kiosk.start(RemoteService.this, app));
+                // Fully may not find the main screen of an app that is made only for TVs. Then it gets that screen's exact name
+                final boolean asked = mine == turn && (uri.length() == 0 && Kiosk.start(RemoteService.this, app) || Kiosk.startIntent(RemoteService.this, i.toUri(Intent.URI_INTENT_SCHEME)));
                 main.post(new Runnable() {
                     @Override public void run() {
                         if (!asked && mine == turn) go(i);
@@ -279,6 +408,7 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         final long from = System.currentTimeMillis();
         main.post(new Runnable() {
             private int tries;
+            private boolean asked;
 
             @Override public void run() {
                 long gone = System.currentTimeMillis() - from;
@@ -286,7 +416,8 @@ public final class RemoteService extends AccessibilityService implements Line.Li
                 if (front.length() == 0 && gone > 2000) front = app;
                 if (app.equals(front)) { ack(id, "done", true, done); return; }
                 if (mine != turn) { ack(id, "done", false, REPLACED); return; }
-                if (gone > 10000) { ack(id, "done", false, "לא עלה על המסך"); return; }
+                if (gone > 10000) { ack(id, "done", false, "לא עלה על המסך"); allow(""); guard(); return; }
+                if (gone > 2500 && !asked) { asked = true; ask(app); }
                 if (again != null && tries == 0 && gone > 3500) {
                     tries = 1;
                     jobs.execute(new Runnable() { @Override public void run() { if (mine == turn) Kiosk.startIntent(RemoteService.this, again.toUri(Intent.URI_INTENT_SCHEME)); } });
@@ -299,29 +430,79 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         });
     }
 
-    private void board(final String id) {
-        Intent i = launch(BOARD);
-        if (i == null) { ack(id, "done", false, "Fully לא מותקן"); return; }
+    /** Closes whatever is open, also in the middle of a film: the board comes back over it, the sound stops and the kiosk is locked. */
+    private void board(final String id, final boolean lock) {
+        if (launch(BOARD) == null) { ack(id, "done", false, "Fully לא מותקן"); return; }
         final int mine = next();
+        allow("");
+        quiet();
+        bring();
+        final String[] shut = {lock ? null : ""}; // nothing yet, "" = no complaint, or why it is not locked
+        if (lock) jobs.execute(new Runnable() {
+            @Override public void run() {
+                final String why = shut(mine);
+                main.post(new Runnable() { @Override public void run() { shut[0] = why; } });
+            }
+        });
+        final long from = System.currentTimeMillis();
+        main.post(new Runnable() {
+            @Override public void run() {
+                long gone = System.currentTimeMillis() - from;
+                if (front.length() == 0 && gone > 2000) arrived(BOARD);
+                boolean back = BOARD.equals(front), late = gone > 11000;
+                if (!back && mine != turn) { ack(id, "done", false, REPLACED); return; }
+                if (!late && (!back || shut[0] == null)) { main.postDelayed(this, 120); return; }
+                String why = shut[0] == null ? "הקיוסק לא עונה" : shut[0];
+                boolean none = Kiosk.state.equals(Kiosk.NONE);
+                ack(id, "done", back && (none || why.length() == 0), !back ? "לא עלה על המסך" : none || !lock ? "הלוח חזר" : why.length() == 0 ? "הלוח חזר והמסך נעול" : "הלוח חזר, אבל המסך לא ננעל: " + why);
+                beat();
+            }
+        });
+    }
+
+    /** Locks the kiosk if it is not locked yet. Fully may still be on its way up, so it is asked a few times. */
+    private String shut(int mine) {
+        for (int i = 0; ; i++) {
+            Kiosk.look(this);
+            if (Boolean.TRUE.equals(Kiosk.locked) || Kiosk.state.equals(Kiosk.OK) && Kiosk.lock(this, true)) return "";
+            if (i == 3 || mine != turn || Kiosk.state.equals(Kiosk.NONE) || Kiosk.state.equals(Kiosk.WRONG)) return Kiosk.why();
+            try { Thread.sleep(1200); } catch (InterruptedException e) { return Kiosk.why(); }
+        }
+    }
+
+    private void bring() {
+        Intent i = launch(BOARD);
+        if (i == null) return;
+        final int mine = turn;
         // the board is already running: bring that one back, never open a second one
         final Intent back = i.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         go(back);
         // an app that was still on its way up may cover the board again
-        Runnable sure = new Runnable() {
+        main.postDelayed(new Runnable() {
             @Override public void run() {
                 if (mine != turn || BOARD.equals(front)) return;
                 go(back);
                 jobs.execute(new Runnable() { @Override public void run() { if (mine == turn) Kiosk.front(RemoteService.this); } });
+                ask(BOARD);
             }
-        };
-        main.postDelayed(sure, 2500);
-        watch(mine, id, BOARD, "הלוח חזר", null);
+        }, 2500);
+    }
+
+    /** If this app should be in front by now and no window change was heard, Fully may know better. */
+    private void ask(final String app) {
+        jobs.execute(new Runnable() {
+            @Override public void run() {
+                Kiosk.look(RemoteService.this);
+                if (app.equals(Kiosk.front)) main.post(new Runnable() { @Override public void run() { arrived(app); } });
+            }
+        });
     }
 
     /** Shows a channel on this app's own screen. */
     private void channel(final String id, String want) {
         if (!want.matches("[a-z0-9]{2,12}")) { ack(id, "done", false, "ערוץ לא מוכר"); return; }
         final int mine = next();
+        allow(getPackageName());
         ack(id, "got", true, "");
         wantId = id;
         wantLive = want;
@@ -337,7 +518,7 @@ public final class RemoteService extends AccessibilityService implements Line.Li
 
             @Override public void run() {
                 if (mine != turn || wantLive == null) return;
-                if (tried) { wantLive = null; ack(id, "done", false, "מסך השידור לא נפתח"); return; }
+                if (tried) { wantLive = null; ack(id, "done", false, "מסך השידור לא נפתח"); allow(""); guard(); return; }
                 tried = true;
                 go(me);
                 main.postDelayed(this, 6000);
@@ -351,15 +532,25 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         beat();
     }
 
-    private void lock(final String id, final boolean on) {
-        if (!on) turn++; // whoever unlocks is about to open something: the board does not jump back over it
+    private void unlock(final String id) {
+        turn++; // whoever unlocks is about to open something: the board does not jump back over it
         jobs.execute(new Runnable() {
             @Override public void run() {
-                boolean ok = Kiosk.lock(RemoteService.this, on);
-                String why = Kiosk.state.equals(Kiosk.NONE) ? "סיסמת הקיוסק לא הוקלדה בהתקנה" : Kiosk.state.equals(Kiosk.WRONG) ? "סיסמת הקיוסק לא נכונה"
-                        : Kiosk.state.equals(Kiosk.SILENT) ? "הקיוסק לא עונה" : "הקיוסק לא ביצע";
-                ack(id, "done", ok, ok ? on ? "המסך נעול" : "המסך משוחרר" : why);
+                boolean ok = Kiosk.lock(RemoteService.this, false);
+                ack(id, "done", ok, ok ? "המסך משוחרר" : Kiosk.why());
                 beat();
+            }
+        });
+    }
+
+    /** Changes the code that lets a person leave the kiosk at the TV. The code itself is never kept, shown or sent back. */
+    private void code(final String id, final String pin) {
+        if (!pin.matches("[0-9]{4,8}")) { ack(id, "done", false, "הקוד צריך להיות 4 עד 8 ספרות"); return; }
+        ack(id, "got", true, "");
+        jobs.execute(new Runnable() {
+            @Override public void run() {
+                boolean ok = Kiosk.pin(RemoteService.this, pin);
+                ack(id, "done", ok, ok ? "הקוד הוחלף" : Kiosk.why());
             }
         });
     }
@@ -375,7 +566,7 @@ public final class RemoteService extends AccessibilityService implements Line.Li
     private void beat() {
         try {
             send("beat", new JSONObject().put("v", VERSION).put("t", System.currentTimeMillis()).put("front", front).put("vol", volumeNow())
-                    .put("kiosk", Kiosk.state).put("locked", Kiosk.locked == null ? JSONObject.NULL : Kiosk.locked).put("live", Live.channel).put("liveState", Live.state)
+                    .put("kiosk", Kiosk.state).put("locked", Kiosk.locked == null ? JSONObject.NULL : Kiosk.locked).put("live", Live.channel).put("liveState", Live.state).put("gone", new JSONArray(gone))
                     .put("arrows", Build.VERSION.SDK_INT >= 33).put("about", "אפליקציה " + VERSION + " · Android " + Build.VERSION.RELEASE + " · " + Build.MODEL));
         } catch (JSONException e) {
             // cannot happen with these values

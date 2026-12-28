@@ -33,6 +33,11 @@ final class Store {
 
     static void allowed(Context c, String a) { prefs(c).edit().putString("allowed", a).commit(); }
 
+    /** The app that the phone opened last, as long as the board did not come back over it. */
+    static String opened(Context c) { return prefs(c).getString("opened", ""); }
+
+    static void opened(Context c, String a) { prefs(c).edit().putString("opened", a).apply(); }
+
     /** The kiosk was unlocked only for replacing the app, and has to be locked again. */
     static boolean lockAgain(Context c) { return prefs(c).getBoolean("lock", false); }
 

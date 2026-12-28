@@ -1,5 +1,5 @@
 // Plays the phone against the app on the emulated TV, over the real line. The code is scanned from the TV's picture.
-// First with the app that is on the stick today (version 1), then version 2 is installed over it. No channel is opened here.
+// First with the app that is on the stick today (version 1), then version 3 is installed over it. No channel is opened here.
 import { chromium } from 'playwright-core';
 import { page, OUT, APP, T, L, ok, log, sh, sleep, shot, scan, open, join, say, hello, cmd, J, keys, clear, focus, dump, part, end } from './lib.mjs';
 const PAGE=process.env.PAGE||'https://g.cohen-family.online/kitchen-test/';
@@ -10,8 +10,8 @@ await join(key); let first=await hello(); ok('the app of today answers over the 
 await part('today: version 1 on the stick, and the new phone page',async()=>{
   const {b,p,errs}=await phone(); await p.waitForFunction(()=>/מחובר לסטיק/.test(document.getElementById('stateBig').textContent),null,{timeout:20000}); ok('page: says what waits for the next installation',/ההתקנה הבאה/.test(await p.innerText('#hint'))&&await p.isDisabled('[data-ch=kan11]')&&await p.isDisabled('[data-do=unlock]')); await p.tap('[data-do=netflix]'); await sleep(2500); ok('page: Netflix still opens',focus()==='com.netflix.ninja',focus()); await p.tap('[data-do=down]'); await sleep(500); await p.tap('[data-do=board]'); await sleep(2500); ok('page: and the board returns',focus()==='de.ozerov.fully',focus()); await p.screenshot({path:OUT+'/7a-page-v1.png',fullPage:true}); ok('page: no script errors',!errs.length,errs.join(' ')); await b.close();
 });
-await part('the installation of version 2 over it',async()=>{
-  log('  '+sh('install','-r',process.env.APK).trim().split('\n').pop()); sh('shell','appops','set',APP,'REQUEST_INSTALL_PACKAGES','allow'); const t=Date.now(); let v=null; while(Date.now()-t<60000&&!(v&&v.v)) v=await hello(1); ok('the same phone keeps working, without a new code',v&&v.v===2,`${((Date.now()-t)/1000).toFixed(1)} s ${JSON.stringify(v)}`); log('  '+dump()); first=v;
+await part('the installation of version 3 over it',async()=>{
+  log('  '+sh('install','-r',process.env.APK).trim().split('\n').pop()); sh('shell','appops','set',APP,'REQUEST_INSTALL_PACKAGES','allow'); const t=Date.now(); let v=null; while(Date.now()-t<60000&&!(v&&v.v)) v=await hello(1); ok('the same phone keeps working, without a new code',v&&v.v===3,`${((Date.now()-t)/1000).toFixed(1)} s ${JSON.stringify(v)}`); log('  '+dump()); first=v;
 });
 await part('keys and apps',async()=>{
   await sleep(1500); shot('2-phone-connected'); let a=await cmd('netflix'); ok('opens Netflix from the background',a&&a.ok,JSON.stringify(a)+' '+focus());
@@ -35,7 +35,7 @@ await part('the phone page',async()=>{
   await p.tap('[data-do=netflix]'); await sleep(2500); log('  '+await top()+'  '+await say()); ok('page: Netflix opens',focus()==='com.netflix.ninja'); clear();
   for(const k of ['down','right','ok']){ await p.tap(`[data-do=${k}]`); await sleep(400); } log('  '+await top()); const d=keys(); ok('page: arrows reach the app',d.some(l=>l.includes('DPAD_DOWN'))&&d.some(l=>l.includes('CLICK')),d.join(' | '));
   await p.tap('[data-do=volup]'); await sleep(600); log('  '+await top()); await p.screenshot({path:OUT+'/7-page.png',fullPage:true});
-  await p.tap('[data-do=board]'); await sleep(2500); log('  '+await top()+'  '+await say()); ok('page: back to the board',focus()==='de.ozerov.fully'); ok('page: arrows are off on the board',await p.isDisabled('[data-do=ok]')); ok('page: asks for the kiosk password, and shows all the channels',/סיסמת הקיוסק/.test(await p.innerText('#hint'))&&await p.locator('.ch').count()===6&&!await p.isDisabled('[data-ch=kan11]')); ok('page: no script errors',!errs.length,errs.join(' '));
+  await p.tap('[data-do=board]'); await sleep(2500); log('  '+await top()+'  '+await say()); ok('page: back to the board',focus()==='de.ozerov.fully'); ok('page: arrows are off on the board',await p.isDisabled('[data-do=ok]')); ok('page: asks for the kiosk password, and shows all the channels',/סיסמת הקיוסק/.test(await p.innerText('#hint'))&&await p.locator('.ch').count()===5&&!await p.isDisabled('[data-ch=kan11]')); ok('page: no script errors',!errs.length,errs.join(' '));
   log('  address: '+p.url().replace(/h=.*/,'h=…')+'  same as in the repo: '+(await p.evaluate(async()=>(await (await fetch(location.pathname,{cache:'no-store'})).text()))===page)); await b.close();
 });
 await part('sleep and wake',async()=>{ sh('shell','input','keyevent','SLEEP'); await sleep(6000); sh('shell','input','keyevent','WAKEUP'); const t=Date.now(); let r=null; while(!r&&Date.now()-t<60000) r=await hello(1); ok('answers after waking',!!r,`${((Date.now()-t)/1000).toFixed(1)} s`); });
