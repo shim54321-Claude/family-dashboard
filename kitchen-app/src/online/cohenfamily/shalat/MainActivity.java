@@ -24,6 +24,8 @@ public final class MainActivity extends Activity {
 
     /** The screen while it is in front, for the service. */
     static volatile MainActivity now;
+    /** When the installer was here. For a few minutes after it the code to scan may stay on a locked screen. */
+    static volatile long installed;
 
     private final Handler clock = new Handler();
     private Live live;
@@ -101,6 +103,7 @@ public final class MainActivity extends Activity {
         } catch (Exception e) {
             return;
         }
+        installed = System.currentTimeMillis();
         Kiosk.state = "new";
         RemoteService s = RemoteService.live;
         if (s != null) s.look();
