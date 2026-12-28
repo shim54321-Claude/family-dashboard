@@ -188,7 +188,7 @@ try {
     $kiosk = if ($ready) { Wait-Kiosk 15 }
     $again = ''
     while ($ready -and $kiosk -ne 'ok') {
-        Show-Text 'הסיסמה של הקיוסק' ($again + "כתוב את הסיסמה שאיתה אתה נכנס לדף הניהול של הקיוסק. זה לא קוד היציאה שמקלידים בטלוויזיה.`nהיא נשמרת רק על הסטיק. בזכותה נטפליקס והערוצים יעבדו גם כשהמסך נעול.")
+        Show-Text 'הסיסמה של הקיוסק' ($again + "כתוב את הסיסמה של דף הניהול של הקיוסק, לא את קוד היציאה.`nהיא נשמרת רק על הסטיק, ובזכותה נטפליקס והערוצים יעבדו גם כשהמסך נעול.")
         $secret.Text = ''; $secret.Visible = $true; $skip.Visible = $true; $script:Skipped = $false; $null = $secret.Focus()
         Wait-Click 'להמשיך'
         if ($script:Skipped) { break }
