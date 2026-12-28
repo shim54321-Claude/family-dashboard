@@ -23,6 +23,8 @@ final class Kiosk {
     static volatile String state = NONE;
     static volatile Boolean locked;
     static volatile long at;
+    /** The app that Fully sees in front. */
+    static volatile String front = "";
     /** The first words of its last answer, for finding out what is wrong. Never the password. */
     static volatile String said = "";
 
@@ -99,6 +101,7 @@ final class Kiosk {
     static void look(Context c) {
         JSONObject r = call(c, "deviceInfo");
         locked = r != null && r.has("kioskLocked") ? (Boolean) r.optBoolean("kioskLocked") : null;
+        front = r == null ? "" : r.optString("foregroundApp");
     }
 
     static boolean start(Context c, String app) { return call(c, "startApplication", "package", app) != null; }
@@ -120,8 +123,13 @@ final class Kiosk {
     static boolean front(Context c) { return call(c, "toForeground") != null; }
 
     static boolean lock(Context c, boolean on) {
-        boolean ok = call(c, on ? "lockKiosk" : "unlockKiosk") != null;
-        look(c);
-        return ok && (locked == null || locked == on);
+        if (call(c, on ? "lockKiosk" : "unlockKiosk") == null) return false;
+        // it may take a moment until it shows
+        for (int i = 0; i < 5; i++) {
+            look(c);
+            if (locked == null || locked == on) return true;
+            try { Thread.sleep(400); } catch (InterruptedException e) { break; }
+        }
+        return false;
     }
 }

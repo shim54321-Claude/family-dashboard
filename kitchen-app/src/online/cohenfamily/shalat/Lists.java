@@ -9,7 +9,7 @@ import org.json.JSONObject;
 /** The channels and the apps that the phone may open: live.json on the family's site. A new line there is enough, without a new installation. */
 final class Lists {
     private static JSONObject last;
-    private static long at;
+    private static long at, asked;
 
     /** The list, not older than this. Without a connection the last good one is used. */
     static synchronized JSONObject get(long age) throws IOException {
@@ -39,9 +39,13 @@ final class Lists {
      * "kioskAllow" in the list adds these apps to Fully's own list of allowed apps, once.
      */
     static void allow(Context c) {
+        // seldom, and not again and again while the site is not reachable
+        int age = Store.BASE.startsWith("http:") ? 3000 : 600000;
+        if (!Kiosk.OK.equals(Kiosk.state) || System.currentTimeMillis() - asked < age) return;
+        asked = System.currentTimeMillis();
         try {
-            JSONArray apps = get(Store.BASE.startsWith("http:") ? 3000 : 600000).optJSONArray("kioskAllow");
-            if (apps == null || !Kiosk.OK.equals(Kiosk.state) || apps.toString().equals(Store.allowed(c))) return;
+            JSONArray apps = get(age).optJSONArray("kioskAllow");
+            if (apps == null || apps.toString().equals(Store.allowed(c))) return;
             if (Kiosk.allow(c, apps)) Store.allowed(c, apps.toString());
         } catch (IOException e) {
             // next time

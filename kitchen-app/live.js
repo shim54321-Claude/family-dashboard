@@ -11,7 +11,7 @@ function shalat(a){
   /* מה שבאמת רואים על המסך עכשיו */
   const V=W.visualViewport, seen=V?{x:V.offsetLeft,y:V.offsetTop,w:V.width,h:V.height}:{x:0,y:0,w:innerWidth,h:innerHeight};
   const size=e=>{ const r=box(e); return r.width>=200&&r.height>=110?r.width*r.height:0; };
-  const say=(s,more)=>JSON.stringify(Object.assign({s,note:report()},more));
+  const say=(s,more)=>JSON.stringify(Object.assign({s,note:s==='wait'&&(a.age>20000||S.n>25)?report():''},more));
 
   /* כל הסרטונים, גם בתוך רכיבים סגורים וגם במסגרות של אותו אתר. at = האלמנט שרואים בדף עצמו */
   function videos(doc,at,out){
@@ -94,6 +94,11 @@ function shalat(a){
   }
 
   if(!D.body||D.readyState==='loading') return say('wait');
+  /* רץ, נשמע ובמקום: לא נוגעים בכלום, כדי לא להכביד על הסטיק */
+  if(S.on&&S.root&&S.root.isConnected&&S.v&&S.v.isConnected&&!S.v.paused&&!S.v.muted&&S.v.currentTime>S.t+.1){
+    const r=box(S.root); if(Math.abs(r.left+r.right-2*seen.x-seen.w)<6&&Math.abs(r.top+r.bottom-2*seen.y-seen.h)<6&&(Math.abs(r.width-seen.w)<4||Math.abs(r.height-seen.h)<4)){ S.t=S.v.currentTime; return say('play'); }
+  }
+  S.on=false;
   /* מודדים את הדף כמו שהוא, בלי ההסתרה */
   if(S.root&&!S.root.isConnected) S.root=null;
   const style=css(), was=H.style.transform;
@@ -108,10 +113,10 @@ function shalat(a){
   const v=p.v, moved=!!v&&v===S.v&&!v.paused&&v.currentTime>S.t+.1;
   S.v=v; S.t=v?v.currentTime:-1;
   if(moved){
-    const e=voice(p.root);                                   /* רץ בלי קול, והדף מבקש נגיעה */
+    const e=!a.music&&voice(p.root);                         /* רץ בלי קול, והדף מבקש נגיעה */
     if(e&&S.taps<4) return tap(e,3,4);
     if(v.muted||v.volume<.5){ v.muted=false; v.volume=1; }
-    if(!v.muted){ S.idle=0; S.taps=0; return say('play'); }
+    if(!v.muted){ S.idle=0; S.taps=0; S.on=true; return say('play'); }
   }
   if(a.music){ S.idle=0; return say('play'); }               /* נשמע קול מהדף: השידור, או פרסומת לפניו */
   S.idle++;

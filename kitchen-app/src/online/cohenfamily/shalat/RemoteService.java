@@ -65,6 +65,8 @@ public final class RemoteService extends AccessibilityService implements Line.Li
                 String was = Kiosk.state + Kiosk.locked;
                 Kiosk.look(RemoteService.this);
                 Lists.allow(RemoteService.this);
+                // right after the service starts it has not seen any window change yet
+                if (front.length() == 0) front = Kiosk.front;
                 if (!was.equals(Kiosk.state + Kiosk.locked) && hasPhone()) beat();
             }
         });
@@ -280,6 +282,8 @@ public final class RemoteService extends AccessibilityService implements Line.Li
 
             @Override public void run() {
                 long gone = System.currentTimeMillis() - from;
+                // nothing has changed on the screen since the service started: it was there all along
+                if (front.length() == 0 && gone > 2000) front = app;
                 if (app.equals(front)) { ack(id, "done", true, done); return; }
                 if (mine != turn) { ack(id, "done", false, REPLACED); return; }
                 if (gone > 10000) { ack(id, "done", false, "לא עלה על המסך"); return; }

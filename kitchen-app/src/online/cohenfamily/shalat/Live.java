@@ -24,6 +24,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONTokener;
@@ -45,7 +47,8 @@ final class Live {
     private View whole;
     private WebChromeClient.CustomViewCallback wholeDone;
     private JSONObject ch;
-    private String id = "", trouble = "";
+    private String id = "", trouble = "", home = "";
+    private boolean touched;
     private int n, turn;
     private long began, played;
 
@@ -90,7 +93,8 @@ final class Live {
         ch = channel;
         n = 0;
         played = 0;
-        trouble = "";
+        trouble = home = "";
+        touched = false;
         final WebView w;
         try {
             w = web = new WebView(c);
@@ -107,7 +111,8 @@ final class Live {
         s.setLoadWithOverviewMode(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        if (ch.optBoolean("desktop")) {
+        if (ch.optString("ua").length() > 0) s.setUserAgentString(ch.optString("ua"));
+        else if (ch.optBoolean("desktop")) {
             String ua = s.getUserAgentString();
             int at = ua.indexOf("Chrome/");
             String chrome = at < 0 ? "Chrome/140.0.0.0" : ua.substring(at).split(" ")[0];
@@ -115,13 +120,14 @@ final class Live {
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
         w.setWebViewClient(new WebViewClient() {
-            // the page may move inside its own site; an ad or a shop link may not take over the screen
+            // until the first touch every move is the site's own; after it an ad or a shop link may not take over the screen
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 String scheme = String.valueOf(r.getUrl().getScheme());
                 if (!scheme.equals("https") && !scheme.equals("http")) return true;
                 if (!r.isForMainFrame()) return false;
                 String to = site(r.getUrl().getHost());
-                return !to.equals(site(Uri.parse(ch.optString("url")).getHost())) && !(" " + ch.optString("also") + " ").contains(" " + to + " ");
+                if (!touched) { home = to; return false; }
+                return !to.equals(home) && !to.equals(site(Uri.parse(ch.optString("url")).getHost()));
             }
 
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
@@ -166,7 +172,9 @@ final class Live {
             @Override public Bitmap getDefaultVideoPoster() { return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888); }
         });
         box.addView(w, new FrameLayout.LayoutParams(-1, -1));
-        w.loadUrl(ch.optString("url"));
+        Map<String, String> headers = new HashMap<String, String>();
+        if (ch.optString("referer").length() > 0) headers.put("Referer", ch.optString("referer"));
+        w.loadUrl(ch.optString("url"), headers);
         next(1500);
     }
 
@@ -189,7 +197,7 @@ final class Live {
         final int mine = turn;
         JSONObject a = new JSONObject();
         try {
-            a.put("n", ++n).put("music", ((AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).isMusicActive()).put("ch", ch);
+            a.put("n", ++n).put("age", System.currentTimeMillis() - began).put("music", ((AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).isMusicActive()).put("ch", ch);
         } catch (JSONException e) {
             // cannot happen with these values
         }
@@ -216,7 +224,7 @@ final class Live {
             played = now;
             trouble = "";
             if (!state.equals("playing")) { state = "playing"; done(true, "משודר"); }
-        } else if (state.equals("playing") ? now - played > 15000 : now - began > 45000) {
+        } else if (state.equals("playing") ? now - played > 15000 : now - began > ch.optInt("wait", 45) * 1000L) {
             boolean was = state.equals("playing");
             state = "stuck";
             done(false, (was ? "השידור נעצר" : "הדף נפתח, אבל השידור לא התחיל") + " · " + r.optString("note") + (trouble.length() > 0 ? " · " + trouble : ""));
@@ -227,6 +235,7 @@ final class Live {
     /** A real touch, so the page accepts it as a person's press. Places are parts of the page's width and height. */
     private void tap(double x, double y) {
         final WebView w = web;
+        touched = true;
         final float px = (float) (x * w.getWidth()), py = (float) (y * w.getHeight());
         final long t = SystemClock.uptimeMillis();
         touch(w, t, t, MotionEvent.ACTION_DOWN, px, py);

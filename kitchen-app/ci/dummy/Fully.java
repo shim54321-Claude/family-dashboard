@@ -13,7 +13,7 @@ public class Fully extends Dummy {
     if(i>=0) for(String kv:path.substring(i+1).split("&")){ int k=kv.indexOf('='); q.put(kv.substring(0,k),URLDecoder.decode(kv.substring(k+1),"UTF-8")); }
     String cmd=String.valueOf(q.get("cmd")), out="{\"status\":\"OK\",\"statustext\":\"done "+cmd+"\"}"; android.util.Log.i("DUMMY","fully asked "+cmd+" "+q.get("package"));
     if(!PASS.equals(q.get("password"))) out="{\"status\":\"Error\",\"statustext\":\"Please login\"}";
-    else if(cmd.equals("deviceInfo")) out="{\"deviceName\":\"x\",\"kioskMode\":true,\"kioskLocked\":"+locked+",\"note\":\"\u05e9\u05dc\u05d5\u05dd\"}";
+    else if(cmd.equals("deviceInfo")) out="{\"deviceName\":\"x\",\"kioskMode\":true,\"foregroundApp\":\""+last+"\",\"kioskLocked\":"+locked+",\"note\":\"\u05e9\u05dc\u05d5\u05dd\"}";
     else if(cmd.equals("lockKiosk")) locked=true; else if(cmd.equals("unlockKiosk")) locked=false; else if(cmd.equals("toForeground")) home();
     else if(cmd.equals("startApplication")){ String p=q.get("package"); if(strict) may.clear(); else may.add(p); if(!deaf){ Intent go=app.getPackageManager().getLaunchIntentForPackage(p); if(go==null) out="{\"status\":\"Error\",\"statustext\":\"not installed\"}"; else app.startActivity(go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } }
     else if(cmd.equals("startIntent")){ Intent go=Intent.parseUri(q.get("url"),Intent.URI_INTENT_SCHEME); may.add(String.valueOf(go.getComponent()==null?go.getPackage():go.getComponent().getPackageName())); app.startActivity(go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
