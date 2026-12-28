@@ -157,6 +157,7 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         else if (name.equals("unlock")) lock(id, false);
         else if (name.equals("update")) {
             ack(id, "got", true, "");
+            turn++; // a question may come up on the screen: the board does not jump back over it
             new Thread("update") {
                 @Override public void run() {
                     Update.run(RemoteService.this, new Update.Listener() {
