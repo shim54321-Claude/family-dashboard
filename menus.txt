@@ -1,0 +1,45 @@
+[en-0-network] Network & Internet | You can connect to the internet with Wi-Fi, Ethernet, or your phone's hotspot. | Wi-Fi | AVAILABLE NETWORKS | AndroidWifi | Saved | OTHER OPTIONS | Quick connect | Add new network
+  -> ['AndroidWifi', 'Saved']
+[en-0-saved] AndroidWifi is a saved network | Connect | Forget network
+  -> ['Connect']
+[en-0-wifi] Couldn't connect to AndroidWifi | Try again | View available networks
+Wifi is enabled
+Wifi scanning is always available
+==== Primary ClientModeManager instance ====
+Wifi is not connected
+[en-1-settings] Settings | SUGGESTIONS | Set your device name | Use this name when casting photos, videos, and more from your phone | GENERAL SETTINGS | Channels & Inputs | Channels, external inputs | Display & Sound | Network & Internet | Ethernet connected | Accounts & sign-in | Channels & Inputs | Channels | (Subtitle is suggested to give further information) | External inputs
+  -> ['System']
+[en-2-system] System | About | Power & Energy | Date & Time | Language | Keyboard | Gboard | Storage | Ambient mode | About | System update | Device name | AOSP TV on x86 | Reset | Status | Network, serial numbers and other information | Legal information | Model | AOSP TV on x86 | Android TV OS version
+  -> ['About']
+[en-3-about] About | System update | Device name | AOSP TV on x86 | Reset | Status | Network, serial numbers and other information | Legal information | Model | AOSP TV on x86 | Android TV OS version
+  -> ['Android TV OS build', 'UTT1.240131.001.F1 dev-keys']
+[en-4-after-7] About | Legal information | Model | AOSP TV on x86 | Android TV OS version | 14 | Android TV OS security patch level | March 1, 2024 | Kernel version | 6.1.23-android14-4-00257-g7e35917775b8-ab9964412
+#1 Mon Apr 17 20:50:58 UTC 2023 | Android TV OS build | UTT1.240131.001.F1 dev-keys
+  -> ['Developer options']
+[en-5-developer] Developer options | Enable developer options | Stay awake | Screen will never sleep | Enable Bluetooth HCI snoop log | Disabled | OEM unlocking | Connect to the internet or contact your carrier | Picture color mode | Use sRGB | DEBUGGING | USB debugging | Debug mode when USB is connected
+  -> ['Wireless debugging', 'Disabled']
+[en-7-wireless] Wireless debugging | Disabled | Enabled
+  -> ['Enabled']
+[en-8-after-switch] Wireless debugging | Disabled | Enabled
+  focus ['Enabled']
+   NOT FOUND ('Allow',) passed [['Enabled']]
+  -> None
+[en-9-on] Wireless debugging | Disabled | Enabled
+  focus ['Enabled']
+   NOT FOUND ('Pair device with pairing code', 'pairing code') passed [['Enabled']]
+  -> None
+[en-10-code] Wireless debugging | Disabled | Enabled
+wireless debugging is 0
+code False port False
+[he-1-settings] הגדרות | הצעות | Set your device name | Use this name when casting photos, videos, and more from your phone | הגדרות כלליות | ערוצים ושיטות קלט | ערוצים, שיטות קלט חיצוניות | תצוגה וצליל | רשת ואינטרנט | Ethernet מחובר | חשבונות וכניסה | ערוצים ושיטות קלט | ערוצים | (Subtitle is suggested to give further information) | שיטות קלט חיצוניות
+  -> ['מערכת']
+[he-2-system] מערכת | מידע כללי | עוצמה ואנרגיה | תאריך ושעה | שפה | מקלדת | Gboard | אחסון | מצב אווירה | מידע כללי | עדכון מערכת | שם המכשיר | AOSP TV on x86 | איפוס | סטטוס | רשת, מספרים סידוריים ומידע נוסף | מידע משפטי | דגם | AOSP TV on x86 | גרסת מערכת הפעלה של Android TV
+  -> ['מידע כללי']
+[he-3-about] מידע כללי | עדכון מערכת | שם המכשיר | AOSP TV on x86 | איפוס | סטטוס | רשת, מספרים סידוריים ומידע נוסף | מידע משפטי | דגם | AOSP TV on x86 | גרסת מערכת הפעלה של Android TV
+  -> ['Build של מערכת הפעלה של Android TV', 'UTT1.240131.001.F1 dev-keys']
+[he-4-after-7] מידע כללי | מידע משפטי | דגם | AOSP TV on x86 | גרסת מערכת הפעלה של Android TV | 14 | רמת תיקון האבטחה של מערכת הפעלה של Android TV | 1 במרץ 2024 | גרסת ליבה | 6.1.23-android14-4-00257-g7e35917775b8-ab9964412
+#1 Mon Apr 17 20:50:58 UTC 2023 | Build של מערכת הפעלה של Android TV | UTT1.240131.001.F1 dev-keys
+  -> ['אפשרויות מפתח']
+[he-5-developer] אפשרויות למפתחים | הפעלת אפשרויות למפתחים | ללא כניסה למצב שינה | המסך אף פעם לא יעבור למצב שינה | ‏הפעלת Snoop Log של Bluetooth HCI | מושבת | ‏ביטול נעילה של OEM | צריך להתחבר לאינטרנט או ליצור קשר עם הספק | מצב צבע התמונה | ‏שימוש ב-sRGB | ניפוי באגים | ‏ניפוי באגים ב-USB | ‏מצב ניפוי באגים כאשר USB מחובר
+  -> ['ניפוי באגים אלחוטי', 'מושבתת']
+[he-7-wireless] ניפוי באגים אלחוטי | מושבתת | מופעלת
