@@ -372,6 +372,8 @@ function startPhone(){
     }
     const ms=performance.now()-t0;
     if(r.ok){ g.ok++; g.sum+=ms; g.max=Math.max(g.max,ms); g.note=r.note; }else{ g.bad++; g.why=r.note; }
+    /* אפליקציה שנפתחה והלוח קפץ חזרה מעליה: ככה זה נראה כשהקיוסק נעול ולא מרשה אותה */
+    if(r.ok&&(name==='netflix'||name==='kanbox')) clock(4000).then(()=>{ if(mine===turn&&onScreen()==='board'){ g.ok--; g.bad++; g.why='נפתח, ואז הלוח חזר לבד'; keep(); paint(); } });
     g.before=g.via==='app'?before||(far.page.key&&!NAV.includes(real)&&!fresh('page')?'הדף שותק':''):'';
     keep(); paint();
   }

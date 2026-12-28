@@ -150,9 +150,10 @@ try {
         }
     }
 
-    Show-Text 'מתקין על הסטיק' 'עוד כמה שניות.'
+    Show-Text 'מתקין על הסטיק' "עוד כמה שניות.`nאם מופיעה שאלה בטלוויזיה, אשר אותה."
     $on = "-s `"$stick`""
     $answer = Adb "$on install -r `"$apk`"" 120
+    if ($answer -match 'UPDATE_INCOMPATIBLE') { $null = Adb "$on uninstall $App" 60; $answer = Adb "$on install -r `"$apk`"" 120 }   # an older copy of this same app
     if ($answer -notmatch 'Success') { throw "install: $answer" }
     $null = Adb "$on shell appops set $App ACCESS_RESTRICTED_SETTINGS allow"
     # switch the remote on, and keep whatever other services are already on

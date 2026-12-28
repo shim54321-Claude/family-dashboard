@@ -25,6 +25,12 @@ function Texts { @(Parts | ForEach-Object { $_.Current.Name }) -join ' | ' }
 function Wait-Text($pattern, $sec = 40) { $end = (Get-Date).AddSeconds($sec); do { try { $t = Texts } catch { $t = '' }; if ($t -match $pattern) { return $true }; Start-Sleep -Milliseconds 200 } while ((Get-Date) -lt $end); Say "   waited for '$pattern', there is: $t"; return $false }
 function Type-In($n, $text) { for ($k = 0; $k -lt 40; $k++) { if (@(Parts | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Edit }).Count -gt $n) { break }; Start-Sleep -Milliseconds 200 }; $e = @(Parts | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Edit } | Sort-Object { $_.Current.BoundingRectangle.Top })[$n]; $e.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($text) }
 function Press { for ($k = 0; $k -lt 40; $k++) { if (@(Parts | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and $_.Current.Name -match 'להמשיך|סיום|סגירה' }).Count) { break }; Start-Sleep -Milliseconds 200 }; $b = @(Parts | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and $_.Current.Name -match 'להמשיך|סיום|סגירה' })[0]; $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 300 }
+Add-Type -Name N -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);'
+function Close-It {
+    $w = Win; $h = [IntPtr]$w.Current.NativeWindowHandle; Say "   window $h class $($w.Current.ClassName) enabled $([W.N]::IsWindowEnabled($h))"
+    $x = @(Parts | Where-Object { $_.Current.Name -eq 'Close' })[0]; if ($x) { try { $x.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() } catch { Say "   X: $($_.Exception.Message)" } }; Start-Sleep 2; if (-not (Win)) { Say '   closed by its X'; return }
+    Shot 'x'; $null = [W.N]::PostMessage($h, 0x10, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep 2; Say "   after WM_CLOSE there is a window: $([bool](Win))"
+}
 function Shot($n) { Start-Sleep -Milliseconds 300; $r = (Win).Current.BoundingRectangle; $b = New-Object Drawing.Bitmap([int]$r.Width, [int]$r.Height); $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $b.Size); $b.Save("$Out\w-$n.png"); $g.Dispose(); $b.Dispose() }
 function Start-It($file, $mode, $state = '', $list = '', [bool]$fake = $true) {
     Remove-Item C:\fake\log.txt, C:\fake\state, C:\fake\list, $Folder -Recurse -Force -ErrorAction SilentlyContinue
@@ -32,7 +38,7 @@ function Start-It($file, $mode, $state = '', $list = '', [bool]$fake = $true) {
     if ($fake) { $null = New-Item -ItemType Directory -Force "$Folder\platform-tools"; Copy-Item C:\fake\adb.exe "$Folder\platform-tools\adb.exe" }
     Start-Process cmd.exe -ArgumentList "/c `"$file`"" -PassThru
 }
-function Finish($p) { if (-not $p.WaitForExit(20000)) { Ok 'the window closes' $false; Say ('   ' + (Texts)); Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(adb|cmd|powershell|conhost)' } | ForEach-Object { Say "      $($_.ProcessId) < $($_.ParentProcessId)  $($_.CommandLine)".Substring(0, [Math]::Min(200, "      $($_.ProcessId) < $($_.ParentProcessId)  $($_.CommandLine)".Length)) }; Stop-Process -Id $p.Id -Force } else { Ok 'closed, and left nothing on the computer' (-not (Test-Path $Folder)) } }
+function Finish($p) { if (-not $p.WaitForExit(20000)) { Ok 'the window closes' $false; Say ('   ' + (Texts)); Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(adb|cmd|powershell|conhost)' } | ForEach-Object { Say "      $($_.ProcessId) < $($_.ParentProcessId)  $($_.CommandLine)".Substring(0, [Math]::Min(200, "      $($_.ProcessId) < $($_.ParentProcessId)  $($_.CommandLine)".Length)) }; Get-CimInstance Win32_Process | Where-Object { $_.ParentProcessId -eq $p.Id -and $_.Name -eq 'powershell.exe' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }; Start-Sleep 1; Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } else { Ok 'closed, and left nothing on the computer' (-not (Test-Path $Folder)) } }
 function Log { if (Test-Path C:\fake\log.txt) { Get-Content C:\fake\log.txt } }
 
 [IO.File]::WriteAllText('C:\fake\shalat.apk', 'stand-in'); $here = "$env:GITHUB_WORKSPACE\kitchen-app\installer"
@@ -56,7 +62,7 @@ Ok 'no code needed, and says how to switch it on' (Wait-Text 'צריך להדל�
 
 Say '== closed in the middle'
 $p = Start-It C:\fake\START-test.cmd 'nomdns'
-$null = Wait-Text '6 הספרות'; (Win).GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close(); Finish $p; Ok 'told the tool to stop' ((Log) -contains 'kill-server')
+$null = Wait-Text '6 הספרות'; Close-It; Finish $p; Ok 'told the tool to stop' ((Log) -contains 'kill-server')
 
 Say '== a changed app file'
 [IO.File]::WriteAllText('C:\fake\shalat.apk', 'something else'); $p = Start-It C:\fake\START-test.cmd 'mdns'
@@ -66,7 +72,7 @@ Ok 'refuses to install it' (Wait-Text 'משהו לא הסתדר'); Shot 7; Ok 'n
 Say "== with Google's real tool, and no stick around"
 $p = Start-It C:\fake\START-test.cmd 'x' '' '' $false
 Ok 'downloads it and asks for the code' (Wait-Text '6 הספרות' 120); Say ('   ' + (& "$Folder\platform-tools\adb.exe" version)[1]); $sig = Get-AuthenticodeSignature "$Folder\platform-tools\adb.exe"; Say "   signature: $($sig.Status) $($sig.SignerCertificate.Subject)"; Say ('   mdns: ' + ((& "$Folder\platform-tools\adb.exe" mdns check 2>&1) -join ' '))
-Type-In 0 '123456'; Press; Ok 'says it was not found' (Wait-Text 'לא מצאתי' 60); (Win).GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close(); Finish $p; Start-Sleep 1; Ok 'the tool is not left running' (-not (Get-Process adb -ErrorAction SilentlyContinue))
+Type-In 0 '123456'; Press; Ok 'says it was not found' (Wait-Text 'לא מצאתי' 60); Close-It; Finish $p; Start-Sleep 1; Ok 'the tool is not left running' (-not (Get-Process adb -ErrorAction SilentlyContinue))
 
 Say '== virus check of the real file'
 $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"; if (Test-Path $mp) { Copy-Item C:\fake\START-test.cmd C:\fake\START-shalat.cmd; $r = (& $mp -Scan -ScanType 3 -File C:\fake\START-shalat.cmd -DisableRemediation 2>&1) -join ' '; Say "   $LASTEXITCODE  $r" }

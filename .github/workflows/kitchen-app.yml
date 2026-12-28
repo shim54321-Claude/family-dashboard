@@ -44,6 +44,7 @@ jobs:
           cd out && git init -q -b r && git add -A && git -c user.name=test -c user.email=test@users.noreply.github.com commit -q -m "results ${{ github.run_number }} [skip netlify]"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:kitchen-app-out-tv
   menus:
+    if: contains(github.event.head_commit.message, '[menus]')
     runs-on: ubuntu-latest
     timeout-minutes: 35
     continue-on-error: true
@@ -79,6 +80,7 @@ jobs:
           cd out && git init -q -b r && git add -A && git -c user.name=test -c user.email=test@users.noreply.github.com commit -q -m "results ${{ github.run_number }} [skip netlify]"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:kitchen-app-out-menus
   windows:
+    if: contains(github.event.head_commit.message, '[win]')
     runs-on: windows-latest
     timeout-minutes: 35
     continue-on-error: true
