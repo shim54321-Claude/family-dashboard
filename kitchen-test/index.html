@@ -257,7 +257,7 @@ function startPhone(KEY){
 
   /* ---- לחיצה ---- */
   async function ask(name,arg,t0,text){
-    const quick=isNav(name), slow=name==='live'?60000:name==='update'?150000:0;
+    const quick=isNav(name), slow=name==='live'?((item(arg).wait||45)+15)*1000:name==='update'?150000:0;
     while(!up()){ if(performance.now()-t0>(quick?2500:10000)) return {ok:false,note:'הטלפון לא מחובר'}; await wait(80); }
     return new Promise(done=>{
       const id=rand(); let got=false;
@@ -270,6 +270,8 @@ function startPhone(KEY){
       line.say('cmd',{id,name,...(arg?{arg}:{}),...(text?{text}:{}),exp:beat?Date.now()-skew+(quick?3000:10000):0});
       if(slow) setTimeout(()=>{ if(!got) end({ok:false,note:'אין תשובה'}); },12000);
       setTimeout(()=>end({ok:false,note:got?'התקבל, ואין המשך':'אין תשובה'}),slow||(quick?4000:14000));
+      /* הטלפון היה רגע באפליקציה אחרת ולא שמע את התשובה, אבל הסטיק מספר שהערוץ משודר */
+      if(name==='live'){ const sent=Date.now(), t=setInterval(()=>{ if(!waiting.has(id)) clearInterval(t); else if(got&&beat&&at>sent+4000&&beat.live===arg&&beat.liveState==='playing') end({ok:true,away:true,note:'משודר'}); },900); }
       /* אחרי עדכון האפליקציה עולה מחדש, ולכן הסימן להצלחה הוא מספר הגרסה */
       if(name==='update'){ const to=newest, t=setInterval(()=>{ if(!waiting.has(id)) clearInterval(t); else if(version()>=to) end({ok:true,note:'עודכן לגרסה '+version()}); },300); }
     });
@@ -282,7 +284,7 @@ function startPhone(KEY){
     g.n++; g.title=title||named(name,arg); g.key=tag; g.t=Date.now(); keep(); paint();
     const opens=['netflix','kanbox','app','find','board','live','back'].includes(name), mine=opens?++turn:0;
     const r=await ask(name,arg,t0,text), ms=performance.now()-t0;
-    if(r.ok){ g.ok++; g.sum+=ms; g.max=Math.max(g.max,ms); g.note=r.note; }
+    if(r.ok){ g.ok++; g.sum+=ms; g.max=Math.max(g.max,ms); g.note=r.note; if(r.away) g.away=1; }
     else if(r.note===REPLACED) g.skip=(g.skip||0)+1;
     else{ g.bad++; g.why=r.note; }
     /* אפליקציה שנפתחה והלוח קפץ חזרה מעליה: ככה זה נראה כשהקיוסק נעול ולא מרשה אותה */
@@ -294,7 +296,7 @@ function startPhone(KEY){
   const title=g=>g.n===1?g.title:g.n+(g.kind==='nav'?' לחיצות בחיצים':' לחיצות בקול');
   function outcome(g){
     if(open(g)>0) return ['מחכה…',''];
-    if(g.n===1) return g.skip?[REPLACED,'']:g.ok?[(g.note?g.note+', ':'')+sec(g.sum),'good']:[g.why.split(' · ')[0],'bad'];
+    if(g.n===1) return g.skip?[REPLACED,'']:g.ok?[(g.note?g.note+', ':'')+(g.away?'הטלפון לא ראה מתי':sec(g.sum)),'good']:[g.why.split(' · ')[0],'bad'];
     return g.bad?[g.bad+' לא עבדו','bad']:[(g.kind==='vol'&&g.note?g.note+', ':'')+sec(g.sum/g.ok)+' בממוצע','good'];
   }
   const detail=g=>[g.saw&&'בטלוויזיה נפתח '+g.saw, g.n>1&&g.bad&&g.why, g.n>1&&g.ok&&'הכי איטית '+sec(g.max), 'על המסך: '+g.where, g.n===1&&g.bad&&g.why.split(' · ').slice(1).join(' · ')].filter(Boolean).join(' · ');
