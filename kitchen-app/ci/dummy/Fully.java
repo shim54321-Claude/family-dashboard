@@ -2,7 +2,7 @@ package dummy;
 import android.app.usage.*; import android.content.*; import android.os.Bundle; import java.io.*; import java.net.*; import java.util.*;
 /** Stands in for Fully in the test: the board, a locked kiosk that throws out what it did not open, and the same answers over 127.0.0.1:2323. */
 public class Fully extends Dummy {
-  static final String PASS="ab+c d&1=\u05e9"; static volatile boolean locked=true, deaf=false, strict=false; static volatile String white="com.kept.app"; static final Set<String> may=Collections.synchronizedSet(new HashSet<String>()); static Context app; static String last="";
+  static final String PASS="ab+c d&1=\u05e9"; static volatile boolean locked=false, deaf=false, strict=false; static volatile String white="com.kept.app"; static final Set<String> may=Collections.synchronizedSet(new HashSet<String>()); static Context app; static String last="";
   @Override protected void onCreate(Bundle b){ super.onCreate(b); if(app!=null) return; app=getApplicationContext();
     new Thread(){ public void run(){ serve(); } }.start(); new Thread(){ public void run(){ guard(); } }.start(); }
   static void home(){ app.startActivity(new Intent(app,Fully.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); }

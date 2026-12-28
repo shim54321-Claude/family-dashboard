@@ -177,9 +177,12 @@ public final class RemoteService extends AccessibilityService implements Line.Li
                 JSONObject a = null;
                 String why = "האפליקציה לא ברשימה";
                 try {
-                    JSONObject all = Lists.get(60000);
-                    a = Lists.find(all, "apps", want);
-                    if (a == null) a = Lists.find(all, "channels", want);
+                    // a line that was added a moment ago is not in the copy that is kept here
+                    for (long age = 600000; a == null && age >= 0; age -= 600000) {
+                        JSONObject all = Lists.get(age);
+                        a = Lists.find(all, "apps", want);
+                        if (a == null) a = Lists.find(all, "channels", want);
+                    }
                 } catch (IOException e) {
                     why = "רשימת האפליקציות לא נטענה";
                 }
@@ -307,7 +310,6 @@ public final class RemoteService extends AccessibilityService implements Line.Li
             }
         };
         main.postDelayed(sure, 2500);
-        main.postDelayed(sure, 6000);
         watch(mine, id, BOARD, "הלוח חזר", null);
     }
 
