@@ -8,6 +8,8 @@ function shalat(a){
   const S=W.__shalat||(W.__shalat={n:0,idle:0,taps:0,tap:-9,v:null,t:-1,root:null});
   S.n++;
   const box=e=>e.getBoundingClientRect();
+  /* מה שבאמת רואים על המסך עכשיו */
+  const V=W.visualViewport, seen=V?{x:V.offsetLeft,y:V.offsetTop,w:V.width,h:V.height}:{x:0,y:0,w:innerWidth,h:innerHeight};
   const size=e=>{ const r=box(e); return r.width>=200&&r.height>=110?r.width*r.height:0; };
   const say=(s,more)=>JSON.stringify(Object.assign({s,note:report()},more));
 
@@ -31,7 +33,7 @@ function shalat(a){
     let b=null, bz=0;
     for(const e of D.querySelectorAll('iframe,[class*=player i],[id*=player i],[class*=video i],[id*=video i]')){
       const r=box(e), z=size(e), k=r.width/r.height;
-      if(z>bz&&k>1.45&&k<2.2&&r.width>=innerWidth*.35&&r.width<=innerWidth*1.4){ b=e; bz=z; }
+      if(z>bz&&k>1.45&&k<2.2&&r.width>=seen.w*.35&&r.width<=seen.w*1.4){ b=e; bz=z; }
     }
     return b&&{root:b.tagName==='IFRAME'?whole(b):b,v:null};
   }
@@ -50,7 +52,8 @@ function shalat(a){
     let e=D.getElementById('shalat-css');
     if(!e){
       e=D.createElement('style'); e.id='shalat-css';
-      e.textContent='html{overflow:hidden!important;background:#000!important;transform-origin:0 0!important}body{background:#000!important}'
+      /* משמאל לימין: בדף עברי מה שיוצא שמאלה נחשב חלק מהדף, והמסך היה זז אליו */
+      e.textContent='html,body{direction:ltr!important}html{overflow:hidden!important;background:#000!important;transform-origin:0 0!important}body{background:#000!important}'
         +'body,body *:not([data-shalat]):not([data-shalat] *){visibility:hidden!important}[data-shalat]{visibility:visible!important;opacity:1!important}'+(ch.css||'');
       H.appendChild(e);
     }
@@ -60,26 +63,27 @@ function shalat(a){
     if(D.fullscreenElement){ if(was) H.style.setProperty('transform',was,'important'); return; }
     if(S.root!==root){
       if(S.root) S.root.removeAttribute('data-shalat');
-      S.root=root; root.setAttribute('data-shalat','');
+      S.root=root; css().disabled=true; const way=getComputedStyle(root).direction; css().disabled=false;
+      root.setAttribute('data-shalat',''); root.style.setProperty('direction',way,'important');
       root.scrollIntoView({block:'start',behavior:'instant'});
     }
     if(W.scrollX||W.scrollY) W.scrollTo({top:0,left:0,behavior:'instant'});
-    const r=box(root), k=Math.min(innerWidth/r.width,innerHeight/r.height), n=x=>Math.round(x*1000)/1000;
-    H.style.setProperty('transform','translate('+n((innerWidth-r.width*k)/2-r.left*k)+'px,'+n((innerHeight-r.height*k)/2-r.top*k)+'px) scale('+n(k)+')','important');
+    const r=box(root), k=Math.min(seen.w/r.width,seen.h/r.height), n=x=>Math.round(x*1000)/1000;
+    H.style.setProperty('transform','translate('+n(seen.x+(seen.w-r.width*k)/2-r.left*k)+'px,'+n(seen.y+(seen.h-r.height*k)/2-r.top*k)+'px) scale('+n(k)+')','important');
   }
 
   function report(){
     const all=videos(D,null,[]).slice(0,3).map(({v,at})=>{ const r=box(at); return Math.round(r.width)+'x'+Math.round(r.height)+(v.paused?' עצור':' רץ')+(v.muted?' מושתק':'')+' מצב '+v.readyState+(v.error?' שגיאה '+v.error.code:''); });
     const frames=[...D.querySelectorAll('iframe')].filter(size).slice(0,3).map(f=>{ const r=box(f); let h=''; try{ h=new URL(f.src,location.href).host; }catch(e){} return (h||'ריקה')+' '+Math.round(r.width)+'x'+Math.round(r.height); });
     const text=S.root?String(S.root.innerText||'').replace(/\s+/g,' ').trim().slice(0,70):'';
-    return [location.host+location.pathname.slice(0,40),'סרטונים: '+(all.join(', ')||'אין'),frames.length&&'מסגרות: '+frames.join(', '),S.taps&&'נגיעות: '+S.taps,text&&'כתוב: '+text].filter(Boolean).join(' · ');
+    return [location.host+location.pathname.slice(0,40),Math.round(seen.w)+'x'+Math.round(seen.h)+(seen.x||seen.y?' מוזז '+Math.round(seen.x)+','+Math.round(seen.y):''),'סרטונים: '+(all.join(', ')||'אין'),frames.length&&'מסגרות: '+frames.join(', '),S.taps&&'נגיעות: '+S.taps,text&&'כתוב: '+text].filter(Boolean).join(' · ');
   }
 
   /* נגיעה אמיתית, לכל היותר פעם בכמה שניות: נגיעה כפולה הייתה עוצרת את מה שהראשונה הפעילה */
   function tap(e,gap,most){
     if(S.taps>=most||S.n-S.tap<gap) return say('wait');
     const r=box(e); S.tap=S.n; S.taps++;
-    return say('tap',{x:(r.left+r.width/2)/innerWidth,y:(r.top+r.height/2)/innerHeight});
+    return say('tap',{x:(r.left+r.width/2-seen.x)/seen.w,y:(r.top+r.height/2-seen.y)/seen.h});
   }
   const VOICE=/(להשמעת|להפעלת|הפעל(ת|ה)?) ה?קול|ביטול ה?השתקה|(tap|click) (to|for) (unmute|sound)/i;
   function voice(root){

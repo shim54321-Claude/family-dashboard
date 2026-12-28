@@ -25,6 +25,8 @@ public final class RemoteService extends AccessibilityService implements Line.Li
     static final int VERSION = 2;
     static final String BOARD = "de.ozerov.fully", NETFLIX = "com.netflix.ninja", KANBOX = "com.applicaster.il.ch1";
 
+    private static final String REPLACED = "הוחלף בלחיצה אחרת";
+
     static volatile RemoteService live;
     /** The channel that the phone asked for, until the screen takes it. */
     static volatile String wantLive, wantId;
@@ -38,6 +40,8 @@ public final class RemoteService extends AccessibilityService implements Line.Li
     private final BroadcastReceiver awake = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { connect(); }
     };
+    /** Grows with every press that changes what is on the screen. Whatever an older press still wanted to do is dropped. */
+    private volatile int turn;
     private volatile Line line;
     private volatile long phoneAt;
     private volatile String front = "";
@@ -48,6 +52,7 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         connect();
         // after the stick slept the old connection only looks open
         if (first) registerReceiver(awake, new IntentFilter(Intent.ACTION_SCREEN_ON));
+        jobs.execute(new Runnable() { @Override public void run() { Update.lockAgain(RemoteService.this); } });
         look();
     }
 
@@ -202,19 +207,29 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         }
     }
 
+    /** A channel that was asked for and did not come up yet is not wanted any more. */
+    private int next() {
+        if (wantLive != null) {
+            wantLive = null;
+            ack(wantId, "done", false, REPLACED);
+        }
+        return ++turn;
+    }
+
     /** Opens an app through Fully, so that a locked kiosk lets it stay. Without Fully's password it is opened directly. */
     private void open(final String id, final String app, final String done) {
         final Intent i = launch(app);
         if (i == null) { ack(id, "done", false, "האפליקציה לא מותקנת"); return; }
+        final int mine = next();
         if (app.equals(front)) { ack(id, "done", true, done); return; }
         ack(id, "got", true, "");
         jobs.execute(new Runnable() {
             @Override public void run() {
-                final boolean asked = Kiosk.start(RemoteService.this, app);
+                final boolean asked = mine == turn && Kiosk.start(RemoteService.this, app);
                 main.post(new Runnable() {
                     @Override public void run() {
-                        if (!asked) go(i);
-                        watch(id, app, done, asked ? i : null);
+                        if (!asked && mine == turn) go(i);
+                        watch(mine, id, app, done, asked ? i : null);
                     }
                 });
             }
@@ -222,7 +237,7 @@ public final class RemoteService extends AccessibilityService implements Line.Li
     }
 
     /** Waits for the app to come up. If Fully was asked and nothing came, asks it the other way, and then opens it directly. */
-    private void watch(final String id, final String app, final String done, final Intent again) {
+    private void watch(final int mine, final String id, final String app, final String done, final Intent again) {
         final long from = System.currentTimeMillis();
         main.post(new Runnable() {
             private int tries;
@@ -230,10 +245,11 @@ public final class RemoteService extends AccessibilityService implements Line.Li
             @Override public void run() {
                 long gone = System.currentTimeMillis() - from;
                 if (app.equals(front)) { ack(id, "done", true, done); return; }
+                if (mine != turn) { ack(id, "done", false, REPLACED); return; }
                 if (gone > 10000) { ack(id, "done", false, "לא עלה על המסך"); return; }
                 if (again != null && tries == 0 && gone > 3500) {
                     tries = 1;
-                    jobs.execute(new Runnable() { @Override public void run() { Kiosk.startIntent(RemoteService.this, again.toUri(Intent.URI_INTENT_SCHEME)); } });
+                    jobs.execute(new Runnable() { @Override public void run() { if (mine == turn) Kiosk.startIntent(RemoteService.this, again.toUri(Intent.URI_INTENT_SCHEME)); } });
                 } else if (again != null && tries == 1 && gone > 6500) {
                     tries = 2;
                     go(again);
@@ -244,21 +260,29 @@ public final class RemoteService extends AccessibilityService implements Line.Li
     }
 
     private void board(final String id) {
-        final Intent i = launch(BOARD);
+        Intent i = launch(BOARD);
         if (i == null) { ack(id, "done", false, "Fully לא מותקן"); return; }
+        final int mine = next();
         // the board is already running: bring that one back, never open a second one
-        go(i.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
-        main.postDelayed(new Runnable() {
+        final Intent back = i.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+        go(back);
+        // an app that was still on its way up may cover the board again
+        Runnable sure = new Runnable() {
             @Override public void run() {
-                if (!BOARD.equals(front)) jobs.execute(new Runnable() { @Override public void run() { Kiosk.front(RemoteService.this); } });
+                if (mine != turn || BOARD.equals(front)) return;
+                go(back);
+                jobs.execute(new Runnable() { @Override public void run() { if (mine == turn) Kiosk.front(RemoteService.this); } });
             }
-        }, 2500);
-        watch(id, BOARD, "הלוח חזר", null);
+        };
+        main.postDelayed(sure, 2500);
+        main.postDelayed(sure, 6000);
+        watch(mine, id, BOARD, "הלוח חזר", null);
     }
 
     /** Shows a channel on this app's own screen. */
-    private void channel(final String id, final String want) {
+    private void channel(final String id, String want) {
         if (!want.matches("[a-z0-9]{2,12}")) { ack(id, "done", false, "ערוץ לא מוכר"); return; }
+        final int mine = next();
         ack(id, "got", true, "");
         wantId = id;
         wantLive = want;
@@ -266,14 +290,14 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         if (a != null) { a.takeLive(); return; }
         final Intent me = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         jobs.execute(new Runnable() {
-            @Override public void run() { if (!Kiosk.start(RemoteService.this, getPackageName())) go(me); }
+            @Override public void run() { if (mine == turn && !Kiosk.start(RemoteService.this, getPackageName())) go(me); }
         });
         // Fully said yes and nothing came up: open it directly, and in the end say so
         main.postDelayed(new Runnable() {
             private boolean tried;
 
             @Override public void run() {
-                if (!id.equals(wantId) || wantLive == null) return;
+                if (mine != turn || wantLive == null) return;
                 if (tried) { wantLive = null; ack(id, "done", false, "מסך השידור לא נפתח"); return; }
                 tried = true;
                 go(me);

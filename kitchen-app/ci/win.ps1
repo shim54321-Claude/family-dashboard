@@ -52,14 +52,14 @@ $S = 'online.cohenfamily.shalat/online.cohenfamily.shalat.RemoteService'; $Secre
 Say '== the usual way: the stick is found by itself'
 $p = Start-It C:\fake\START-test.cmd 'mdns' '' 'com.other/com.other.Svc'
 Ok 'asks for the code' (Wait-Text '6 הספרות'); Shot 1; Type-In 0 '12345'; Press; Ok 'too short a code is noticed' (Wait-Text 'בדיוק 6'); Type-In 0 '111111'; Press; Ok 'a wrong code is noticed' (Wait-Text 'לא התקבל'); Shot 2
-Type-In 0 '123 456'; Press; Ok 'asks for the password of the kiosk' (Wait-Text 'הסיסמה של הקיוסק'); Shot 3a; Press; Ok 'an empty one is noticed' (Wait-Text 'עוד לא כתבת'); Type-In 0 'wrong'; Press; Ok 'a wrong one is noticed, with the answer of the kiosk' (Wait-Text 'לא התקבלה.*Please login'); Shot 3b
-Type-In 0 $Secret; Shot 3c; Press; Ok 'installed' (Wait-Text 'השלט מותקן'); Shot 3; Ok 'the password is not left in the window or in a file' (-not ((Texts) -match 'ab\+c') -and -not (Get-ChildItem $Folder -Recurse -File | Where-Object { $_.Length -lt 1MB } | Select-String -SimpleMatch 'ab+c' -Quiet)); Say ('   ' + (Texts)); $l = Log; $l | ForEach-Object { Say "      $_" }
+Type-In 0 '123 456'; Press; Ok 'asks for the password of the kiosk' (Wait-Text 'הסיסמה של הקיוסק'); Shot 3a; Press; Ok 'an empty one is noticed' (Wait-Text 'עוד לא כתבת'); Type-In 0 'wrong'; Press; Ok 'a wrong one is noticed, with the answer of the kiosk' (Wait-Text '(?s)לא התקבלה.*Please login'); Shot 3b
+Type-In 0 $Secret; Shot 3c; Press; Ok 'installed' (Wait-Text 'השלט מותקן'); Shot 3; $left = @(Get-ChildItem $Folder -Recurse -File | Where-Object { $_.Extension -ne '.exe' -and [IO.File]::ReadAllText($_.FullName).Contains('ab+c') } | ForEach-Object { $_.Name }); Ok 'the password is not left in the window or in a file' (-not ((Texts) -match 'ab\+c') -and -not $left.Count) "$left"; Say ('   ' + (Texts)); $l = Log; $l | ForEach-Object { Say "      $_" }
 Ok 'lets the app update itself' ([bool]($l -match 'REQUEST_INSTALL_PACKAGES allow')); Ok 'the network installation is closed at the end' ($l[-1] -match 'adb_wifi_enabled 0'); Ok 'keeps the other service' ((Get-Content C:\fake\list) -eq "com.other/com.other.Svc:$S"); Ok 'never touches the phone' (-not ($l | Where-Object { $_ -match 'R5CX' -and $_ -notmatch 'getprop' })); Press; Finish $p
 
 Say '== the stick is not found by itself'
 $p = Start-It C:\fake\START-test.cmd 'nomdns'
 $null = Wait-Text '6 הספרות'; Type-In 0 '123456'; Press; Ok 'asks for the address' (Wait-Text 'IP address &? ?Port'); Shot 4; Type-In 0 '123456'; Type-In 1 '10.0.0.22:37123'; Press; Ok 'asks for the second number' (Wait-Text 'עוד מספר אחד' 60); Shot 5
-Type-In 0 '10.0.0.22:41234'; Press; $null = Wait-Text 'הסיסמה של הקיוסק'; Skip-It; Ok 'the password can be skipped, and says what that means' (Wait-Text 'השלט מותקן.*בלי הסיסמה'); Shot 5b; Ok 'switched on' ((Get-Content C:\fake\list) -eq $S); Press; Finish $p
+Type-In 0 '10.0.0.22:41234'; Press; $null = Wait-Text 'הסיסמה של הקיוסק'; Skip-It; Ok 'the password can be skipped, and says what that means' (Wait-Text '(?s)השלט מותקן.*בלי הסיסמה'); Shot 5b; Ok 'switched on' ((Get-Content C:\fake\list) -eq $S); Press; Finish $p
 
 Say '== already connected before, and the switch is refused'
 $p = Start-It C:\fake\START-test.cmd 'stubborn' 'on'
@@ -67,10 +67,10 @@ Ok 'no code needed, and says how to switch it on' (Wait-Text 'צריך להדל�
 
 Say '== the evening case: version 1 is on the stick, this computer is already known to it'
 [IO.File]::WriteAllText('C:\fake\installed', 'yes'); $p = Start-It C:\fake\START-test.cmd 'mdns' 'on' $S
-Ok 'no code needed, straight to the password' (Wait-Text 'הסיסמה של הקיוסק'); Type-In 0 $Secret; Press; Ok 'updated, without a new scan' (Wait-Text 'השלט מעודכן.*אין צורך לסרוק'); Shot 8; Ok 'the service was left as it is' (-not ((Log) -match 'settings put secure enabled')); Press; Finish $p
+Ok 'no code needed, straight to the password' (Wait-Text 'הסיסמה של הקיוסק'); Type-In 0 $Secret; Press; Ok 'updated, without a new scan' (Wait-Text '(?s)השלט מעודכן.*אין צורך לסרוק'); Shot 8; Ok 'the service was left as it is' (-not ((Log) -match 'settings put secure enabled')); Press; Finish $p
 Say '== the kiosk does not answer'
 $p = Start-It C:\fake\START-test.cmd 'deaf' 'on' $S
-$null = Wait-Text 'הסיסמה של הקיוסק'; Type-In 0 $Secret; Press; Ok 'says so' (Wait-Text 'לא ענה לבדיקה'); Shot 9; Skip-It; Ok 'and goes on' (Wait-Text 'השלט מעודכן.*בלי הסיסמה'); Press; Finish $p; Remove-Item C:\fake\installed
+$null = Wait-Text 'הסיסמה של הקיוסק'; Type-In 0 $Secret; Press; Ok 'says so' (Wait-Text 'לא ענה לבדיקה'); Shot 9; Skip-It; Ok 'and goes on' (Wait-Text '(?s)השלט מעודכן.*בלי הסיסמה'); Press; Finish $p; Remove-Item C:\fake\installed
 
 Say '== closed in the middle'
 $p = Start-It C:\fake\START-test.cmd 'nomdns'

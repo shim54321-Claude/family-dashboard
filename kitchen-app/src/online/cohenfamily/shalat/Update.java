@@ -24,10 +24,22 @@ final class Update {
             StringBuilder sum = new StringBuilder();
             for (byte b : MessageDigest.getInstance("SHA-256").digest(apk)) sum.append(String.format("%02x", b));
             if (!sum.toString().equalsIgnoreCase(v.getString("sha256"))) throw new IOException("הקובץ לא תקין");
+            // Android or Google may ask about it on the screen, and a locked kiosk would throw the question out
+            Kiosk.look(c);
+            if (Boolean.TRUE.equals(Kiosk.locked)) {
+                Store.lockAgain(c, true);
+                Kiosk.lock(c, false);
+            }
             install(c, apk, told);
         } catch (Exception e) {
+            lockAgain(c);
             told.say(false, "העדכון נכשל: " + e.getMessage());
         }
+    }
+
+    /** Runs after a failure, and after a success when the new version starts. */
+    static void lockAgain(Context c) {
+        if (Store.lockAgain(c) && Kiosk.lock(c, true)) Store.lockAgain(c, false);
     }
 
     private static void install(final Context c, byte[] apk, final Listener told) throws IOException {
@@ -57,15 +69,15 @@ final class Update {
 
     /** Android reports here how the installation went. After a success this process is already replaced. */
     public static final class Result extends BroadcastReceiver {
-        @Override public void onReceive(Context c, Intent i) {
+        @Override public void onReceive(final Context c, Intent i) {
             Listener told = told_;
             int status = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -99);
             if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent ask = i.getParcelableExtra(Intent.EXTRA_INTENT);
                 if (ask != null) c.startActivity(ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                if (told != null) told.say(true, "מופיעה שאלה על המסך. אשר אותה עם החיצים ו-OK");
-            } else if (status != PackageInstaller.STATUS_SUCCESS && told != null) {
-                told.say(false, "העדכון נכשל: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+            } else if (status != PackageInstaller.STATUS_SUCCESS) {
+                new Thread("lock-again") { @Override public void run() { lockAgain(c); } }.start();
+                if (told != null) told.say(false, "העדכון נכשל: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
             }
         }
     }

@@ -29,6 +29,11 @@ final class Store {
         return b.toString();
     }
 
+    /** The kiosk was unlocked only for replacing the app, and has to be locked again. */
+    static boolean lockAgain(Context c) { return prefs(c).getBoolean("lock", false); }
+
+    static void lockAgain(Context c, boolean on) { prefs(c).edit().putBoolean("lock", on).commit(); }
+
     static String kioskPassword(Context c) { return prefs(c).getString("kiosk", ""); }
 
     static void kioskPassword(Context c, String p) { prefs(c).edit().putString("kiosk", p).commit(); }
