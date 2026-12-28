@@ -4,11 +4,15 @@ on:
     branches: [kitchen-app]
 permissions:
   contents: write
+env:
+  # [final] = the files are already on the family's site, and they are the ones to test
+  PAGE: ${{ contains(github.event.head_commit.message, '[final]') && 'https://g.cohen-family.online/kitchen-test/' || '' }}
+  APPURL: ${{ contains(github.event.head_commit.message, '[final]') && 'https://g.cohen-family.online/kitchen-app/shalat.apk' || format('https://raw.githubusercontent.com/{0}/{1}/kitchen-app/shalat.apk', github.repository, github.sha) }}
 jobs:
   tv:
     if: contains(github.event.head_commit.message, '[tv]')
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +25,8 @@ jobs:
         run: |
           set -o pipefail
           keytool -genkeypair -keystore /tmp/t.jks -storepass test123 -alias s -keyalg RSA -keysize 2048 -validity 99 -dname CN=t
-          { kitchen-app/build.sh kitchen-test/index.html /tmp/t.jks test123 apk/shalat.apk && kitchen-app/ci/dummy/build.sh "$PWD/apk"; } 2>&1 | tee out/build.txt
+          export BASE=http://127.0.0.1:8123/
+          { kitchen-app/build.sh kitchen-test/index.html /tmp/t.jks test123 apk/shalat.apk && CODE=3 kitchen-app/build.sh kitchen-test/index.html /tmp/t.jks test123 apk/shalat3.apk && kitchen-app/ci/dummy/build.sh "$PWD/apk"; } 2>&1 | tee out/build.txt
       - name: Let the emulator use the hardware
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -46,7 +51,7 @@ jobs:
   menus:
     if: contains(github.event.head_commit.message, '[menus]')
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4

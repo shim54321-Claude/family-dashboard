@@ -2,23 +2,31 @@ package online.cohenfamily.shalat;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.provider.Settings;
+import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** The only screen: turn the remote on, and scan the code with the phone. */
+/** The only screen: turn the remote on and scan the code with the phone, or show a channel. */
 public final class MainActivity extends Activity {
     private static final int BACK = 0xFF18211E, CARD = 0xFF24302C, TEXT = 0xFFF1F4F2, SOFT = 0xFFB5C2BC, GOLD = 0xFFF3B54A;
 
+    /** The screen while it is in front, for the service. */
+    static volatile MainActivity now;
+
     private final Handler clock = new Handler();
+    private Live live;
     private TextView step, title, text;
     private Button main, renew;
     private QrView qr;
@@ -48,7 +56,14 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(dp(300), dp(300));
         q.setMarginStart(dp(48));
         root.addView(qr, q);
-        setContentView(root);
+        FrameLayout all = new FrameLayout(this), box = new FrameLayout(this);
+        box.setBackgroundColor(Color.BLACK);
+        box.setVisibility(View.GONE);
+        all.addView(root, new FrameLayout.LayoutParams(-1, -1));
+        all.addView(box, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(all);
+        live = new Live(this, box);
+        password(getIntent());
 
         main.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -71,14 +86,61 @@ public final class MainActivity extends Activity {
         });
     }
 
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        password(i);
+    }
+
+    /** The installer on the laptop hands over Fully's password once. It is kept only on this stick. */
+    private void password(Intent i) {
+        String p = i == null ? null : i.getStringExtra("kiosk");
+        if (p == null) return;
+        i.removeExtra("kiosk");
+        try {
+            Store.kioskPassword(this, new String(Base64.decode(p, Base64.URL_SAFE), "UTF-8"));
+        } catch (Exception e) {
+            return;
+        }
+        Kiosk.state = "new";
+        RemoteService s = RemoteService.live;
+        if (s != null) s.look();
+    }
+
     @Override protected void onResume() {
         super.onResume();
+        now = this;
+        takeLive();
         tick();
     }
 
     @Override protected void onPause() {
+        if (now == this) now = null;
         clock.removeCallbacksAndMessages(null);
         super.onPause();
+    }
+
+    /** The board or another app covered the channel: end it, so no sound stays behind. */
+    @Override protected void onStop() {
+        super.onStop();
+        if (!live.on()) return;
+        live.stop("הלוח חזר לפני שהשידור התחיל");
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        finish();
+    }
+
+    @Override public void onBackPressed() {
+        if (live.on()) board(); else super.onBackPressed();
+    }
+
+    boolean touchMiddle() { return live.touchMiddle(); }
+
+    /** Opens the channel that the phone asked for, if it asked for one. */
+    void takeLive() {
+        String want = RemoteService.wantLive, id = RemoteService.wantId;
+        if (want == null) return;
+        RemoteService.wantLive = null;
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        live.open(want, id);
     }
 
     private void tick() {

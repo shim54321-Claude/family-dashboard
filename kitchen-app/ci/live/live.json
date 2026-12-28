@@ -1,0 +1,7 @@
+{"channels":[
+{"id":"kan11","name":"כאן 11","url":"http://127.0.0.1:8123/kan.html"},
+{"id":"keshet12","name":"ערוץ 12","url":"http://127.0.0.1:8123/mako.html"},
+{"id":"reshet13","name":"ערוץ 13","url":"http://127.0.0.1:8123/ad13.html"},
+{"id":"now14","name":"ערוץ 14","url":"http://127.0.0.1:8123/none.html"},
+{"id":"hinuchit","name":"כאן חינוכית","url":"http://127.0.0.1:8123/kan.html?stationId=4471"},
+{"id":"makan33","name":"מכאן 33","url":"http://127.0.0.1:8123/gone.html"}]}
