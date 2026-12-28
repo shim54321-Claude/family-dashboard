@@ -5,6 +5,7 @@ import { PASS, b64, FULLY, fully, state, live } from './kiosk-lib.mjs';
 function screen(){ sh('shell','uiautomator','dump','/sdcard/u.xml'); const x=run('adb',['exec-out','cat','/sdcard/u.xml']), stack=[]; let f=null; const all=[];
   for(const m of x.matchAll(/<node ([^>]*?)(\/?)>|<\/node>/g)){ if(m[0]==='</node>'){ stack.pop(); continue; } const n={text:(m[1].match(/ text="([^"]*)"/)||[,''])[1],focus:/ focused="true"/.test(m[1]),in:[]}; if(n.text){ all.push(n.text); for(const p of stack) p.in.push(n.text); } if(n.focus) f=n; if(!m[2]) stack.push(n); }
   return {all,focus:f?[f.text,...f.in].filter(Boolean).join(' / '):''}; }
+if(process.env.ONLYUPDATE) await sleep(150000); // Google's own check starts only a few minutes after the TV does
 sh('shell','monkey','-p',FULLY,'-c','android.intent.category.LAUNCHER','1'); await sleep(2500); fully('cmd=unlockKiosk'); await sleep(2500); open(); await sleep(5000); const key=scan('u1-scan'); if(!key){ ok('scan',false); await end(); } await join(key); await hello(); open('--es','kiosk',b64(PASS)); await sleep(2500); await cmd('board'); let a=await cmd('lock'); await hello(); ok('ready: version 2, locked',a&&a.ok&&L.beat.v===2&&L.beat.locked===true,state());
 await part('replaces itself with a newer version',async()=>{
   const t=Date.now(), time=()=>((Date.now()-t)/1000).toFixed(1)+' s', up=cmd('update',{most:120000}); let v=null, asked=0, keysUsed=[];

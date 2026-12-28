@@ -15,11 +15,14 @@ final class Update {
     interface Listener { void say(boolean ok, String note); }
 
     private static volatile Listener told_;
+    /** An installation is under way, and maybe a question about it is on the screen. */
+    private static volatile boolean waiting;
 
     static void run(final Context c, final Listener told) {
+        waiting = true;
         try {
             JSONObject v = new JSONObject(Web.text(Store.BASE + "version.json"));
-            if (v.getInt("v") <= RemoteService.VERSION) { told.say(true, "כבר מעודכן"); return; }
+            if (v.getInt("v") <= RemoteService.VERSION) { waiting = false; told.say(true, "כבר מעודכן"); return; }
             byte[] apk = Web.bytes(Store.BASE + v.getString("apk"), 8000000);
             StringBuilder sum = new StringBuilder();
             for (byte b : MessageDigest.getInstance("SHA-256").digest(apk)) sum.append(String.format("%02x", b));
@@ -44,8 +47,12 @@ final class Update {
         }
     }
 
+    /** The service has started: maybe as the new version, maybe only again while the question is still on the screen. */
+    static void started(Context c) { if (!waiting) lockAgain(c); }
+
     /** Runs after a failure, and after a success when the new version starts. */
     static void lockAgain(Context c) {
+        waiting = false;
         if (Store.lockAgain(c) && Kiosk.lock(c, true)) Store.lockAgain(c, false);
     }
 

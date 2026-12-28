@@ -54,7 +54,7 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         connect();
         // after the stick slept the old connection only looks open
         if (first) registerReceiver(awake, new IntentFilter(Intent.ACTION_SCREEN_ON));
-        jobs.execute(new Runnable() { @Override public void run() { Update.lockAgain(RemoteService.this); } });
+        jobs.execute(new Runnable() { @Override public void run() { Update.started(RemoteService.this); } });
         look();
     }
 
