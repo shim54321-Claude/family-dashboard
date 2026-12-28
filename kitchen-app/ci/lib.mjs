@@ -18,7 +18,7 @@ export async function join(key){ if(ch) await db.removeChannel(ch); L.beat=null;
   await new Promise((r,j)=>{ ch.subscribe(s=>{ if(s==='SUBSCRIBED') r(); else log('phone line',s); }); setTimeout(()=>j(new Error('phone could not join')),20000); }); }
 export const say=(event,payload)=>ch.send({type:'broadcast',event,payload});
 export async function hello(tries=20){ for(let i=0;i<tries;i++){ L.beat=null; await say('hello',{}); for(let k=0;k<10&&!L.beat;k++) await sleep(150); if(L.beat) return L.beat; } return null; }
-let n=0; export async function cmd(name,{exp=0,arg,most=14000}={}){ const id='t'+(++n)+Math.random().toString(36).slice(2,8), t0=Date.now(); const p=new Promise(r=>{ acks.set(id,r); setTimeout(()=>r(null),most); }); await say('cmd',{id,name,arg,exp}); const a=await p; return a&&{...a,ms:Date.now()-t0}; }
+let n=0; export async function cmd(name,{exp=0,arg,text,most=14000}={}){ const id='t'+(++n)+Math.random().toString(36).slice(2,8), t0=Date.now(); const p=new Promise(r=>{ acks.set(id,r); setTimeout(()=>r(null),most); }); await say('cmd',{id,name,arg,text,exp}); const a=await p; return a&&{...a,ms:Date.now()-t0}; }
 export const J=a=>a?`${a.ok?'yes':'no'} ${a.step==='done'?'':a.step+' '}"${a.note}" ${a.ms} ms`:'no answer';
 export const keys=()=>sh('logcat','-d','-s','DUMMY:I').split('\n').filter(l=>l.includes('DUMMY')).map(l=>l.replace(/^.*DUMMY *: /,'').trim());
 export const clear=()=>sh('logcat','-b','main','-c');

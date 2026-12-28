@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -71,6 +72,7 @@ public final class RemoteService extends AccessibilityService implements Line.Li
     /** The kiosk may have been locked while something else was already in front, or may not have answered in time. */
     private final Runnable patrol = new Runnable() {
         @Override public void run() {
+            if (BOARD.equals(front) && !coming()) allow("", false);
             guard();
             main.postDelayed(this, 15000);
         }
@@ -183,24 +185,25 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         if (name.length() == 0 || name.equals(front)) return;
         front = name;
         if (name.equals(allowed)) came = true;
-        else if (name.equals(BOARD) && came) allow("");
+        else if (name.equals(BOARD) && (came || !coming())) allow("", false);
         guard();
         if (hasPhone()) beat();
     }
 
-    /** The phone opened this app. Nothing = from now on only the board. */
-    private void allow(String app) {
-        came = app.length() > 0 && app.equals(front);
+    /** The phone opened this app. Nothing = from now on only the board. An app that is in front may be asked to start afresh, on another page. */
+    private void allow(String app, boolean afresh) {
+        came = !afresh && app.length() > 0 && app.equals(front);
         allowedAt = System.currentTimeMillis();
         if (app.equals(allowed)) return;
         allowed = app;
         Store.opened(this, app);
     }
 
+    /** The phone has just asked for an app, and it is on its way up. */
+    private boolean coming() { return allowed.length() > 0 && !came && System.currentTimeMillis() - allowedAt < 12000; }
+
     private boolean may(String app) {
-        return app.length() == 0 || app.equals(BOARD) || app.equals(allowed)
-                // the phone has just asked for another app, and it is on its way up
-                || allowed.length() > 0 && !came && System.currentTimeMillis() - allowedAt < 12000
+        return app.length() == 0 || app.equals(BOARD) || app.equals(allowed) || coming()
                 // the installer shows the code to scan
                 || app.equals(getPackageName()) && System.currentTimeMillis() - MainActivity.installed < 180000;
     }
@@ -224,9 +227,9 @@ public final class RemoteService extends AccessibilityService implements Line.Li
                         if (mine != turn || !who.equals(front) || may(who)) return;
                         closed++;
                         turn++;
-                        allow("");
+                        allow("", false);
                         quiet();
-                        bring();
+                        bring(true);
                     }
                 });
             }
@@ -257,12 +260,12 @@ public final class RemoteService extends AccessibilityService implements Line.Li
                 if (event.equals("hello")) {
                     beat();
                     if (System.currentTimeMillis() - Kiosk.at > 12000) look();
-                } else if (event.equals("cmd")) command(d.optString("id"), d.optString("name"), d.optString("arg"), d.optLong("exp"));
+                } else if (event.equals("cmd")) command(d.optString("id"), d.optString("name"), d.optString("arg"), d.optString("text"), d.optLong("exp"));
             }
         });
     }
 
-    private void command(final String id, String name, String arg, long exp) {
+    private void command(final String id, String name, String arg, String text, long exp) {
         if (id.length() == 0 || id.length() > 40 || seen.put(id, true) != null) return;
         // a press that arrives late is dropped: running it now would press something else
         if (exp > 0 && System.currentTimeMillis() > exp) { ack(id, "late", false, ""); return; }
@@ -297,11 +300,16 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         }
         else if (name.equals("netflix")) open(id, NETFLIX, "", "נפתח");
         else if (name.equals("kanbox")) open(id, KANBOX, "", "נפתח");
-        else if (name.equals("app")) listed(id, arg);
+        else if (name.equals("app")) listed(id, arg, null);
+        else if (name.equals("find")) listed(id, arg, text.trim());
     }
 
-    /** Opens an app from the family's list. Only from the list, so that a phone link that got lost cannot open the settings. */
-    private void listed(final String id, final String want) {
+    /**
+     * Opens an app from the family's list. Only from the list, so that a phone link that got lost cannot open the settings.
+     * With a text it opens the app on that text: the list says how, and {q} in it is the place of the text.
+     */
+    private void listed(final String id, final String want, final String text) {
+        if (text != null && (text.length() == 0 || text.length() > 100)) { ack(id, "done", false, "לא נכתב מה לחפש"); return; }
         site.execute(new Runnable() {
             @Override public void run() {
                 JSONObject a = null;
@@ -310,13 +318,13 @@ public final class RemoteService extends AccessibilityService implements Line.Li
                     // a line that was added a moment ago is not in the copy that is kept here
                     for (long age = 600000; a == null && age >= 0; age -= 600000) {
                         JSONObject all = Lists.get(age);
-                        a = Lists.find(all, "apps", want);
-                        if (a == null) a = Lists.find(all, "channels", want);
+                        a = Lists.find(all, text == null ? "apps" : "find", want);
+                        if (a == null && text == null) a = Lists.find(all, "channels", want);
                     }
                 } catch (IOException e) {
                     why = "רשימת האפליקציות לא נטענה";
                 }
-                final String app = a == null ? "" : a.optString("app"), uri = a == null ? "" : a.optString("intent"), no = why;
+                final String app = a == null ? "" : a.optString("app"), uri = a == null ? "" : text == null ? a.optString("intent") : a.optString("intent").replace("{q}", Uri.encode(text)), no = why;
                 main.post(new Runnable() {
                     @Override public void run() { if (app.length() == 0) ack(id, "done", false, no); else open(id, app, uri, "נפתח"); }
                 });
@@ -386,7 +394,7 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         }
         final Intent i = exact == null ? plain : exact;
         final int mine = next();
-        allow(app);
+        allow(app, exact != null);
         if (exact == null && app.equals(front)) { ack(id, "done", true, done); return; }
         ack(id, "got", true, "");
         jobs.execute(new Runnable() {
@@ -416,7 +424,7 @@ public final class RemoteService extends AccessibilityService implements Line.Li
                 if (front.length() == 0 && gone > 2000) front = app;
                 if (app.equals(front)) { ack(id, "done", true, done); return; }
                 if (mine != turn) { ack(id, "done", false, REPLACED); return; }
-                if (gone > 10000) { ack(id, "done", false, "לא עלה על המסך"); allow(""); guard(); return; }
+                if (gone > 10000) { ack(id, "done", false, "לא עלה על המסך"); allow("", false); guard(); return; }
                 if (gone > 2500 && !asked) { asked = true; ask(app); }
                 if (again != null && tries == 0 && gone > 3500) {
                     tries = 1;
@@ -434,9 +442,9 @@ public final class RemoteService extends AccessibilityService implements Line.Li
     private void board(final String id, final boolean lock) {
         if (launch(BOARD) == null) { ack(id, "done", false, "Fully לא מותקן"); return; }
         final int mine = next();
-        allow("");
+        allow("", false);
         quiet();
-        bring();
+        bring(false);
         final String[] shut = {lock ? null : ""}; // nothing yet, "" = no complaint, or why it is not locked
         if (lock) jobs.execute(new Runnable() {
             @Override public void run() {
@@ -470,7 +478,8 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         }
     }
 
-    private void bring() {
+    /** Brings the board to the front. If nobody pressed for it, it comes a second time only while the kiosk is still locked. */
+    private void bring(final boolean guarding) {
         Intent i = launch(BOARD);
         if (i == null) return;
         final int mine = turn;
@@ -478,12 +487,24 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         final Intent back = i.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         go(back);
         // an app that was still on its way up may cover the board again
-        main.postDelayed(new Runnable() {
+        final Runnable again = new Runnable() {
             @Override public void run() {
                 if (mine != turn || BOARD.equals(front)) return;
                 go(back);
                 jobs.execute(new Runnable() { @Override public void run() { if (mine == turn) Kiosk.front(RemoteService.this); } });
                 ask(BOARD);
+            }
+        };
+        main.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (mine != turn || BOARD.equals(front)) return;
+                if (!guarding) { again.run(); return; }
+                jobs.execute(new Runnable() {
+                    @Override public void run() {
+                        Kiosk.look(RemoteService.this);
+                        if (Boolean.TRUE.equals(Kiosk.locked)) main.post(again);
+                    }
+                });
             }
         }, 2500);
     }
@@ -502,7 +523,7 @@ public final class RemoteService extends AccessibilityService implements Line.Li
     private void channel(final String id, String want) {
         if (!want.matches("[a-z0-9]{2,12}")) { ack(id, "done", false, "ערוץ לא מוכר"); return; }
         final int mine = next();
-        allow(getPackageName());
+        allow(getPackageName(), false);
         ack(id, "got", true, "");
         wantId = id;
         wantLive = want;
@@ -518,7 +539,7 @@ public final class RemoteService extends AccessibilityService implements Line.Li
 
             @Override public void run() {
                 if (mine != turn || wantLive == null) return;
-                if (tried) { wantLive = null; ack(id, "done", false, "מסך השידור לא נפתח"); allow(""); guard(); return; }
+                if (tried) { wantLive = null; ack(id, "done", false, "מסך השידור לא נפתח"); allow("", false); guard(); return; }
                 tried = true;
                 go(me);
                 main.postDelayed(this, 6000);

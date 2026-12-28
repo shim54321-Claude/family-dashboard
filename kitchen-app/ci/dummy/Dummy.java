@@ -5,8 +5,9 @@ public class Dummy extends Activity {
   @Override protected void onCreate(Bundle b){ super.onCreate(b); GridLayout g=new GridLayout(this); g.setColumnCount(4); g.setBackgroundColor(Color.rgb(20,30,60));
     for(int i=0;i<12;i++){ final int n=i; Button x=new Button(this); x.setText(getPackageName().replaceAll(".*\\.","")+" "+i); x.setTextSize(22); x.setOnClickListener(new View.OnClickListener(){ public void onClick(View v){ Log.i("DUMMY",getPackageName()+" CLICK "+n); }}); 
       x.setOnFocusChangeListener(new View.OnFocusChangeListener(){ public void onFocusChange(View v,boolean f){ if(f) Log.i("DUMMY",getPackageName()+" FOCUS "+n); }}); GridLayout.LayoutParams p=new GridLayout.LayoutParams(); p.width=400; p.height=200; g.addView(x,p); }
-    setContentView(g); film(getIntent()); }
-  @Override protected void onNewIntent(Intent i){ super.onNewIntent(i); film(i); }
+    setContentView(g); asked(getIntent()); film(getIntent()); }
+  @Override protected void onNewIntent(Intent i){ super.onNewIntent(i); asked(i); film(i); }
+  void asked(Intent i){ if(i!=null&&i.getData()!=null) Log.i("DUMMY",getPackageName()+" ASKED "+i.getAction()+" "+i.getData().getHost()+" "+i.getData().getPath()+" q="+i.getData().getQueryParameter("q")+" source="+i.getStringExtra("source")); }
   @Override public boolean dispatchKeyEvent(KeyEvent e){ if(e.getAction()==0) Log.i("DUMMY",getPackageName()+" KEY "+KeyEvent.keyCodeToString(e.getKeyCode())); return super.dispatchKeyEvent(e); }
   @Override protected void onResume(){ super.onResume(); Log.i("DUMMY",getPackageName()+" RESUME"); }
 
@@ -19,6 +20,9 @@ public class Dummy extends Activity {
     session.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PAUSE|PlaybackState.ACTION_PLAY).setState(PlaybackState.STATE_PLAYING,0,1f).build()); session.setActive(true);
     ((AudioManager)getSystemService(AUDIO_SERVICE)).requestAudioFocus(new AudioManager.OnAudioFocusChangeListener(){ public void onAudioFocusChange(int c){ Log.i("DUMMY","sound focus "+c); if(!key&&c<0) end("focus"); } },AudioManager.STREAM_MUSIC,AudioManager.AUDIOFOCUS_GAIN);
     sound.play(); Log.i("DUMMY",getPackageName()+" plays a film"); }
+
+  /** A screen saver. */
+  public static class Saver extends android.service.dreams.DreamService { @Override public void onAttachedToWindow(){ super.onAttachedToWindow(); setInteractive(false); setFullscreen(true); TextView v=new TextView(this); v.setText("screen saver"); v.setTextSize(60); setContentView(v); Log.i("DUMMY","screen saver is up"); } }
 
   /** A message that the TV itself, or another app, shows over the film for a few seconds. */
   public static class Note extends BroadcastReceiver { @Override public void onReceive(Context c,Intent i){ final Context a=c.getApplicationContext(); final WindowManager w=(WindowManager)a.getSystemService("window"); final FrameLayout f=new FrameLayout(a); f.setBackgroundColor(Color.rgb(150,60,20)); f.setFocusable(true); Button b=new Button(a); b.setText("battery low"); f.addView(b);

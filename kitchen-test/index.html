@@ -13,6 +13,7 @@
      הטלפון מתחבר אליה בסריקת הקוד שהיא מציגה. המפתח שאחרי # לא כתוב בקוד, ובלעדיו הדף לא עושה כלום.
      רשימת הערוצים: kitchen-app/live.json. אין גישה למסד הנתונים.
      עם אפליקציה מגרסה 1 הערוצים, השחרור והקוד כבויים, וכל השאר עובד כמו קודם.
+     חיפוש בנטפליקס הוא בדיקה: השם נשלח לוויקינתונים, מאגר פתוח, ומשם מגיע מספר הסרט בנטפליקס.
      קוד היציאה מהקיוסק עובר מהטלפון לסטיק ולא נשמר ולא מוצג בשום מקום, גם לא ברשימת הלחיצות.
      ============================================================ -->
 <style>
@@ -51,7 +52,7 @@ body{background:var(--bg);color:var(--ink);font:17px/1.45 var(--body);-webkit-te
 .keys button:active{transform:scale(.97)}
 .keys button.wait{border-color:#E2A13B;box-shadow:0 0 0 3px #F3D9A6}
 .keys button:disabled{opacity:.38;cursor:default;transform:none}
-.keys button:focus-visible,#news button:focus-visible,#copy:focus-visible,#pin button:focus-visible,#pin input:focus-visible{outline:3px solid #2F5F96;outline-offset:2px}
+.keys button:focus-visible,#news button:focus-visible,#copy:focus-visible,#pin button:focus-visible,#pin input:focus-visible,#find button:focus-visible,#find input:focus-visible{outline:3px solid #2F5F96;outline-offset:2px}
 .keys svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 /* החיצים באמצע, הקול מימין, אחורה משמאל */
 .pad{grid-column:1/-1;display:grid;grid-template-columns:72px 1fr 72px;gap:12px;align-items:stretch}
@@ -74,6 +75,21 @@ body{background:var(--bg);color:var(--ink);font:17px/1.45 var(--body);-webkit-te
 #pin button{min-height:52px;border:1.5px solid var(--ink);border-radius:14px;background:transparent;color:var(--ink);font:800 17px/1.2 var(--head);cursor:pointer}
 #pin button[type=submit]{background:var(--ink);color:#fff}
 #pin button:disabled{opacity:.45}
+#find{margin-top:24px}
+#find h2{display:flex;align-items:center;gap:10px;font:800 20px/1.2 var(--head)}
+#find h2 small{padding:3px 10px;border-radius:99px;background:#FBEFD9;font:700 15px/1.3 var(--body)}
+#find form{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:10px}
+#find input{width:100%;min-height:52px;padding:0 14px;border:1.5px solid #9AA8A0;border-radius:14px;background:#fff;color:var(--ink);font:600 18px/1.2 var(--body);-webkit-appearance:none;appearance:none}
+#find button{min-height:48px;padding:0 16px;border:1.5px solid var(--ink);border-radius:14px;background:transparent;color:var(--ink);font:800 16px/1.2 var(--head);cursor:pointer}
+#find form button{background:var(--ink);color:#fff}
+#find button:disabled{opacity:.45}
+#findSay{margin-top:10px;font-weight:700}
+#saw{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#found{list-style:none}
+#found li{padding:12px 0;border-top:1px solid var(--line)}
+#found b{display:block;font-weight:800}
+#found span{color:var(--soft)}
+#found div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 #pinSay{font-weight:700}
 #pinSay.good{color:var(--ok)}#pinSay.bad{color:var(--bad)}
 #news{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:#DCEFE3}
@@ -139,6 +155,14 @@ body{background:var(--bg);color:var(--ink);font:17px/1.45 var(--body);-webkit-te
     <p id="pinSay" role="status"></p>
     <div><button type="submit" id="pinGo">להחליף את הקוד</button><button type="button" id="pinShut">סגירה</button></div>
   </form>
+  <section id="find" hidden>
+    <h2>חיפוש בנטפליקס <small>בדיקה</small></h2>
+    <p>כותבים או מכתיבים שם של סרט או סדרה, ובוחרים מהרשימה.</p>
+    <form id="findForm" autocomplete="off"><input id="findText" type="search" enterkeyhint="search" maxlength="80" aria-label="שם של סרט או סדרה"><button type="submit" id="findGo">לחפש</button></form>
+    <p id="findSay" role="status" hidden></p>
+    <div id="saw" hidden><button type="button">על מה שבחרתי</button><button type="button">על המסך הראשי</button><button type="button">על משהו אחר</button></div>
+    <ol id="found"></ol>
+  </section>
   <section id="res" hidden>
     <h2>מה קרה בכל לחיצה</h2>
     <ol id="log"></ol>
@@ -157,9 +181,9 @@ const SUPA_MOD='https://esm.sh/@supabase/supabase-js@2';
 const HOME='../kitchen-app/';                                             /* שם נמצאות רשימת הערוצים והגרסה האחרונה */
 
 const NAMES={netflix:'נטפליקס',kanbox:'כאן BOX',volup:'קול חזק יותר',voldown:'קול חלש יותר',board:'חזרה ללוח',
-  up:'למעלה',down:'למטה',left:'שמאלה',right:'ימינה',ok:'OK',back:'אחורה',unlock:'שחרר מסך',code:'החלפת קוד היציאה',update:'עדכון האפליקציה'};
+  up:'למעלה',down:'למטה',left:'שמאלה',right:'ימינה',ok:'OK',back:'אחורה',unlock:'שחרר מסך',code:'החלפת קוד היציאה',find:'חיפוש בנטפליקס',update:'עדכון האפליקציה'};
 const ARROWS=['up','down','left','right','ok'];
-const SINCE={live:2,app:2,unlock:2,update:2,code:3};                       /* מאיזו גרסה האפליקציה שבסטיק יודעת כל דבר */
+const SINCE={live:2,app:2,unlock:2,update:2,code:3,find:3};                /* מאיזו גרסה האפליקציה שבסטיק יודעת כל דבר */
 const FRONT={'de.ozerov.fully':'board','com.netflix.ninja':'netflix','com.applicaster.il.ch1':'kanbox','online.cohenfamily.shalat':'helper'};
 const VIEWS={board:'הלוח',kanbox:'כאן BOX',netflix:'נטפליקס',helper:'מסך החיבור',other:'משהו אחר'};
 const REPLACED='הוחלף בלחיצה אחרת';
@@ -232,7 +256,7 @@ function startPhone(KEY){
   }
 
   /* ---- לחיצה ---- */
-  async function ask(name,arg,t0){
+  async function ask(name,arg,t0,text){
     const quick=isNav(name), slow=name==='live'?60000:name==='update'?150000:0;
     while(!up()){ if(performance.now()-t0>(quick?2500:10000)) return {ok:false,note:'הטלפון לא מחובר'}; await wait(80); }
     return new Promise(done=>{
@@ -243,27 +267,27 @@ function startPhone(KEY){
         else if(a.step==='late') end({ok:false,note:'הגיע מאוחר מדי ולא בוצע'});
         else if(a.step==='done') end({ok:!!a.ok,note:String(a.note||'').slice(0,name==='live'?320:120)});
       });
-      line.say('cmd',{id,name,...(arg?{arg}:{}),exp:beat?Date.now()-skew+(quick?3000:10000):0});
+      line.say('cmd',{id,name,...(arg?{arg}:{}),...(text?{text}:{}),exp:beat?Date.now()-skew+(quick?3000:10000):0});
       if(slow) setTimeout(()=>{ if(!got) end({ok:false,note:'אין תשובה'}); },12000);
       setTimeout(()=>end({ok:false,note:got?'התקבל, ואין המשך':'אין תשובה'}),slow||(quick?4000:14000));
       /* אחרי עדכון האפליקציה עולה מחדש, ולכן הסימן להצלחה הוא מספר הגרסה */
       if(name==='update'){ const to=newest, t=setInterval(()=>{ if(!waiting.has(id)) clearInterval(t); else if(version()>=to) end({ok:true,note:'עודכן לגרסה '+version()}); },300); }
     });
   }
-  async function press(name,arg=''){
+  async function press(name,arg='',text='',title=''){
     const t0=performance.now(), from=onScreen(), tag=name==='code'?name:name+arg, kind=isNav(name)?'nav':isVol(name)?'vol':tag;  /* הקוד עצמו לא נרשם */
     let g=log[0];
     if(!(g&&(kind==='nav'||kind==='vol')&&g.kind===kind&&g.from===from&&Date.now()-g.t<30000))
-      log.unshift(g={kind,title:named(name,arg),from,where:viewName(from),at:new Date().toTimeString().slice(0,8),n:0,ok:0,bad:0,sum:0,max:0,note:'',why:''});
-    g.n++; g.title=named(name,arg); g.key=tag; g.t=Date.now(); keep(); paint();
-    const opens=['netflix','kanbox','app','board','live','back'].includes(name), mine=opens?++turn:0;
-    const r=await ask(name,arg,t0), ms=performance.now()-t0;
+      log.unshift(g={kind,title:title||named(name,arg),from,where:viewName(from),at:new Date().toTimeString().slice(0,8),n:0,ok:0,bad:0,sum:0,max:0,note:'',why:''});
+    g.n++; g.title=title||named(name,arg); g.key=tag; g.t=Date.now(); keep(); paint();
+    const opens=['netflix','kanbox','app','find','board','live','back'].includes(name), mine=opens?++turn:0;
+    const r=await ask(name,arg,t0,text), ms=performance.now()-t0;
     if(r.ok){ g.ok++; g.sum+=ms; g.max=Math.max(g.max,ms); g.note=r.note; }
     else if(r.note===REPLACED) g.skip=(g.skip||0)+1;
     else{ g.bad++; g.why=r.note; }
     /* אפליקציה שנפתחה והלוח קפץ חזרה מעליה: ככה זה נראה כשהקיוסק נעול ולא מרשה אותה */
-    if(r.ok&&['netflix','kanbox','app','live'].includes(name)) wait(5000).then(()=>{ if(mine===turn&&onScreen()==='board'){ g.ok--; g.bad++; g.why='נפתח, ואז הלוח חזר לבד'; keep(); paint(); } });
-    keep(); paint(); return r;
+    if(r.ok&&['netflix','kanbox','app','find','live'].includes(name)) wait(5000).then(()=>{ if(mine===turn&&onScreen()==='board'){ g.ok--; g.bad++; g.why='נפתח, ואז הלוח חזר לבד'; keep(); paint(); } });
+    keep(); paint(); return {...r,g};
   }
 
   /* ---- מה מוצג ---- */
@@ -273,7 +297,7 @@ function startPhone(KEY){
     if(g.n===1) return g.skip?[REPLACED,'']:g.ok?[(g.note?g.note+', ':'')+sec(g.sum),'good']:[g.why.split(' · ')[0],'bad'];
     return g.bad?[g.bad+' לא עבדו','bad']:[(g.kind==='vol'&&g.note?g.note+', ':'')+sec(g.sum/g.ok)+' בממוצע','good'];
   }
-  const detail=g=>[g.n>1&&g.bad&&g.why, g.n>1&&g.ok&&'הכי איטית '+sec(g.max), 'על המסך: '+g.where, g.n===1&&g.bad&&g.why.split(' · ').slice(1).join(' · ')].filter(Boolean).join(' · ');
+  const detail=g=>[g.saw&&'בטלוויזיה נפתח '+g.saw, g.n>1&&g.bad&&g.why, g.n>1&&g.ok&&'הכי איטית '+sec(g.max), 'על המסך: '+g.where, g.n===1&&g.bad&&g.why.split(' · ').slice(1).join(' · ')].filter(Boolean).join(' · ');
   function hint(){
     if(!fresh()) return '';
     if(version()<3) return 'הלחצנים האפורים יידלקו אחרי ההתקנה הבאה מהמחשב. כל השאר עובד כרגיל.';
@@ -300,6 +324,7 @@ function startPhone(KEY){
         :isNav(n)?view==='board'||live&&(n!=='ok'||beat.liveState==='playing')
         :n==='back'?view==='board':false;
     }
+    $('find').hidden=v<SINCE.find||gone.includes('netflix');
     $('news').hidden=!(v>1&&newest>v);
     $('newsText').textContent=log.some(g=>g.key==='update'&&open(g)>0)?'מתקין. אם מופיעה שאלה על המסך, בוחרים בה להתקין עם החיצים ו-OK':'יש גרסה חדשה לאפליקציה שבסטיק';
     const h=hint(); $('hint').hidden=!h; $('hint').textContent=h;
@@ -351,6 +376,31 @@ function startPhone(KEY){
     pinSay('מחליף…'); const r=await press('code',a);
     if(r.ok) $('pin1').value=$('pin2').value='';
     pinSay(r.ok?'הקוד הוחלף. כדי לוודא, צא מהלוח פעם אחת ליד הטלוויזיה עם הקוד החדש, ואז לחץ כאן "חזרה ללוח".':'הקוד לא הוחלף: '+r.note+'. הקוד הישן נשאר.',r.ok?'good':'bad');
+  });
+
+  /* ---- בדיקה: חיפוש בנטפליקס לפי שם. נטפליקס נפתחת על מספר הסרט שלה, והמספר נמצא לפי השם בוויקינתונים ---- */
+  const wiki=async q=>{ const r=await fetch('https://www.wikidata.org/w/api.php?format=json&origin=*&'+new URLSearchParams(q),{signal:AbortSignal.timeout(10000)}); if(!r.ok) throw new Error(r.status); return r.json(); };
+  async function titles(text){
+    const s=await wiki({action:'query',list:'search',srlimit:6,srsearch:'haswbstatement:P1874 '+text.replace(/["':|~*?!\\/()[\]{}<>=+-]+/g,' ')});
+    const ids=((s.query||{}).search||[]).map(x=>x.title).filter(x=>/^Q\d+$/.test(x)); if(!ids.length) return [];
+    const [e,...c]=await Promise.all([wiki({action:'wbgetentities',ids:ids.join('|'),props:'labels|descriptions',languages:'he|en'}),...ids.map(entity=>wiki({action:'wbgetclaims',entity,property:'P1874'}))]);
+    const say=o=>((o||{}).he||(o||{}).en||{}).value||'';
+    return ids.map((id,i)=>{ const x=(e.entities||{})[id]||{}, no=((c[i].claims||{}).P1874||[]).map(k=>((k.mainsnak||{}).datavalue||{}).value).find(v=>/^\d+$/.test(v)); return {no,name:say(x.labels),about:say(x.descriptions)}; }).filter(x=>x.no&&x.name);
+  }
+  let seek=0, shown=null;
+  const findSay=(t,ask)=>{ $('findSay').hidden=!t; $('findSay').textContent=t; $('saw').hidden=!ask; };
+  function choice(name,about,keys){
+    const li=document.createElement('li'), b=document.createElement('b'), s=document.createElement('span'), d=document.createElement('div'); b.textContent=name; s.textContent=about;
+    for(const [label,way,text] of keys){ const k=document.createElement('button'); k.type='button'; k.textContent=label; k.addEventListener('click',async()=>{
+      findSay('פותח…'); const r=await press('find',way,text,label+': '+(way==='words'?text:name)); shown=r.ok?r.g:null; findSay(r.ok?'נטפליקס נפתחה. על מה היא נפתחה בטלוויזיה?':'לא נפתח: '+r.note,r.ok); $('findSay').scrollIntoView({block:'nearest'}); }); d.append(k); }
+    li.append(b,s,d); return li;
+  }
+  $('saw').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!shown) return; shown.saw=b.textContent; keep(); paint(); findSay('נרשם. אפשר לנסות עוד שם.'); });
+  $('findForm').addEventListener('submit',async e=>{
+    e.preventDefault(); const text=$('findText').value.trim(), mine=++seek; if(!text) return; $('findText').blur(); $('found').replaceChildren(); findSay('מחפש…'); let list=null;
+    try{ list=await titles(text); }catch(x){} if(mine!==seek) return;
+    findSay(list===null?'החיפוש לא ענה. אפשר לנסות שוב.':list.length?'':'לא נמצא סרט בשם הזה. אפשר לנסות גם את השם באנגלית.');
+    $('found').replaceChildren(...(list||[]).map(x=>choice(x.name,x.about,[['לנגן','play',x.no],['לדף שלו','page',x.no]])),choice('לא ברשימה?','',[['לחפש בנטפליקס עצמה','words',text]]));
   });
 
   $('copy').addEventListener('click',async()=>{

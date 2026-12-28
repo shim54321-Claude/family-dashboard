@@ -3,6 +3,11 @@
     {"id": "disney", "name": "דיסני פלוס", "app": "com.disney.disneyplus"},
     {"id": "hbomax", "name": "HBO Max", "app": "com.wbd.stream"}
   ],
+  "find": [
+    {"id": "play", "app": "com.netflix.ninja", "intent": "intent://www.netflix.com/watch/{q}#Intent;scheme=https;action=android.intent.action.VIEW;component=com.netflix.ninja/.MainActivity;launchFlags=0x10808000;S.source=30;end"},
+    {"id": "page", "app": "com.netflix.ninja", "intent": "intent://www.netflix.com/title/{q}#Intent;scheme=https;action=android.intent.action.VIEW;component=com.netflix.ninja/.MainActivity;launchFlags=0x10808000;S.source=30;end"},
+    {"id": "words", "app": "com.netflix.ninja", "intent": "intent://www.netflix.com/search?q={q}#Intent;scheme=https;action=android.intent.action.VIEW;component=com.netflix.ninja/.MainActivity;launchFlags=0x10808000;S.source=30;end"}
+  ],
   "channels": [
     {"id": "kan11", "name": "כאן 11", "url": "https://www.kan.org.il/live/"},
     {"id": "keshet12", "name": "ערוץ 12", "url": "https://www.mako.co.il/mako-vod-live-tv/VOD-6540b8dcb64fd31006.htm"},
