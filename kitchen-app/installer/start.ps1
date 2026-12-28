@@ -105,6 +105,8 @@ try {
         $zip = Join-Path $Folder 'tools.zip'
         Get-File $ToolsUrl $zip
         Expand-Archive -LiteralPath $zip -DestinationPath $Folder -Force
+        $sign = Get-AuthenticodeSignature -LiteralPath $Adb
+        if ($sign.Status -ne 'Valid' -or $sign.SignerCertificate.Subject -notmatch 'O=Google LLC') { throw 'The tool is not signed by Google' }
     }
     $apk = Join-Path $Folder 'shalat.apk'
     Get-File $AppUrl $apk

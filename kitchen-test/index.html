@@ -89,7 +89,7 @@ body.tv{overflow:hidden;background:#0F1512}
 
 <main id="phone" hidden>
   <h1>שלט בדיקה למטבח</h1>
-  <div id="state" role="status"><i id="dot"></i><b id="stateBig">מתחבר…</b><i id="navDot"></i><b id="navBig"></b><span id="stateSmall"></span></div>
+  <div id="state" role="status"><i id="navDot" hidden></i><b id="navBig" hidden></b><i id="dot"></i><b id="stateBig">מתחבר…</b><span id="stateSmall"></span></div>
   <div class="keys" id="keys">
     <button type="button" data-do="kan11"><svg viewBox="0 0 40 40"><rect x="4" y="8" width="32" height="21" rx="4"/><path d="M14 35h12M17 24v-10l-3.500 2.500M26 24v-10l-3.500 2.500"/></svg>כאן 11</button>
     <button type="button" data-do="kanbox"><svg viewBox="0 0 40 40"><path d="M20 5l14 7v16l-14 7-14-7V12zM6 12l14 7 14-7M20 19v16"/></svg>כאן BOX</button>
@@ -374,7 +374,7 @@ function startPhone(){
     if(r.ok){ g.ok++; g.sum+=ms; g.max=Math.max(g.max,ms); g.note=r.note; }else{ g.bad++; g.why=r.note; }
     /* אפליקציה שנפתחה והלוח קפץ חזרה מעליה: ככה זה נראה כשהקיוסק נעול ולא מרשה אותה */
     if(r.ok&&(name==='netflix'||name==='kanbox')) clock(4000).then(()=>{ if(mine===turn&&onScreen()==='board'){ g.ok--; g.bad++; g.why='נפתח, ואז הלוח חזר לבד'; keep(); paint(); } });
-    g.before=g.via==='app'?before||(far.page.key&&!NAV.includes(real)&&!fresh('page')?'הדף שותק':''):'';
+    g.before=g.via==='app'?before||(far.page.beat&&!NAV.includes(real)&&!fresh('page')?'הדף שותק':''):'';
     keep(); paint();
   }
 
@@ -387,15 +387,17 @@ function startPhone(){
   }
   const detail=g=>[g.n>1&&g.bad&&g.why, g.n>1&&g.ok&&'הכי איטית '+sec(g.max), 'על המסך: '+(VIEWS[g.from]||'לא ידוע'),
     g.via&&'דרך '+(g.via==='app'?'האפליקציה':'הדף')+(g.before?' ('+g.before+')':'')].filter(Boolean).join(' · ');
-  function state(k,what){
-    const s=far[k], on=fresh(k), quiet=s.beat?Math.round((Date.now()-s.at)/1000):0;
-    return [on?'on':s.beat?'off':'', what+(on?'מחובר'+(k==='app'?'ים':''):s.beat?'אין תשובה כבר '+quiet+' שניות':'עוד לא מחובר'+(k==='app'?'ים':''))];
+  function state(k){
+    const s=far[k], who=k==='app'?'הסטיק':'דף הבדיקה';
+    if(fresh(k)) return ['on',k==='app'?'מחובר לסטיק':'דף הבדיקה מחובר'];
+    return s.beat?['off',who+' לא עונה כבר '+Math.round((Date.now()-s.at)/1000)+' שניות']:['',who+' עוד לא ענה'];
   }
+  /* הדף פתוח על המסך, או שהוא הדבר היחיד שהטלפון מכיר. כשהלוח הרגיל על המסך עובדים רק דרך האפליקציה */
+  const pageInUse=()=>!!far.page.key&&!!(far.page.beat||!far.app.key);
   function paint(){
     const view=onScreen(), beats=['app','page'].filter(fresh).map(k=>far[k].beat).filter(b=>b.vol>=0);
-    const rows=[['page','dot','stateBig','המסך: '],['app','navDot','navBig','החיצים: ']];
-    for(const [k,dot,text,what] of rows){
-      const show=!!far[k].key&&up(), [c,s]=state(k,what);
+    for(const [k,dot,text] of [['app','navDot','navBig'],['page','dot','stateBig']]){
+      const show=up()&&(k==='page'?pageInUse():!!far.app.key), [c,s]=state(k);
       $(dot).className=show?c:''; $(dot).hidden=$(text).hidden=!show; $(text).textContent=s;
     }
     if(!up()){ $('dot').hidden=$('stateBig').hidden=false; $('dot').className='off'; $('stateBig').textContent='הטלפון מתחבר…'; }
@@ -403,10 +405,10 @@ function startPhone(){
     for(const b of $('keys').querySelectorAll('button')){
       const n=b.dataset.do;
       b.classList.toggle('wait',log.some(g=>g.name===n&&g.n>g.ok+g.bad&&Date.now()-g.t>(isNav(n)||isVol(n)?600:0)&&Date.now()-g.t<25000));
-      b.disabled=n==='kan11'?!far.page.key:NAV.includes(n)?view==='board'||!(far.app.key||n==='back'&&view==='kan11'):false;
+      b.disabled=n==='kan11'?!pageInUse():NAV.includes(n)?view==='board'||!(far.app.key||n==='back'&&view==='kan11'):false;
     }
-    $('hint').hidden=!!(far.app.key&&far.page.key);
-    $('hint').textContent=!far.app.key?'החיצים יידלקו אחרי שמתקינים את האפליקציה בסטיק וסורקים את הקוד שהיא מציגה.':'כדי להפעיל גם את כאן 11, פותחים פעם אחת באותו דפדפן את הקישור הראשון מהשיחה.';
+    $('hint').hidden=!!far.app.key&&pageInUse();
+    $('hint').textContent=!far.app.key?'החיצים יידלקו אחרי שמתקינים את האפליקציה בסטיק וסורקים את הקוד שהיא מציגה.':'כאן 11 עובד רק כשדף הבדיקה פתוח גם על המסך.';
     $('res').hidden=!log.length;
     $('log').replaceChildren(...log.slice(0,12).map(g=>{
       const li=document.createElement('li'), b=document.createElement('b'), r=document.createElement('span'), s=document.createElement('span'), [x,c]=outcome(g);

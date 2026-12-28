@@ -41,7 +41,7 @@ def walk(tag,build,system,about,dev,wireless):
         for _ in range(7): key('DPAD_CENTER',.25)
     page(tag+'-4-after-7'); key('BACK',1.2); f=go(*dev); say('  ->',f); key('DPAD_CENTER',1.5); page(tag+'-5-developer')
     f=go(*wireless); say('  ->',f); shot(tag+'-6-wireless-row'); key('DPAD_CENTER',2); return page(tag+'-7-wireless')
-S('shell','svc','wifi','enable'); time.sleep(4); S('shell','am','start','-W','-a','android.settings.SETTINGS'); time.sleep(3); go('Network & Internet'); key('DPAD_CENTER',5); page('en-0-network'); f=go('AndroidWifi'); say('  ->',f); key('DPAD_CENTER',12); page('en-0-wifi'); say(S('shell','cmd','wifi','status')[:200])
+S('shell','svc','wifi','enable'); time.sleep(4); S('shell','am','start','-W','-a','android.settings.SETTINGS'); time.sleep(3); go('Network & Internet'); key('DPAD_CENTER',5); page('en-0-network'); f=go('AndroidWifi'); say('  ->',f); key('DPAD_CENTER',3); page('en-0-saved'); f=go('Connect',n=3); say('  ->',f); key('DPAD_CENTER',12); page('en-0-wifi'); say(S('shell','cmd','wifi','status')[:200])
 S('shell','settings','put','global','development_settings_enabled','0')
 w=walk('en',['Android TV OS build','Build'],['System','Device Preferences'],['About'],['Developer options'],['Wireless debugging'])
 f=go('Enabled'); say('  ->',f); key('DPAD_CENTER',3); page('en-8-after-switch'); say('  focus',focus())

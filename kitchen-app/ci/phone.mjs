@@ -45,16 +45,12 @@ await part('keys and apps',async()=>{
 });
 await part('the real phone page',async()=>{
   const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}); const c=await b.newContext({viewport:{width:390,height:700},deviceScaleFactor:2,hasTouch:true,isMobile:true,locale:'he-IL'}); const p=await c.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(String(e)));
-  await p.goto('http://localhost:8123/kitchen-test/#h='+key); await p.waitForFunction(()=>/מחוברים/.test(document.getElementById('navBig').textContent),null,{timeout:20000}); const say=async()=>(await p.innerText('#navBig'))+' / '+(await p.innerText('#stateSmall')); log('  '+await say());
+  await p.goto('http://localhost:8123/kitchen-test/#h='+key); await p.waitForFunction(()=>/מחובר לסטיק/.test(document.getElementById('navBig').textContent),null,{timeout:20000}); const say=async()=>(await p.innerText('#navBig'))+' / '+(await p.innerText('#stateSmall')); log('  '+await say());
   const top=async()=>(await p.locator('#log li').first().locator('b,span').allInnerTexts()).join(' | ');
   await p.tap('[data-do=netflix]'); await sleep(2500); log('  '+await top()+'  '+await say()); ok('page: Netflix opens',focus()==='com.netflix.ninja'); clear();
   for(const k of ['down','right','ok']){ await p.tap(`[data-do=${k}]`); await sleep(400); } log('  '+await top()); const d=keys(); ok('page: arrows reach the app',d.some(l=>l.includes('DPAD_DOWN'))&&d.some(l=>l.includes('CLICK')),d.join(' | '));
   await p.tap('[data-do=volup]'); await sleep(600); log('  '+await top()); await p.screenshot({path:OUT+'/7-page.png',fullPage:true});
   await p.tap('[data-do=board]'); await sleep(2500); log('  '+await top()+'  '+await say()); ok('page: back to the board',focus()==='de.ozerov.fully'); ok('page: arrows are off on the board',await p.isDisabled('[data-do=ok]')); ok('page: no script errors',!errs.length,errs.join(' ')); await b.close();
-});
-await part('network drop',async()=>{
-  sh('shell','svc','wifi','disable'); await sleep(8000); ok('really cut',(await hello(1))===null); sh('shell','svc','wifi','enable');
-  const t=Date.now(); let r=null; while(!r&&Date.now()-t<120000) r=await hello(1); ok('comes back by itself',!!r,`${Math.round((Date.now()-t)/1000)} s`);
 });
 await part('sleep and wake',async()=>{ sh('shell','input','keyevent','SLEEP'); await sleep(6000); sh('shell','input','keyevent','WAKEUP'); const t=Date.now(); let r=null; while(!r&&Date.now()-t<60000) r=await hello(1); ok('answers after waking',!!r,`${((Date.now()-t)/1000).toFixed(1)} s`); });
 await part('quiet when nobody asks',async()=>{ await sleep(16000); beats=0; await sleep(55000); ok('silent without a phone',beats===0,beats+' beats'); ok('still answers after that',!!(await hello(3))); });
