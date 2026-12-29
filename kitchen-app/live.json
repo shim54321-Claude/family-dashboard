@@ -6,9 +6,9 @@
     {"id": "plus13", "name": "13 באפליקציה", "app": "com.applicaster.iReshet", "onair": true}
   ],
   "find": [
-    {"id": "play", "app": "com.netflix.ninja", "intent": "intent://www.netflix.com/watch/{q}#Intent;scheme=https;action=android.intent.action.VIEW;component=com.netflix.ninja/.MainActivity;launchFlags=0x10808000;S.source=30;end"},
-    {"id": "page", "app": "com.netflix.ninja", "intent": "intent://www.netflix.com/title/{q}#Intent;scheme=https;action=android.intent.action.VIEW;component=com.netflix.ninja/.MainActivity;launchFlags=0x10808000;S.source=30;end"},
-    {"id": "words", "app": "com.netflix.ninja", "intent": "intent://www.netflix.com/search?q={q}#Intent;scheme=https;action=android.intent.action.VIEW;component=com.netflix.ninja/.MainActivity;launchFlags=0x10808000;S.source=30;end"}
+    {"id": "play", "app": "com.netflix.ninja", "intent": "intent://www.netflix.com/title/{q}?source=30#Intent;scheme=https;package=com.netflix.ninja;action=android.intent.action.VIEW;S.source=30;end"},
+    {"id": "page", "app": "com.netflix.ninja", "intent": "intent://www.netflix.com/watch/{q}?source=30#Intent;scheme=https;action=android.intent.action.VIEW;component=com.netflix.ninja/.MainActivity;launchFlags=0x10808000;S.source=30;end"},
+    {"id": "words", "app": "com.netflix.ninja", "intent": "intent://www.netflix.com/search?q={q}&source=30#Intent;scheme=https;action=android.intent.action.VIEW;component=com.netflix.ninja/.MainActivity;launchFlags=0x10808000;S.source=30;end"}
   ],
   "channels": [
     {"id": "kan11", "name": "כאן 11", "url": "https://www.kan.org.il/live/"},

@@ -417,7 +417,7 @@ function startPhone(KEY){
     e.preventDefault(); const text=$('findText').value.trim(), mine=++seek; if(!text) return; $('findText').blur(); $('found').replaceChildren(); findSay('מחפש…'); let list=null;
     try{ list=await titles(text); }catch(x){} if(mine!==seek) return;
     findSay(list===null?'החיפוש לא ענה. אפשר לנסות שוב.':list.length?'':'לא נמצא סרט בשם הזה. אפשר לנסות גם את השם באנגלית.');
-    $('found').replaceChildren(...(list||[]).map(x=>choice(x.name,x.about,[['לנגן','play',x.no],['לדף שלו','page',x.no]])),choice('לא ברשימה?','',[['לחפש בנטפליקס עצמה','words',text]]));
+    $('found').replaceChildren(...(list||[]).map(x=>choice(x.name,x.about,[['לנגן','play',x.no],['דרך שנייה','page',x.no]])),choice('לא ברשימה?','',[['לחפש בנטפליקס עצמה','words',text]]));
   });
 
   $('copy').addEventListener('click',async()=>{
