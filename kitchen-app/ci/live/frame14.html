@@ -1,0 +1,5 @@
+<!DOCTYPE html><meta charset="utf-8"><title>a player that starts by itself: an advert, and then the broadcast. #dead: the advert never ends. #ask: it waits for a press</title>
+<style>body{margin:0;background:#223;height:100vh;overflow:hidden}video{position:fixed;inset:0;width:100%;height:100%}button{position:fixed;inset:0;margin:auto;width:90px;height:90px}</style>
+<script>const how=location.hash.slice(1), put=(src,loop)=>{ document.querySelectorAll('video').forEach(v=>v.remove()); const v=document.createElement('video'); v.src=src; v.loop=loop; v.autoplay=true; document.body.append(v); v.onclick=()=>{ parent.postMessage('pressed','*'); v.paused?v.play():v.pause(); }; return v; };
+const go=()=>{ const ad=put('a.webm',true); setTimeout(()=>{ if(how==='dead') ad.pause(); else { ad.remove(); setTimeout(()=>put('a.webm',true),6500); } },5000); };   // six and a half seconds of silence between the advert and the broadcast
+addEventListener('DOMContentLoaded',()=>{ if(how==='ask'){ const b=document.createElement('button'); b.textContent='▶'; b.onclick=e=>{ if(!e.isTrusted) return; b.remove(); go(); }; document.body.append(b); } else setTimeout(go,6500); });</script>

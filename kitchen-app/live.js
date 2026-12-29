@@ -19,12 +19,17 @@ function shalat(a){
   const size=e=>{ const r=box(e); return r.width>=200&&r.height>=110?r.width*r.height:0; };
   const say=(s,more)=>{ if(s==='wait'&&(a.age>20000||S.now>25)){ if(!S.rep||due('rep',5)) S.rep=report(); }else S.rep=''; return JSON.stringify(Object.assign({s,note:S.rep,stage:s==='play'?s:S.stage},s==='play'&&a.tell?{how:parts()}:null,more)); };
 
+  /* פרסומת שיושבת בדף ליד הנגן, ולפעמים גדולה ממנו (ערוץ 14). היא אף פעם לא השידור.
+     פרסומת שהנגן עצמו מראה לפני השידור היא לא כאן, ובה לא נוגעים */
+  const AD='[id*="google_ads" i],[id^="aswift" i],[id^="div-gpt" i],[data-google-query-id],.adsbygoogle,iframe[title*="ad content" i],iframe[src*="safeframe" i],iframe[src*="doubleclick" i],iframe[src*="//ads." i],iframe[src*="outbrain" i],iframe[src*="taboola" i]';
+  const advert=e=>!!e.closest(AD), named=e=>!!e.closest('[aria-label*="פרסומת"]'), plays=e=>e.tagName==='IFRAME'&&(e.allowFullscreen||/autoplay|fullscreen/i.test(e.allow||''));
+
   /* כל הסרטונים, גם במסגרות של אותו אתר וגם בתוך רכיבים סגורים. at = האלמנט שרואים בדף עצמו */
   function videos(){
     const out=[];
     const add=(doc,at)=>{
-      for(const v of doc.querySelectorAll('video')) out.push({v,at:at||v});
-      for(const f of doc.querySelectorAll('iframe')){ try{ if(f.contentDocument&&f.contentDocument.body) add(f.contentDocument,at||f); }catch(x){} }
+      for(const v of doc.querySelectorAll('video')) if(!advert(v)) out.push({v,at:at||v});
+      for(const f of doc.querySelectorAll('iframe')){ if(advert(f)) continue; try{ if(f.contentDocument&&f.contentDocument.body) add(f.contentDocument,at||f); }catch(x){} }
     };
     add(D,null);
     /* מעבר על כל הדף רק כשלא נמצא כלום, ורק מדי פעם */
@@ -43,7 +48,8 @@ function shalat(a){
     if(due('near',S.near&&S.near.isConnected&&size(S.near)?4:.9)){
       let b=null, bz=0;
       for(const e of D.querySelectorAll('iframe,[class*=player i],[id*=player i],[class*=video i],[id*=video i]')){
-        const r=box(e), z=size(e), k=r.width/r.height;
+        if(advert(e)||named(e)) continue;
+        const r=box(e), z=size(e)*(plays(e)?1.5:1), k=r.width/r.height;
         if(z>bz&&k>1.45&&k<2.2&&r.width>=seen.w*.35&&r.width<=seen.w*1.4){ b=e; bz=z; }
       }
       S.near=b;
@@ -143,6 +149,8 @@ function shalat(a){
     return null;
   }
   const play=v=>{ const r=v.play(); if(r&&r.catch) r.catch(()=>{}); };
+  /* טעינה חדשה של הדף, לכל היותר פעם בשלוש דקות */
+  const fresh=()=>{ try{ const k='shalat-again'; if(Date.now()-Number(sessionStorage.getItem(k)||0)>180000){ sessionStorage.setItem(k,Date.now()); location.reload(); } }catch(e){} };
   /* שידור שנעצר לבד: קופץ למה שכבר ירד, או לרגע הנוכחי של השידור החי */
   function nudge(v){
     try{
@@ -166,7 +174,7 @@ function shalat(a){
       /* שידור שמת לא חוזר מדחיפה, רק מטעינה חדשה, והיא לוקחת עכשיו כ-5 שניות. בדקה הראשונה ממהרים יותר */
       const was=S.still, soon=S.now<60; S.still+=dt;
       if(soon?past(was,S.still,7):past(was,S.still,10)||past(was,S.still,18)) nudge(v);
-      if(past(was,S.still,a.music?40:soon?15:28)) try{ const k='shalat-again'; if(Date.now()-Number(sessionStorage.getItem(k)||0)>180000){ sessionStorage.setItem(k,Date.now()); location.reload(); } }catch(e){}
+      if(past(was,S.still,a.music?40:soon?15:28)) fresh();
       return say(a.music?'play':'wait');
     }
   }
@@ -188,8 +196,10 @@ function shalat(a){
     if(v.muted||v.volume<.5){ v.muted=false; v.volume=1; }
     if(!v.muted){ S.idle=S.still=S.taps=0; S.on=true; alone(); return say('play'); }
   }
-  if(a.music){ S.idle=0; if((S.loud+=dt)>2) alone(); return say('play'); }   /* נשמע קול מהדף: השידור, או פרסומת לפניו */
+  if(a.music){ S.idle=S.hush=0; S.heard=true; if((S.loud+=dt)>2) alone(); return say('play'); }   /* נשמע קול מהדף: השידור, או פרסומת לפניו */
   const idle=S.idle; S.loud=0; S.idle+=step;
+  /* נגן במסגרת של אתר אחר (ערוץ 14): אי אפשר לראות מה קורה בתוכו. אם הוא כבר נשמע והשתתק, נגיעה עלולה לעצור אותו או ללחוץ על פרסומת, ולכן רק מחכים, ואז טוענים מחדש */
+  if(!v&&S.heard){ const was=S.hush||0; S.hush=was+step; if(past(was,S.hush,20)) fresh(); if(S.hush<45) return say('wait'); }
   if(S.idle>=15&&H.hasAttribute(ON)){ S.keep=false; drop(); S.idle=0; return say('wait'); }
 
   /* פרסומת של הנגן עולה עכשיו מעל השידור: השידור עצמו עצור בכוונה */
@@ -214,6 +224,7 @@ function shalat(a){
   /* כבר הופעל, והתמונה בדרך: לא נוגעים. S.mine = רק אנחנו ביקשנו לנגן, והנגן של האתר אולי עוד מחכה ללחיצה */
   if(v&&!v.paused&&S.idle<25&&(!S.mine||v.readyState>=2||v.buffered.length)) return say('wait');
   if(v&&v.paused&&(v.currentSrc||v.srcObject)&&(past(idle,S.idle,3)||past(idle,S.idle,12))){ S.mine=true; play(v); return say('wait'); }
-  if(S.idle>=(ch.start?25:5)) return tap(p.root,7,ch.start?8:5);   /* כמו לחיצה על "הפעל" באמצע הנגן */
+  /* מסגרת שמותר לה להתחיל לבד מקבלת קודם הזדמנות לעשות את זה */
+  if(S.idle>=(ch.start?25:!v&&(plays(p.root)||[...p.root.querySelectorAll('iframe')].some(plays))?12:5)) return tap(p.root,7,ch.start?8:5);   /* כמו לחיצה על "הפעל" באמצע הנגן */
   return say('wait');
 }
