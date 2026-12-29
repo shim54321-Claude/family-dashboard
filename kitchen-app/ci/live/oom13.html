@@ -1,0 +1,4 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>a page that eats all the memory, two times</title>
+<style>body{margin:0;background:#101018}.videoPlayer_box{width:100%;aspect-ratio:16/9;background:#345}video{width:100%;height:100%}</style><div class="videoPlayer_box"><video autoplay loop playsinline src="a.webm"></video></div>
+<script>const n=Number((document.cookie.match(/eaten=(\d)/)||[])[1]||0);
+if(n<2) setTimeout(()=>{document.cookie='eaten='+(n+1)+';max-age=300;path=/';setTimeout(()=>{const a=[];for(;;)a.push({x:new Array(4000).fill(Math.random())})},300)},7000)</script>

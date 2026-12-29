@@ -51,6 +51,8 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         final Intent how;
         /** Not just the app but a certain page in it. */
         final boolean exact;
+        /** Apps that this one may lead to: a search opens the film in the film's own app. */
+        volatile String also = "";
         /** When the kiosk was asked for it, when it came to the front, and when it was last opened again, in the stick's running time. */
         volatile long at, came, againAt;
         volatile int again;
@@ -241,7 +243,8 @@ public final class RemoteService extends AccessibilityService implements Line.Li
     private boolean coming() { return allowed.length() > 0 && !came && System.currentTimeMillis() - allowedAt < 12000; }
 
     private boolean may(String app) {
-        return app.length() == 0 || app.equals(BOARD) || app.equals(allowed) || coming()
+        Opened o = opened;
+        return app.length() == 0 || app.equals(BOARD) || app.equals(allowed) || coming() || o != null && (" " + o.also + " ").contains(" " + app + " ")
                 // the installer shows the code to scan
                 || app.equals(getPackageName()) && System.currentTimeMillis() - MainActivity.installed < 180000;
     }
@@ -365,9 +368,14 @@ public final class RemoteService extends AccessibilityService implements Line.Li
                 } catch (IOException e) {
                     why = "רשימת האפליקציות לא נטענה";
                 }
-                final String app = a == null ? "" : a.optString("app"), uri = a == null ? "" : text == null ? a.optString("intent") : a.optString("intent").replace("{q}", Uri.encode(text)), no = why;
+                final String app = a == null ? "" : a.optString("app"), also = a == null ? "" : a.optString("also"), uri = a == null ? "" : text == null ? a.optString("intent") : a.optString("intent").replace("{q}", Uri.encode(text)), no = why;
                 main.post(new Runnable() {
-                    @Override public void run() { if (app.length() == 0) ack(id, "done", false, no); else open(id, app, uri, "נפתח"); }
+                    @Override public void run() {
+                        if (app.length() == 0) { ack(id, "done", false, no); return; }
+                        open(id, app, uri, "נפתח");
+                        Opened o = opened;
+                        if (o != null && o.app.equals(app)) o.also = also;
+                    }
                 });
             }
         });
@@ -405,6 +413,14 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         return i == null ? null : i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
+    private boolean here(String app) {
+        try {
+            return getPackageManager().getPackageInfo(app, 0) != null;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
     private boolean go(Intent i) {
         try {
             startActivity(i);
@@ -426,7 +442,8 @@ public final class RemoteService extends AccessibilityService implements Line.Li
     /** Opens an app through Fully, so that a locked kiosk lets it stay. Without Fully's password it is opened directly. */
     private void open(final String id, final String app, final String uri, final String done) {
         Intent plain = launch(app), exact = null;
-        if (plain == null) { ack(id, "done", false, "האפליקציה לא מותקנת"); return; }
+        // a part of the TV itself, like its search, has no button of its own and opens only on a page
+        if (plain == null && (uri.length() == 0 || !here(app))) { ack(id, "done", false, "האפליקציה לא מותקנת"); return; }
         if (uri.length() > 0) try {
             exact = Intent.parseUri(uri, Intent.URI_INTENT_SCHEME).setPackage(app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         } catch (URISyntaxException e) {
@@ -546,6 +563,7 @@ public final class RemoteService extends AccessibilityService implements Line.Li
                         // soon after it was opened, the same page again. Later the app itself remembers where it was
                         Intent plain = launch(o.app);
                         Opened next = o.exact && stayed > 30000 && plain != null ? new Opened(o.app, plain, false, "") : o;
+                        next.also = o.also;
                         next.again = o.again;
                         next.againAt = o.againAt;
                         start(mine, "", next, "", trail);

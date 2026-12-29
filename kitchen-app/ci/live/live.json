@@ -7,5 +7,6 @@
 {"id":"makan33","name":"מכאן 33","url":"http://127.0.0.1:8123/gone.html"},
 {"id":"fat13","name":"כבד","url":"http://127.0.0.1:8123/heavy13.html","start":".playkit-pre-playback-play-overlay"},
 {"id":"lean13","name":"קל","url":"http://127.0.0.1:8123/heavy13.html","start":".playkit-pre-playback-play-overlay","skip":true},
+{"id":"oom13","name":"זולל זיכרון","url":"http://127.0.0.1:8123/oom13.html"},
 {"id":"bare13","name":"בלי תמונות","url":"http://127.0.0.1:8123/heavy13.html","start":".playkit-pre-playback-play-overlay","bare":true}],
 "skip":["no.such.site","127.0.0.1/feed/"],"rules":{"settle":6000,"again":2}}

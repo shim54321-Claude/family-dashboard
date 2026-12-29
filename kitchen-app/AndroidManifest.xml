@@ -14,6 +14,8 @@
         <package android:name="com.applicaster.il.ch1" />
         <package android:name="com.disney.disneyplus" />
         <package android:name="com.wbd.stream" />
+        <!-- the search of Google TV -->
+        <package android:name="com.google.android.katniss" />
         <!-- the TV's own home screen, for "unlock" -->
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /></intent>
         <!-- apps that will be added to the list later -->
