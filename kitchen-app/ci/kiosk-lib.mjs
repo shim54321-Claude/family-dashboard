@@ -6,7 +6,7 @@ const uidOf=p=>(sh('shell','dumpsys','package',p).match(/(?:userId|appId)=(\d+)/
 export const sounding=(of=uid)=>sh('shell','dumpsys','audio').split('\n').filter(l=>/AudioPlaybackConfiguration/.test(l)&&l.includes(`u/pid:${of}/`)&&/state:started/.test(l)).length;
 export const KAN='com.applicaster.il.ch1', uidNet=uidOf(NET), uidKan=uidOf(KAN);
 // like the app's own key on the remote of the TV: it does not go through the phone
-export const key=(app,...more)=>sh('shell','am','start','-n',app+'/dummy.Dummy',...more);
+export const key=(app,...more)=>sh('shell','am','start','-n',app+(app===FULLY?'/dummy.Fully':'/dummy.Dummy'),...more);
 // how long until the board is back in front
 export const back=async(most=20)=>{ const t=Date.now(); await sleep(300); while(Date.now()-t<most*1000){ if(focus()===FULLY){ await sleep(400); if(focus()===FULLY) return ((Date.now()-t-400)/1000).toFixed(1)+' s'; } await sleep(100); } return null; };
 export const count=()=>Number((dump().match(/closed=(\d+)/)||[0,-1])[1]);

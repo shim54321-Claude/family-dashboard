@@ -58,7 +58,7 @@ final class Live {
     private volatile int skipped;
     private boolean touched;
     private int n, turn, handed;
-    private long began, played;
+    private long began, played, goneAt;
 
     Live(Context c, FrameLayout box) {
         this.c = c;
@@ -185,8 +185,21 @@ final class Live {
                 if (r.isForMainFrame() && v == web) end(false, "הדף לא נפתח: " + e.getDescription());
             }
 
+            // Android closes the page itself when the memory runs out. The channel is loaded again, but not over and over
             public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
-                if (v == web) end(false, "דף השידור נסגר באמצע");
+                if (v != web) return true;
+                long now = SystemClock.elapsedRealtime();
+                boolean often = goneAt > 0 && now - goneAt < 120000;
+                goneAt = now;
+                String want = Live.channel, cmd = id;
+                closeWhole();
+                web = null;
+                box.removeView(v);
+                v.destroy();
+                if (often) { end(false, "דף השידור נסגר באמצע"); return true; }
+                id = "";
+                open(want, cmd, trail);
+                trail.mark("page closed by itself");
                 return true;
             }
         });

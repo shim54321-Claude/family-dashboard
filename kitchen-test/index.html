@@ -187,8 +187,8 @@ const NAMES={netflix:'נטפליקס',kanbox:'כאן BOX',volup:'קול חזק �
 const ARROWS=['up','down','left','right','ok'];
 const SINCE={live:2,app:2,unlock:2,update:2,code:3,find:3};                /* מאיזו גרסה האפליקציה שבסטיק יודעת כל דבר */
 const FRONT={'de.ozerov.fully':'board','com.netflix.ninja':'netflix','com.applicaster.il.ch1':'kanbox','online.cohenfamily.shalat':'helper',
-  'com.google.android.apps.tv.launcherx':'tv','com.google.android.tvlauncher':'tv'};
-const VIEWS={board:'הלוח',kanbox:'כאן BOX',netflix:'נטפליקס',helper:'מסך החיבור',tv:'מסך הבית של הטלוויזיה',other:'משהו אחר'};
+  'com.google.android.apps.tv.launcherx':'tv','com.google.android.tvlauncher':'tv','com.android.vending':'google'};
+const VIEWS={board:'הלוח',kanbox:'כאן BOX',netflix:'נטפליקס',helper:'מסך החיבור',tv:'מסך הבית של הטלוויזיה',google:'גוגל',other:'משהו אחר'};
 const TRY=new URLSearchParams(location.search).has('try');
 const REPLACED='הוחלף בלחיצה אחרת';
 
@@ -347,7 +347,8 @@ function startPhone(KEY){
     }
     $('find').hidden=v<SINCE.find||gone.includes('netflix');
     $('news').hidden=!(v>1&&newest>v);
-    $('newsText').textContent=log.some(g=>g.key==='update'&&open(g)>0)?'מתקין. אם מופיעה שאלה על המסך, בוחרים בה להתקין עם החיצים ו-OK':'יש גרסה חדשה לאפליקציה שבסטיק';
+    $('newsText').textContent=!log.some(g=>g.key==='update'&&open(g)>0)?'יש גרסה חדשה לאפליקציה שבסטיק'
+      :view==='google'?'גוגל שואלת על המסך, כי האפליקציה לא מהחנות. לוחצים כאן OK, אחר כך חץ למטה, ושוב OK. הלחצן בטלוויזיה נקרא Install anyway':'מתקין. אם מופיעה שאלה על המסך, בוחרים בה להתקין עם החיצים ו-OK';
     const h=hint(); $('hint').hidden=!h; $('hint').textContent=h;
     $('res').hidden=!log.length;
     $('log').replaceChildren(...log.slice(0,12).map(g=>{

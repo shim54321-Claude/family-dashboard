@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>like 13: most of the waiting is for things around the player</title>
-<style>body{margin:0;background:#101018;color:#fff;font:18px Arial}.col{width:84%;margin:auto}.box{position:relative;padding-top:56.25%;height:0;background:#345}.box>*{position:absolute;inset:0;width:100%;height:100%}.feed{height:900px;background:#333}</style>
-<link rel="stylesheet" href="http://127.0.0.1:8124/feed/style.css"><div class="col"><div class="box" id="b"></div></div><div class="feed"><img src="http://127.0.0.1:8124/other/pic.png" alt=""><iframe src="http://127.0.0.1:8124/feed/frame.html"></iframe></div>
+<style>body{margin:0;background:#101018;color:#fff;font:18px Arial}.col{width:84%;margin:auto}.videoPlayer_box{position:relative;padding-top:56.25%;height:0;background:#345}.videoPlayer_box>*{position:absolute;inset:0;width:100%;height:100%}.feed{height:900px;background:#333}</style>
+<link rel="stylesheet" href="http://127.0.0.1:8124/feed/style.css"><div class="col"><div class="videoPlayer_box" id="b"></div></div><div class="feed"><img src="http://127.0.0.1:8124/other/pic.png" alt=""><iframe src="http://127.0.0.1:8124/feed/frame.html"></iframe></div>
 <script src="http://127.0.0.1:8124/feed/heavy.js"></script>
 <script>addEventListener('load',()=>{const o=document.createElement('div');o.className='playkit-pre-playback-play-overlay';o.textContent='▶';document.getElementById('b').append(o);
 o.onclick=()=>{o.remove();const v=document.createElement('video');v.src='a.webm';v.loop=v.autoplay=true;document.getElementById('b').append(v)}})</script>
