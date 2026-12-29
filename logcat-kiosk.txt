@@ -1,0 +1,67 @@
+12-29 14:20:04.796   315   315 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-29 14:20:04.798   315   315 I AndroidRuntime: Using default boot image
+12-29 14:20:04.798   315   315 I AndroidRuntime: Leaving lock profiling enabled
+12-29 14:20:04.965   315   315 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 14:20:05.751   315   315 D nativeloader: InitDefaultPublicLibraries for_preload=0: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 14:20:07.896   705   705 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-29 14:20:12.121  1089  1089 E enfamily.shalat: Not starting debugger since process cannot load the jdwp agent.
+12-29 14:20:12.420  1089  1089 V GraphicsEnvironment: ANGLE GameManagerService for online.cohenfamily.shalat: false
+12-29 14:20:13.104  1510  1510 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 14:20:13.106  1510  1510 I AndroidRuntime: Using default boot image
+12-29 14:20:13.106  1510  1510 I AndroidRuntime: Leaving lock profiling enabled
+12-29 14:20:13.177  1510  1510 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 14:20:13.244  1510  1510 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-29 14:20:13.383  1510  1510 I AndroidRuntime: VM exiting with result code 0.
+12-29 14:20:13.689  1815  1815 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 14:20:13.692  1815  1815 I AndroidRuntime: Using default boot image
+12-29 14:20:13.692  1815  1815 I AndroidRuntime: Leaving lock profiling enabled
+12-29 14:20:13.744  1815  1815 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 14:20:13.780  1815  1815 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-29 14:20:13.882  1815  1815 I AndroidRuntime: VM exiting with result code 0.
+12-29 14:20:13.897  1691  1691 I DUMMY   : de.ozerov.fully RESUME
+12-29 14:20:13.908  1691  1691 I DUMMY   : de.ozerov.fully RESUME
+12-29 14:20:13.942  1691  1691 I DUMMY   : de.ozerov.fully FOCUS 0
+12-29 14:20:16.260  1691  2484 I DUMMY   : fully asked deviceInfo null
+12-29 14:20:23.556  1075  2840 W chromium: [FTL:1075:2840:WARNING:publisher.cc(33)] No subscribers for event
+12-29 14:20:23.556  1075  2840 W chromium: "assistant.api.events.RecognitionEvent" from publisher "InitializeInternal"
+12-29 14:20:23.921  1075  2840 W chromium: [FTL:1075:2840:WARNING:publisher.cc(33)] No subscribers for event
+12-29 14:20:23.921  1075  2840 W chromium: "assistant.api.events.DeviceStateEvent" from publisher "InitializeInternal"
+12-29 14:20:23.922  1075  2840 W chromium: [FTL:1075:2840:WARNING:publisher.cc(33)] No subscribers for event
+12-29 14:20:23.922  1075  2840 W chromium: "assistant.api.events.DeviceStateEvent" from publisher "InitializeInternal"
+12-29 14:20:23.922  1075  2849 W chromium: [FTL:1075:2849:WARNING:publisher.cc(33)] No subscribers for event
+12-29 14:20:23.922  1075  2849 W chromium: "assistant.api.events.MetricEvent" from publisher "RecordCastEventImpl"
+12-29 14:20:23.922  1075  2849 W chromium: [FTL:1075:2849:WARNING:publisher.cc(33)] No subscribers for event
+12-29 14:20:23.922  1075  2849 W chromium: "assistant.api.events.ConversationEvent" from publisher "ActivityManagerImpl"
+12-29 14:20:23.926  1075  2840 W chromium: [FTL:1075:2840:WARNING:publisher.cc(33)] No subscribers for event
+12-29 14:20:23.926  1075  2840 W chromium: "assistant.api.events.DeviceStateEvent" from publisher "InitializeInternal"
+12-29 14:20:23.967  1075  2840 W chromium: [FTL:1075:2840:WARNING:publisher.cc(33)] No subscribers for event
+12-29 14:20:23.967  1075  2840 W chromium: "assistant.api.events.MetricEvent" from publisher "UmaMetricsForwarder"
+12-29 14:20:24.250  1075  2849 W chromium: [FTL:1075:2849:WARNING:publisher.cc(33)] No subscribers for event
+12-29 14:20:24.250  1075  2849 W chromium: "assistant.api.events.ConversationEvent" from publisher "S3Session"
+12-29 14:20:24.351  1075  2840 W chromium: [FTL:1075:2840:WARNING:publisher.cc(33)] No subscribers for event
+12-29 14:20:24.351  1075  2840 W chromium: "assistant.api.events.DeviceStateEvent" from publisher "InitializeInternal"
+12-29 14:20:24.555  1075  2849 E chromium: [FTL:1075:2849:ERROR:action_processor.cc(537)] Module "feedback" tried to
+12-29 14:20:24.555  1075  2849 E chromium: shadow action_path "feedback.UPLOAD_CRASH_REPORT", but it is already registered
+12-29 14:20:24.555  1075  2849 E chromium: by "DelegatingActionExecutor"
+12-29 14:20:24.555  1075  2849 W chromium: [FTL:1075:2849:WARNING:action_processor.cc(197)] Failed to find
+12-29 14:20:24.555  1075  2849 W chromium: |conversation_id| for |interaction_id|: 0
+12-29 14:20:24.555  1075  2849 W chromium: [FTL:1075:2849:WARNING:publisher.cc(33)] No subscribers for event
+12-29 14:20:24.555  1075  2849 W chromium: "assistant.api.events.DeviceStateEvent" from publisher "ProcessSettingsAction"
+12-29 14:20:24.555  1075  2849 W chromium: [FTL:1075:2849:WARNING:publisher.cc(33)] No subscribers for event
+12-29 14:20:24.555  1075  2849 W chromium: "assistant.api.events.DeviceStateEvent" from publisher "ProcessSettingsAction"
+12-29 14:20:24.555  1075  2849 W chromium: [FTL:1075:2849:WARNING:publisher.cc(33)] No subscribers for event
+12-29 14:20:24.555  1075  2849 W chromium: "assistant.api.events.ConversationEvent" from publisher "S3Session"
+12-29 14:20:24.560  1075  2856 W chromium: [FTL:1075:2856:WARNING:publisher.cc(33)] No subscribers for event
+12-29 14:20:24.560  1075  2856 W chromium: "assistant.api.events.MetricEvent" from publisher "RecordCastEventImpl"
+12-29 14:20:27.551  1691  2911 I DUMMY   : fully asked deviceInfo null
+12-29 14:20:30.740  1691  2913 I DUMMY   : fully asked deviceInfo null
+12-29 14:20:30.748  1691  1691 I DUMMY   : de.ozerov.fully RESUME
+12-29 14:20:30.971  1691  2917 I DUMMY   : fully asked deviceInfo null
+12-29 14:20:30.988  1691  2918 I DUMMY   : fully asked startApplication online.cohenfamily.shalat
+12-29 14:20:31.211   485  1115 I ActivityManager: Start proc 2935:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {online.cohenfamily.shalat/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 14:20:31.219  2935  2935 I cr_WebViewApkApp: Launched version=113.0.5672.136 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-29 14:20:31.250  1089  2949 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+12-29 14:20:31.255  1089  2963 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/online.cohenfamily.shalat/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+12-29 14:20:31.255  1089  2963 E chromium: [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+12-29 14:20:31.263   485   528 I ActivityManager: Start proc 2967:com.google.android.webview:webview_service/u0a93 for service {com.google.android.webview/org.chromium.android_webview.services.ComponentsProviderService}
+12-29 14:20:32.781   485  1115 I MediaFocusControl: requestAudioFocus() from uid/pid 10125/1089 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@f2985a4org.chromium.content.browser.AudioFocusDelegate@c3e0f0d callingPack=online.cohenfamily.shalat req=1 flags=0x0 sdk=34

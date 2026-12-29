@@ -1,0 +1,147 @@
+WebView: Current WebView package (name, version): (com.google.android.webview, 113.0.5672.136)  uid 10125
+OK   the pretend board is up  de.ozerov.fully
+  it answers: 61 {"deviceName":"x","kioskMode":true,"foregroundApp":"de.ozerov.fully","kioskLocked":false,"lastApp 62 Start":"1/1/2027 0:00:00","ramTotalMemory":2000000000,"ramFreeMemory":500000000,"note":"שלום"} 0
+OK   the code on the TV can be scanned
+OK   version 4 answers  {"about":"אפליקציה 4 · Android 14 · AOSP TV on x86","arrows":true,"free":-1,"front":"online.cohenfamily.shalat","gone":[],"kiosk":"none","live":"","liveState":"","locked":null,"t":1798553299208,"v":4,"vol":20}
+== locked, and no password was typed
+OK   says so  shalat v=4 line=true kiosk=none locked=null front=online.cohenfamily.shalat allowed= closed=0 gone=[] live=: again=0 free=-1 kioskRestarted=no said=
+OK   the board returns, and nobody says that it is locked  yes "הלוח חזר" 229 ms
+OK   the locked kiosk throws Netflix out, as on the real stick  yes "נפתח" 456 ms [open 0.4] then de.ozerov.fully
+== the installer hands over the password
+OK   a wrong one is noticed  shalat v=4 line=true kiosk=wrong locked=null front=de.ozerov.fully allowed= closed=0 gone=[] live=: again=0 free=-1 kioskRestarted=no said=HTTP/1.1 200 OK {"status":"Error","statustext":"Please login"}
+OK   and explained on the phone  no "סיסמת הקיוסק לא נכונה" 81 ms
+OK   the right one works, with signs, a space and Hebrew  shalat v=4 line=true kiosk=ok locked=true front=de.ozerov.fully allowed= closed=0 gone=[] live=: again=0 free=25 kioskRestarted=no said=HTTP/1.1 200 OK {"deviceName":"x","kioskMode":true,"foregroundApp":"de.ozerov.fully","kioskLocked":true,"lastAppStart":"
+OK   it is not in any report
+  {"kiosk":"ok","locked":true,"live":"","liveState":"","front":"de.ozerov.fully"}
+== locked, with the password
+OK   Netflix opens and stays  yes "נפתח" 241 ms [free 25% · open 0.1] com.netflix.ninja
+OK   arrows work in it  com.netflix.ninja KEY KEYCODE_DPAD_RIGHT | com.netflix.ninja FOCUS 1 | com.netflix.ninja KEY KEYCODE_DPAD_CENTER | com.netflix.ninja CLICK 1
+OK   Kan BOX opens over it and stays  yes "נפתח" 623 ms [board 0.2 · free 25% · open 0.5]
+OK   the board returns  yes "הלוח חזר והמסך נעול" 211 ms
+OK   opens also when the kiosk says yes and does nothing  yes "נפתח" 3808 ms [free 25% · open 3.7]
+== channels, while locked
+OK   Kan 11 plays with sound  yes "משודר" 1990 ms [free 25% · screen 0.1 · list 0.1 · web 0.4 · stream 1.0 · play 1.9 · skipped 0 · 127.0.0.1:8123 2/0.5] {"kiosk":"ok","locked":true,"live":"kan11","liveState":"playing","front":"online.cohenfamily.shalat"} players 1
+OK   and stays
+OK   still one player  1
+OK   volume works over it  yes "קול 27" 98 ms
+OK   13: starts with a press on Play, and goes on after the advert  yes "משודר" 5209 ms [screen 0.0 · list 0.1 · web 0.2 · frame 0.8 · play 5.1 · skipped 0 · 127.0.0.1:8123 2/4.7] players 1
+  the page: shalat v=4 line=true kiosk=ok locked=true front=online.cohenfamily.shalat allowed=online.cohenfamily.shalat closed=0 gone=[] live=keshet12:playing again=0 free=25 kioskRestarted=no said=HTTP/1.1 200 OK {"status":"OK","statustext":"done startApplication"}
+OK   12: a player inside a frame of another site  yes "משודר" 5257 ms [screen 0.0 · list 0.1 · web 0.1 · frame 0.6 · play 5.2 · skipped 0 · 127.0.0.1:8124 1/0.1, 127.0.0.1:8123 1/0.1] players 1
+OK   it was not paused by a second touch
+  {"kiosk":"ok","locked":true,"live":"keshet12","liveState":"playing","front":"online.cohenfamily.shalat"}  shalat v=4 line=true kiosk=ok locked=true front=online.cohenfamily.shalat allowed=online.cohenfamily.shalat closed=0 gone=[] live=keshet12:playing again=0 free=25 kioskRestarted=no said=HTTP/1.1 200 OK {"deviceName":"x","kioskMode":true,"foregroundApp":"online.cohenfamily.shalat","kioskLocked":true,"lastA
+OK   a second press replaces the first  no "הוחלף בלחיצה אחרת" 854 ms [screen 0.0 · web 0.0 · stream 0.5] / yes "משודר" 1659 ms [screen 0.0 · web 0.0 · stream 0.5 · play 1.5 · skipped 0 · 127.0.0.1:8123 2/0.1]
+OK   Back returns to the board, and the sound stops  yes "הלוח חזר" 356 ms de.ozerov.fully players 0
+OK   no channel is reported  {"kiosk":"ok","locked":true,"live":"","liveState":"","front":"de.ozerov.fully"}
+OK   a page without a broadcast is reported with details  no "הדף נפתח, אבל השידור לא התחיל · 127.0.0.1:8123/none.html · 980x551 · סרטונים: אין · כתוב: השידור אינו זמין באזורך" 45215 ms [free 25% · screen 0.0 · web 0.0 · parts 0.5]
+  OK over it: yes "נגיעה באמצע" 78 ms
+OK   a missing page too  no "הדף נפתח, אבל השידור לא התחיל · 127.0.0.1:8123/gone.html · 980x551 · סרטונים: אין · כתוב: Error response Error code: 404 Message: File not found. Error code exp" 45183 ms [free 25% · screen 0.0 · web 0.0 · parts 0.5]
+OK   an unknown channel is refused, and the board returns by itself  no "הערוץ לא ברשימה" 102 ms [screen 0.0 · list 0.0] 0.3 s
+OK   and no channel is reported any more  {"kiosk":"ok","locked":true,"live":"","liveState":"","front":"de.ozerov.fully"}
+OK   back to the board before it started  no "הלוח חזר לפני שהשידור התחיל" 1756 ms [free 25% · screen 0.0 · web 0.0 · stream 0.8]
+OK   it does not pop up later  de.ozerov.fully
+OK   from a channel straight to Netflix  yes "נפתח" 763 ms [board 0.2 · free 25% · open 0.6] players 0
+OK   and from Netflix straight to a channel  yes "משודר" 1634 ms [board 0.1 · free 25% · screen 0.1 · web 0.2 · stream 0.7 · play 1.6 · skipped 0 · 127.0.0.1:8123 2/0.3]
+== from one app to another, on a stick with a small memory
+OK   goes by way of the board, and the second stays  yes "נפתח" 498 ms [board 0.2 · free 25% · open 0.4] com.applicaster.il.ch1
+OK   from an app to a channel  yes "משודר" 1807 ms [board 0.2 · free 25% · screen 0.3 · web 0.3 · stream 0.8 · play 1.7 · skipped 0 · 127.0.0.1:8123 2/0.3] online.cohenfamily.shalat
+OK   from a channel to an app  yes "נפתח" 529 ms [board 0.3 · free 25% · open 0.4] com.netflix.ninja
+OK   not when it is already in front  yes "נפתח" 83 ms
+OK   and not from the board  yes "נפתח" 228 ms [free 25% · open 0.1]
+OK   a kiosk that was closed under the first app: waits until it has come up again, and the second stays  yes "נפתח" 7920 ms [board 0.1 · kiosk started again 1.7 · kiosk ready 7.7 · free 25% · open 7.8] kiosk is closed | kiosk is closed | kiosk started again | kiosk is ready
+OK   back to the board while it waits  yes "הלוח חזר והמסך נעול" 198 ms / no "הוחלף בלחיצה אחרת" 2690 ms [board 0.1 · kiosk started again 1.7 · kiosk ready 2.6 · free 25%]
+OK   and nothing pops up later  de.ozerov.fully
+== what was closed by itself is opened again
+OK   the kiosk started again over a film: the phone is told, and the film is back  yes wait ""  / yes ""  [kiosk started again 1.6 · kiosk ready 7.6 · free 25% · free 25% · open 7.7]  com.netflix.ninja shalat v=4 line=true kiosk=ok locked=true front=com.netflix.ninja allowed=com.netflix.ninja closed=0 gone=[] live=: again=1 free=25 kioskRestarted=16s said=HTTP/1.1 200 OK {"status":"OK","statustext":"done startApplication"}
+OK   and the kiosk is locked  {"kiosk":"ok","locked":true,"live":"","liveState":"","front":"com.netflix.ninja"}
+OK   the door works as before  0.4 s
+OK   a channel comes back too, with its sound  yes "משודר"  [free 25% · screen 0.0 · web 0.0 · stream 0.6 · play 1.4 · skipped 0 · 127.0.0.1:8123 2/0.3] players 1 online.cohenfamily.shalat
+OK   and the board closes it  yes "הלוח חזר והמסך נעול" 319 ms, quiet 25 ms later, de.ozerov.fully
+OK   somebody pressed Home at the TV: it is not opened again  [{"app":"com.netflix.ninja","how":"free 25%","live":"","n":0,"note":"","ok":false,"step":"same"}]
+OK   and it may not come back by its own key  0.6 s
+  after Back: de.ozerov.fully []
+OK   Back on the phone is not taken for that either
+OK   whoever goes back to the board in the meantime stays there  yes "הלוח חזר והמסך נעול" 1760 ms de.ozerov.fully
+  time 1: yes ""  [kiosk started again 1.6 · kiosk ready 7.6 · free 25% · free 25% · open 7.7]
+  time 2: yes ""  [kiosk started again 1.6 · kiosk ready 7.6 · free 25% · free 25% · open 7.7]
+  time 3: no "נסגר לבד כמה פעמים"  [kiosk started again 1.6 · kiosk ready 7.6 · free 25%]
+OK   again and again: after two times it gives up and says so  no "נסגר לבד כמה פעמים"  [kiosk started again 1.6 · kiosk ready 7.6 · free 25%] de.ozerov.fully
+== a channel whose page is heavy with things that nobody sees
+OK   all of it  yes "משודר" 6105 ms [free 25% · screen 0.0 · web 0.0 · frame 5.5 · play 6.0 · skipped 0 · 127.0.0.1:8124 4/5.4, 127.0.0.1:8123 2/5.5]
+OK   without them: the picture is here much sooner  6105 ms, now yes "משודר" 1067 ms [free 25% · screen 0.0 · web 0.0 · frame 0.5 · play 1.0 · skipped 3 · 127.0.0.1:8124 4/0.3, 127.0.0.1:8123 2/0.5] players 1
+OK   and without waiting for the list  free 25% · screen 0.0 · web 0.0 · frame 0.5 · play 1.0 · skipped 3 · 127.0.0.1:8124 4/0.3, 127.0.0.1:8123 2/0.5
+OK   pictures wait until the film runs  yes "משודר" 6422 ms [free 25% · screen 0.0 · web 0.0 · frame 5.3 · play 6.3 · skipped 2 · 127.0.0.1:8124 4/5.3, 127.0.0.1:8123 2/6.0]
+== lock and unlock from the phone
+OK   unlocks, and the home screen of the TV comes up  yes "המסך משוחרר, ומסך הבית פתוח" 386 ms {"kiosk":"ok","locked":false,"live":"","liveState":"","front":"com.google.android.tvlauncher"} focus com.google.android.tvlauncher
+OK   and stays  com.google.android.tvlauncher
+OK   then the settings can be opened, and stay  com.android.tv.settings
+OK   back to the board locks again, and the settings are closed  yes "הלוח חזר והמסך נעול" 230 ms de.ozerov.fully
+== the door: nothing stays that the phone did not open
+OK   from the phone it stays  yes "נפתח" 223 ms [free 25% · open 0.1]
+OK   by its own key on the remote: the board returns  after 0.4 s, closed 1
+OK   and it was not the pretend kiosk that did it  fully asked deviceInfo null
+OK   pressing it again and again does not help  de.ozerov.fully closed 5
+OK   the phone still opens it  yes "נפתח" 215 ms [free 25% · open 0.1]
+OK   another app over it is closed  0.5 s
+OK   and the permission of the first has ended  0.4 s
+OK   two quick presses on the phone: the second stays  yes "נפתח" 472 ms [board 0.2 · free 25% · open 0.4] com.applicaster.il.ch1
+  after Back: de.ozerov.fully  shalat v=4 line=true kiosk=ok locked=true front=de.ozerov.fully allowed= closed=9 gone=[] live=: again=0 free=25 kioskRestarted=100s said=HTTP/1.1 200 OK {"status":"OK","statustext":"done startApplication"}
+OK   unlocked: everything stays  com.netflix.ninja
+OK   back to the board closes and locks  yes "הלוח חזר והמסך נעול" 239 ms {"kiosk":"ok","locked":true,"live":"","liveState":"","front":"de.ozerov.fully"}
+OK   and from then on it is closed again  0.4 s
+OK   unlocked at the TV with the code: stays too  com.netflix.ninja
+OK   locked at the TV while an app is open: the board returns by itself  13.5 s
+== what may lie over a film without closing it
+  a message is up, in front: com.applicaster.il.ch1  message is up
+OK   a message of another app  com.netflix.ninja closed 0
+OK   the sound bar
+  screen saver did not come up: Starting: Intent { cmp=com.android.systemui/.Somnambulator } Status: ok LaunchState: UNKNOWN (0) Activity: com.android.systemui/.Somnambulator WaitTime: 7 Complete  in front com.netflix.ninja  shalat v=4 line=true kiosk=ok locked=true front=com.netflix.ninja allowed=com.netflix.ninja closed=11 gone=[] live=: again=0 free=25 kioskRestarted=146s said=HTTP/1.1 200 OK {"status":"OK","statustext":"done startApplication"}
+OK   the screen saver  com.netflix.ninja closed 0
+OK   this app starts again in the middle: the film goes on  26 s  shalat v=4 line=true kiosk=ok locked=true front=com.netflix.ninja allowed=com.netflix.ninja closed=0 gone=[] live=: again=0 free=25 kioskRestarted=no said=HTTP/1.1 200 OK {"deviceName":"x","kioskMode":true,"foregroundApp":"com.netflix.ninja","kioskLocked":true,"lastAppStart"
+OK   and the door still works after that  0.4 s
+== back to the board in the middle of a film
+OK   an app that goes on playing in the background (listens only to the Pause key)  yes "הלוח חזר והמסך נעול" 230 ms players 1 then 0  the film stops: again | com.netflix.ninja plays a film | Pause key | the film stops: Pause key | sound focus -1
+OK   an app that goes on playing in the background (listens only when its sound is taken)  yes "הלוח חזר והמסך נעול" 205 ms players 1 then 0  the film stops: again | com.applicaster.il.ch1 plays a film | Pause key | Pause key | sound focus -1 | the film stops: focus
+OK   also when the door closes it  0.4 s players 0
+== a kiosk that does not know the main screen of a TV app
+OK   gets the exact name, and the app stays  yes "נפתח" 202 ms [free 25% · open 0.1]
+== changing the code of the kiosk
+OK   before
+OK   changed  yes "הקוד הוחלף" 81 ms
+OK   refuses "12"  no "הקוד צריך להיות 4 עד 8 ספרות" 84 ms
+OK   refuses "123456789"  no "הקוד צריך להיות 4 עד 8 ספרות" 74 ms
+OK   refuses "12a4"  no "הקוד צריך להיות 4 עד 8 ספרות" 86 ms
+OK   refuses ""  no "הקוד צריך להיות 4 עד 8 ספרות" 76 ms
+OK   and the last good one stays
+OK   the code and the other secrets of the kiosk are in no report  shalat v=4 line=true kiosk=ok locked=true front=de.ozerov.fully allowed= closed=2 gone=[] live=: again=0 free=25 kioskRestarted=no said=settings
+== apps that are added later, only by a line in the list
+OK   the phone is told which of them is not on the stick  ["gone"]
+OK   opens by its name in the list  yes "נפתח" 203 ms [free 25% · open 0.1]
+OK   opens an exact page of an app  yes "נפתח" 541 ms [board 0.1 · free 25% · open 0.5]
+OK   one that is not installed is explained  no "האפליקציה לא מותקנת" 75 ms
+OK   nothing outside the list  no "האפליקציה לא ברשימה" 79 ms
+== Netflix on what was typed on the phone
+OK   opens on one title, and stays  yes "נפתח" 214 ms [free 25% · open 0.1] com.netflix.ninja ASKED android.intent.action.VIEW www.netflix.com /watch/80025678 q=null source=30
+OK   again, while it is already open  yes "נפתח" 77 ms [free 25% · open 0.0] com.netflix.ninja ASKED android.intent.action.VIEW www.netflix.com /title/80025678 q=null source=30 shalat v=4 line=true kiosk=ok locked=true front=com.netflix.ninja allowed=com.netflix.ninja closed=2 gone=["gone"] live=: again=0 free=25 kioskRestarted=no said=HTTP/1.1 200 OK {"status":"OK","statustext":"done startIntent"}
+OK   a name with every kind of sign arrives as it was typed  yes "נפתח" 87 ms [free 25% · open 0.0] com.netflix.ninja ASKED android.intent.action.VIEW www.netflix.com /search q=הכתר & "שתיים"; #3=? source=30
+OK   and after the board returned the permission has ended  0.4 s
+OK   a search may lead to the app of the film  yes "נפתח" 209 ms [free 25% · open 0.1] com.netflix.ninja
+OK   but not after the board has returned  0.4 s
+OK   nothing typed  no "לא נכתב מה לחפש" 77 ms
+OK   only ways that are in the list  no "האפליקציה לא ברשימה" 79 ms
+== if a locked kiosk throws out even what it opened itself
+  before: yes "נפתח" 206 ms [free 25% · open 0.1] stays false
+  the allowed list now: com.kept.app\ncom.netflix.ninja\ncom.applicaster.il.ch1\nonline.cohenfamily.shalat
+OK   the list opens it, and what was there is kept  yes "נפתח" 214 ms [free 25% · open 0.1]
+OK   channels too  yes "משודר" 2149 ms [board 0.1 · free 25% · screen 0.3 · web 0.5 · stream 1.1 · play 2.1 · skipped 0 · 127.0.0.1:8123 2/0.3]
+== the page of a channel is closed when the memory runs out
+OK   it is loaded again by itself and plays  yes "משודר" 606 ms [free 25% · screen 0.0 · web 0.0 · play 0.5 · skipped 0 · 127.0.0.1:8123 2/0.3] 0s playing 8444, 9s playing undefined, 9s opening 8530, 10s playing 8530, 19s  undefined
+OK   a second time in a row it says so, and the board returns by itself  no "דף השידור נסגר כמה פעמים"  [free 25% · screen 0.0 · web 0.0 · play 0.5 · skipped 0 · 127.0.0.1:8123 2/0.3 · screen 9.3 · page closed by itself 9.3 · list 9.4 · web 9.4 · play 10.1 · skipped 0 · 127.0.0.1:8123 2/0.1] 0.3 s {"kiosk":"ok","locked":true,"live":"","liveState":"","front":"de.ozerov.fully"}
+OK   and the screen with the code is not left black
+OK   the board locks as always  yes "הלוח חזר והמסך נעול" 333 ms
+== the code that connects phones does not stay on a locked screen
+  shalat v=4 line=true kiosk=ok locked=true front=de.ozerov.fully allowed= closed=4 gone=[] live=: again=0 free=25 kioskRestarted=no said=HTTP/1.1 200 OK {"deviceName":"x","kioskMode":true,"foregroundApp":"de.ozerov.fully","kioskLocked":true,"lastAppStart":"
+OK   the board returns over it  0.3 s
+OK   the app never crashed
+ALL GOOD
+phone line CLOSED
+exit 0

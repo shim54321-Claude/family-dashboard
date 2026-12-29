@@ -1,0 +1,19 @@
+OK   ready: version 4, locked  {"kiosk":"ok","locked":true,"live":"","liveState":"","front":"de.ozerov.fully"}
+== replaces itself with a newer version
+  4.2 s the TV asks: Google Play Protect | App blocked to protect your device | שלט המטבח | Play Protect hasn't seen an app from this developer before. It may be unsafe. | More details | Got it   focus: More details
+   /more details/i: reached, focus: More details
+   now: Google Play Protect | App blocked to protect your device | שלט המטבח | Play Protect hasn't seen an app from this developer before. It may be unsafe. | More details | Installing this app may put your device at risk. Learn more at g.co/playprotect/help | Install anyway | Got it   focus: More details
+   /install anyway/i: reached, focus: Install anyway
+   pressed on the phone: ok, down, ok
+OK   version 5 answers, with the same code  12.3 s  the TV asked 1 times  no answer  {"about":"אפליקציה 5 · Android 14 · AOSP TV on x86","arrows":true,"free":25,"front":"de.ozerov.fully","gone":[],"kiosk":"ok","live":"","liveState":"","locked":true,"t":1798553982303,"v":5,"vol":33}
+OK   the kiosk is locked again, with the same password  shalat v=5 line=true kiosk=ok locked=true front=de.ozerov.fully allowed= closed=0 gone=[] live=: again=0 free=25 kioskRestarted=no said=HTTP/1.1 200 OK {"deviceName":"x","kioskMode":true,"foregroundApp":"de.ozerov.fully","kioskLocked":true,"lastAppStart":"  front de.ozerov.fully
+OK   channels work in it  yes "משודר" 1821 ms [free 25% · screen 0.0 · web 0.2 · player 0.9 · stream 1.3 · play 1.7 · skipped 0 · 127.0.0.1:8123 2/0.6]
+OK   nothing newer  yes "כבר מעודכן" 220 ms
+== restart of the stick
+OK   connected again without touching it
+OK   and knows the kiosk  {"kiosk":"ok","locked":false,"live":"","liveState":"","front":"com.google.android.tvlauncher"}
+OK   a channel after the restart  yes "משודר" 2261 ms [board 0.2 · free 25% · screen 0.3 · web 0.6 · stream 1.2 · play 2.2 · skipped 0 · 127.0.0.1:8123 2/0.6]
+OK   the app never crashed
+ALL GOOD
+phone line CLOSED
+exit 0

@@ -1,0 +1,6 @@
+12-29 14:23:01.852   319   319 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-29 14:23:01.854   319   319 I AndroidRuntime: Using default boot image
+12-29 14:23:01.854   319   319 I AndroidRuntime: Leaving lock profiling enabled
+12-29 14:23:04.832   708   708 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-29 14:23:08.603  1118  1118 E enfamily.shalat: Not starting debugger since process cannot load the jdwp agent.
+12-29 14:23:08.739  1118  1118 V GraphicsEnvironment: ANGLE GameManagerService for online.cohenfamily.shalat: false

@@ -1,0 +1,62 @@
+OK   the code on the TV can be scanned
+OK   the app of today answers over the real line  {"about":"אפליקציה 3 · Android 14 · AOSP TV on x86","arrows":true,"front":"online.cohenfamily.shalat","gone":["disney","hbomax"],"kiosk":"none","live":"","liveState":"","locked":null,"t":1798554046695,"v":3,"vol":33}
+== today: version 3 on the stick, and the new phone page
+OK   page: offers the new version, and everything of today is still on
+OK   page: Netflix opens  com.netflix.ninja
+OK   page: from app to app by way of the board, which the page does for this version  com.applicaster.il.ch1
+OK   page: and the board returns  de.ozerov.fully
+OK   page: no script errors
+== the new version over it
+OK   version 4 answers, with the same code  2.4 s  the TV asked 0 times  no answer  {"about":"אפליקציה 4 · Android 14 · AOSP TV on x86","arrows":true,"free":-1,"front":"","gone":["disney","hbomax"],"kiosk":"none","live":"","liveState":"","locked":null,"t":1798554067665,"v":4,"vol":33}
+  shalat v=4 line=true kiosk=none locked=null front= allowed= closed=0 gone=["disney","hbomax"] live=: again=0 free=-1 kioskRestarted=no said=
+== keys and apps
+OK   opens Netflix from the background  {"how":"open 0.1","id":"t240xrst","note":"נפתח","ok":true,"step":"done","ms":217} com.netflix.ninja
+OK   press right  yes "" 82 ms
+OK   press right  yes "" 79 ms
+OK   press down  yes "" 84 ms
+OK   press left  yes "" 82 ms
+OK   press up  yes "" 81 ms
+OK   press ok  yes "" 78 ms
+  the app in front got: com.netflix.ninja KEY KEYCODE_DPAD_RIGHT | com.netflix.ninja FOCUS 5 | com.netflix.ninja KEY KEYCODE_DPAD_RIGHT | com.netflix.ninja FOCUS 6 | com.netflix.ninja KEY KEYCODE_DPAD_DOWN | com.netflix.ninja FOCUS 10 | com.netflix.ninja KEY KEYCODE_DPAD_LEFT | com.netflix.ninja FOCUS 9 | com.netflix.ninja KEY KEYCODE_DPAD_UP | com.netflix.ninja FOCUS 5 | com.netflix.ninja KEY KEYCODE_DPAD_CENTER | com.netflix.ninja CLICK 5
+OK   arrows and OK reached the app in front
+OK   12 fast presses all arrive  all done after 121 ms
+OK   a late press is dropped  {"how":"","id":"t21d3lxhi","note":"","ok":false,"step":"late","ms":84}
+OK   volume up  {"how":"","id":"t22vd56fb","note":"קול 40","ok":true,"step":"done","ms":91}
+OK   volume down  {"how":"","id":"t23xtvkal","note":"קול 33","ok":true,"step":"done","ms":108}
+OK   brings the board back over Netflix  {"how":"","id":"t248nbzwd","note":"הלוח חזר","ok":true,"step":"done","ms":241} de.ozerov.fully
+OK   only one board is open  1
+OK   Back is refused on the board  {"how":"","id":"t25nsktri","note":"הלוח כבר על המסך","ok":false,"step":"done","ms":81}
+OK   opens Kan BOX  {"how":"open 0.1","id":"t26ku9a9u","note":"נפתח","ok":true,"step":"done","ms":210}
+OK   Back works in an app  {"how":"","id":"t272m5jv5","note":"","ok":true,"step":"done","ms":84}
+  after Back: de.ozerov.fully
+OK   the same press sent twice runs once
+== the phone page
+  מחובר לסטיק / עכשיו: נטפליקס · קול 33
+  נטפליקס | נפתח, 0.1 שניות | על המסך: נטפליקס  מחובר לסטיק / עכשיו: נטפליקס · קול 33
+OK   page: Netflix opens
+  3 לחיצות בחיצים | 0.1 שניות בממוצע | הכי איטית 0.1 שניות · על המסך: נטפליקס
+OK   page: arrows reach the app  com.netflix.ninja KEY KEYCODE_DPAD_DOWN | com.netflix.ninja KEY KEYCODE_DPAD_RIGHT | com.netflix.ninja FOCUS 10 | com.netflix.ninja KEY KEYCODE_DPAD_CENTER | com.netflix.ninja CLICK 10
+  קול חזק יותר | קול 40, 0.1 שניות | על המסך: נטפליקס
+  חזרה ללוח | הלוח חזר, 0.2 שניות | על המסך: נטפליקס  מחובר לסטיק / עכשיו: הלוח · קול 40
+OK   page: back to the board
+OK   page: arrows are off on the board
+OK   page: asks for the kiosk password, and shows all the channels
+OK   page: no script errors
+  address: https://g.cohen-family.online/kitchen-test/#h=…  same as in the repo: true
+== sleep and wake
+OK   answers after waking  1.7 s
+== quiet when nobody asks
+OK   silent without a phone  0 beats
+OK   still answers after that
+== restart of the stick
+OK   works after a restart without touching it  0 s after boot  {"about":"אפליקציה 4 · Android 14 · AOSP TV on x86","arrows":true,"free":-1,"front":"com.google.android.tvlauncher","gone":["disney","hbomax"],"kiosk":"none","live":"","liveState":"","locked":null,"t":1798554190234,"v":4,"vol":40}
+OK   opens an app after the restart  {"how":"open 0.3","id":"t29v82qer","note":"נפתח","ok":true,"step":"done","ms":364}
+== a new code cuts the old phones
+OK   a new code is shown
+OK   the old phone is cut off
+phone line CLOSED
+OK   the new code works
+OK   the app never crashed
+ALL GOOD
+phone line CLOSED
+exit 0
