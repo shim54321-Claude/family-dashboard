@@ -1,7 +1,9 @@
 {
   "apps": [
     {"id": "disney", "name": "דיסני פלוס", "app": "com.disney.disneyplus"},
-    {"id": "hbomax", "name": "HBO Max", "app": "com.wbd.stream"}
+    {"id": "hbomax", "name": "HBO Max", "app": "com.wbd.stream"},
+    {"id": "plus12", "name": "12 באפליקציה", "app": "com.keshet.mako.VODAndroidTV", "onair": true},
+    {"id": "plus13", "name": "13 באפליקציה", "app": "com.applicaster.iReshet", "onair": true}
   ],
   "find": [
     {"id": "play", "app": "com.netflix.ninja", "intent": "intent://www.netflix.com/watch/{q}#Intent;scheme=https;action=android.intent.action.VIEW;component=com.netflix.ninja/.MainActivity;launchFlags=0x10808000;S.source=30;end"},
