@@ -143,7 +143,7 @@ public final class MainActivity extends Activity {
         if (want == null) return;
         RemoteService.wantLive = null;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        live.open(want, id);
+        live.open(want, id, RemoteService.wantTrail);
     }
 
     private void tick() {

@@ -19,13 +19,17 @@ import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONTokener;
@@ -38,8 +42,6 @@ final class Live {
     /** What is on now, for the phone: the channel, and opening / playing / stuck. */
     static volatile String channel = "", state = "";
 
-    private static String script; // the last good copy
-
     private final Context c;
     private final FrameLayout box;
     private final Handler clock = new Handler();
@@ -47,59 +49,98 @@ final class Live {
     private View whole;
     private WebChromeClient.CustomViewCallback wholeDone;
     private JSONObject ch;
-    private String id = "", trouble = "", home = "";
+    private String id = "", trouble = "", home = "", script = "";
+    private Trail trail = new Trail();
+    /** What the page asks for and nobody sees: feeds, counters, adverts around the player. Parts of addresses, from the list. */
+    private volatile String[] skip = {};
+    /** Until the picture is here, pictures around it are not brought. */
+    private volatile boolean bare;
+    private volatile int skipped;
     private boolean touched;
-    private int n, turn;
-    private long began, played;
+    private int n, turn, handed;
+    private long began, played, goneAt;
 
     Live(Context c, FrameLayout box) {
         this.c = c;
         this.box = box;
     }
 
-    boolean on() { return web != null || id.length() > 0; }
+    /** A channel has this screen, also when nothing of it is left to see. */
+    boolean on() { return channel.length() > 0; }
 
-    void open(final String want, final String cmd) {
+    void open(final String want, String cmd, Trail t) {
         stop("הוחלף בלחיצה אחרת");
         final int mine = ++turn;
         id = cmd;
         channel = want;
         state = "opening";
         began = System.currentTimeMillis();
+        trail = t == null ? new Trail() : t;
+        trail.mark("screen");
         box.setVisibility(View.VISIBLE);
+        // the list and the script were brought when the phone connected. A channel that is not in that copy may have been added since
+        if (Lists.ready() && take(want, 86400000).length() == 0) return;
         new Thread("live-list") {
             @Override public void run() {
-                JSONObject l = null;
                 String why = "";
                 try {
-                    l = Lists.get(0);
-                    script = Web.text(Store.BASE + "live.js");
+                    Lists.get(0);
+                    Lists.script(0);
                 } catch (IOException e) {
                     why = String.valueOf(e.getMessage());
                 }
-                final JSONObject found = l == null ? null : Lists.find(l, "channels", want);
-                final String reason = l == null || script == null ? "רשימת הערוצים לא נטענה. " + why : found == null || found.optString("url").length() == 0 ? "הערוץ לא ברשימה" : "";
+                final String trouble = why;
                 clock.post(new Runnable() {
                     @Override public void run() {
                         if (mine != turn) return;
-                        if (reason.length() > 0) end(false, reason); else show(found);
+                        trail.mark("list");
+                        String reason = trouble.length() > 0 ? "רשימת הערוצים לא נטענה. " + trouble : take(want, Long.MAX_VALUE);
+                        if (reason.length() > 0) end(reason);
                     }
                 });
             }
         }.start();
     }
 
+    /** Shows the channel from the copy of the list that is already here. Says what is missing. */
+    private String take(String want, long age) {
+        try {
+            JSONObject l = Lists.get(age), found = Lists.find(l, "channels", want);
+            if (found == null || found.optString("url").length() == 0) return "הערוץ לא ברשימה";
+            script = Lists.script(age);
+            JSONArray own = found.optJSONArray("skip"), all = own != null ? own : found.optBoolean("skip") ? l.optJSONArray("skip") : null;
+            String[] s = new String[all == null ? 0 : all.length()];
+            for (int i = 0; i < s.length; i++) s[i] = all.optString(i);
+            skip = s;
+            show(found);
+            return "";
+        } catch (IOException e) {
+            return "רשימת הערוצים לא נטענה. " + e.getMessage();
+        }
+    }
+
+    /** Is this address one of those that are not worth waiting for? "name.com" is that site with everything under it, "name.com/part" only addresses that begin so. */
+    static boolean matches(String[] rules, String host, String path) {
+        for (String r : rules) {
+            int cut = r.indexOf('/');
+            String h = cut < 0 ? r : r.substring(0, cut);
+            if (h.length() > 0 && (host.equals(h) || host.endsWith("." + h)) && (cut < 0 || path.startsWith(r.substring(cut)))) return true;
+        }
+        return false;
+    }
+
     private void show(JSONObject channel) {
         ch = channel;
-        n = 0;
+        n = skipped = 0;
         played = 0;
         trouble = home = "";
         touched = false;
+        bare = ch.optBoolean("bare");
         final WebView w;
         try {
             w = web = new WebView(c);
         } catch (RuntimeException e) {
-            end(false, "אין בסטיק רכיב שמציג דפי אינטרנט");
+            end("אין בסטיק רכיב שמציג דפי אינטרנט");
             return;
         }
         w.setBackgroundColor(Color.BLACK);
@@ -130,12 +171,36 @@ final class Live {
                 return !to.equals(home) && !to.equals(site(Uri.parse(ch.optString("url")).getHost()));
             }
 
-            @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-                if (r.isForMainFrame() && v == web) end(false, "הדף לא נפתח: " + e.getDescription());
+            // called for every file of the page, off the screen's thread. An empty file instead of one that nobody would see
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                if (r.isForMainFrame() || skip.length == 0 && !bare) return null;
+                Map<String, String> h = r.getRequestHeaders();
+                String accept = String.valueOf(h == null ? null : h.get("Accept"));
+                if (!(bare && accept.startsWith("image/")) && !matches(skip, String.valueOf(r.getUrl().getHost()), String.valueOf(r.getUrl().getPath()))) return null;
+                skipped++;
+                String kind = accept.startsWith("image/") ? "image/gif" : accept.contains("text/html") ? "text/html" : accept.startsWith("text/css") ? "text/css" : "application/javascript";
+                return new WebResourceResponse(kind, "utf-8", 200, "OK", Collections.singletonMap("Access-Control-Allow-Origin", "*"), new ByteArrayInputStream(new byte[0]));
             }
 
+            @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                if (r.isForMainFrame() && v == web) end("הדף לא נפתח: " + e.getDescription());
+            }
+
+            // Android closes the page itself when the memory runs out. The channel is loaded again, but not over and over
             public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
-                if (v == web) end(false, "דף השידור נסגר באמצע");
+                if (v != web) return true;
+                long now = SystemClock.elapsedRealtime();
+                boolean often = goneAt > 0 && now - goneAt < 120000;
+                goneAt = now;
+                String want = Live.channel, cmd = id;
+                closeWhole();
+                web = null;
+                box.removeView(v);
+                v.destroy();
+                if (often) { end("דף השידור נסגר כמה פעמים"); return true; }
+                id = "";
+                open(want, cmd, trail);
+                trail.mark("page closed by itself");
                 return true;
             }
         });
@@ -175,7 +240,8 @@ final class Live {
         Map<String, String> headers = new HashMap<String, String>();
         if (ch.optString("referer").length() > 0) headers.put("Referer", ch.optString("referer"));
         w.loadUrl(ch.optString("url"), headers);
-        next(1500);
+        trail.mark("web");
+        next(400);
     }
 
     /** The last two parts of a host name: www.kan.org.il gives org.il, so Israeli two-part endings take three. */
@@ -197,13 +263,18 @@ final class Live {
         final int mine = turn;
         JSONObject a = new JSONObject();
         try {
-            a.put("n", ++n).put("age", System.currentTimeMillis() - began).put("music", ((AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).isMusicActive()).put("ch", ch);
+            a.put("n", ++n).put("age", System.currentTimeMillis() - began).put("music", ((AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).isMusicActive()).put("tell", !state.equals("playing")).put("ch", ch);
         } catch (JSONException e) {
             // cannot happen with these values
         }
-        web.evaluateJavascript("(function(){try{" + script + "\nreturn shalat(" + a + ")}catch(e){return JSON.stringify({s:'err',note:String(e)})}})()", new ValueCallback<String>() {
+        // the script is handed over once to every page, and after that only called
+        web.evaluateJavascript("(function(){try{return window.__shalatGo?window.__shalatGo(" + a + "):'new'}catch(e){return JSON.stringify({s:'err',note:String(e)})}})()", new ValueCallback<String>() {
             @Override public void onReceiveValue(String v) {
                 if (mine != turn || web == null) return;
+                if ("\"new\"".equals(v)) {
+                    web.evaluateJavascript("(function(){" + script + "\nwindow.__shalatGo=shalat})()", null);
+                    if (++handed % 4 != 0) { next(60); return; }
+                } else handed = 0;
                 JSONObject r = null;
                 try {
                     Object o = new JSONTokener(String.valueOf(v)).nextValue();
@@ -219,17 +290,24 @@ final class Live {
     private void answer(JSONObject r) {
         String s = r.optString("s");
         long now = System.currentTimeMillis();
+        if (!state.equals("playing")) trail.mark(r.optString("stage"));
         if (s.equals("tap")) tap(r.optDouble("x", .5), r.optDouble("y", .5));
         if (s.equals("play")) {
             played = now;
             trouble = "";
-            if (!state.equals("playing")) { state = "playing"; done(true, "משודר"); }
+            if (!state.equals("playing")) {
+                state = "playing";
+                bare = false;
+                trail.add("skipped " + skipped);
+                trail.add(r.optString("how"));
+                done(true, "משודר");
+            }
         } else if (state.equals("playing") ? now - played > 15000 : now - began > ch.optInt("wait", 45) * 1000L) {
             boolean was = state.equals("playing");
             state = "stuck";
             done(false, (was ? "השידור נעצר" : "הדף נפתח, אבל השידור לא התחיל") + " · " + r.optString("note") + (trouble.length() > 0 ? " · " + trouble : ""));
         }
-        next(state.equals("playing") ? 4000 : 1000);
+        next(state.equals("playing") ? 4000 : state.equals("stuck") ? 1000 : Math.max(100, ch.optInt("look", 300)));
     }
 
     /** A real touch, so the page accepts it as a person's press. Places are parts of the page's width and height. */
@@ -260,12 +338,16 @@ final class Live {
         RemoteService s = RemoteService.live;
         String answered = id;
         id = "";
-        if (s != null) s.liveSays(answered, ok, note);
+        if (s != null) s.liveSays(answered, ok, note, trail.toString());
     }
 
-    private void end(boolean ok, String note) {
-        state = ok ? state : "stuck";
-        done(ok, note);
+    private void end(String note) {
+        boolean told = id.length() > 0;
+        state = "stuck";
+        done(false, note);
+        // no page is left, only black: then the board is better
+        RemoteService s = RemoteService.live;
+        if (web == null && s != null) s.gaveUp(told ? "" : note);
     }
 
     private void closeWhole() {

@@ -1,9 +1,11 @@
 package online.cohenfamily.shalat;
 
 import android.content.Context;
+import android.os.SystemClock;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.ConnectException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URLEncoder;
@@ -25,6 +27,17 @@ final class Kiosk {
     static volatile long at;
     /** The app that Fully sees in front. */
     static volatile String front = "";
+    /** When Fully itself was started, in its own words. */
+    private static String started = "";
+    /** Nobody was at its door. One that is only slow to answer is not down. */
+    private static volatile boolean closed;
+    private static boolean down;
+    /** Since when it has not been answering, in the stick's running time. 0 = it answers. */
+    static volatile long silent;
+    /** When it was noticed here that Fully had been closed and started again, in the stick's own running time. 0 = not since this app is here. */
+    static volatile long restarted;
+    /** How much of the stick's memory is free, in percents. -1 = not known. */
+    static volatile int free = -1;
     /** The first words of its last answer, for finding out what is wrong. Never the password. */
     static volatile String said = "";
 
@@ -41,9 +54,11 @@ final class Kiosk {
             String text = r.optString("statustext").toLowerCase();
             boolean login = refused && (text.contains("login") || text.contains("password"));
             state = login ? WRONG : OK;
+            closed = false;
             return refused ? null : r;
         } catch (IOException e) {
             state = SILENT;
+            closed = e instanceof ConnectException;
             said = String.valueOf(e.getMessage());
         } catch (JSONException e) {
             state = WRONG; // an HTML page came back: Fully asks to log in
@@ -102,11 +117,24 @@ final class Kiosk {
         return out.toString("UTF-8");
     }
 
-    /** Reads whether the kiosk is locked right now. */
-    static void look(Context c) {
+    /** Reads whether the kiosk is locked right now, and whether it is still the same one or was started again. */
+    static synchronized void look(Context c) {
         JSONObject r = call(c, "deviceInfo");
         locked = r != null && r.has("kioskLocked") ? (Boolean) r.optBoolean("kioskLocked") : null;
         front = r == null ? "" : r.optString("foregroundApp");
+        if (state.equals(SILENT)) {
+            if (silent == 0) silent = SystemClock.elapsedRealtime();
+            if (closed) down = true;
+            return;
+        }
+        silent = 0;
+        if (r == null) return;
+        String s = r.optString("lastAppStart");
+        if (started.length() > 0 && s.length() > 0 ? !s.equals(started) : down) restarted = SystemClock.elapsedRealtime();
+        down = false;
+        if (s.length() > 0) started = s;
+        double all = r.optDouble("ramTotalMemory", 0), left = r.optDouble("ramFreeMemory", -1);
+        free = all > 0 && left >= 0 ? (int) Math.round(100 * left / all) : -1;
     }
 
     static boolean start(Context c, String app) { return call(c, "startApplication", "package", app) != null; }
