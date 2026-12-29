@@ -28,13 +28,14 @@ export const dump=()=>(sh('shell','dumpsys','activity','service',`${APP}/${APP}.
 export function screen(){ sh('shell','uiautomator','dump','/sdcard/u.xml'); const x=run('adb',['exec-out','cat','/sdcard/u.xml']), stack=[]; let f=null; const all=[];
   for(const m of x.matchAll(/<node ([^>]*?)(\/?)>|<\/node>/g)){ if(m[0]==='</node>'){ stack.pop(); continue; } const n={text:(m[1].match(/ text="([^"]*)"/)||[,''])[1],focus:/ focused="true"/.test(m[1]),in:[]}; if(n.text){ all.push(n.text); for(const p of stack) p.in.push(n.text); } if(n.focus) f=n; if(!m[2]) stack.push(n); }
   return {all,focus:f?[f.text,...f.in].filter(Boolean).join(' / '):''}; }
-// the app replaces itself, and somebody at the TV says yes to what Google asks. Returns the first word of the new version
+// the app replaces itself, and the phone says yes to what Google asks on the TV, with its own arrows. Returns the first word of the new version
 export async function replace(to){
-  const t=Date.now(), time=()=>((Date.now()-t)/1000).toFixed(1)+' s', up=cmd('update',{most:180000}); let v=null, asked=0; const keysUsed=[];
+  const t=Date.now(), time=()=>((Date.now()-t)/1000).toFixed(1)+' s', up=cmd('update',{most:180000}); let v=null, asked=0; const keysUsed=[], NAME={DPAD_DOWN:'down',DPAD_UP:'up',DPAD_LEFT:'left',DPAD_RIGHT:'right',DPAD_CENTER:'ok'};
+  const tap=async k=>{ const a=await cmd(NAME[k],{most:5000}); keysUsed.push(NAME[k]+(a&&a.ok?'':' (not accepted: '+J(a)+')')); };
   while(Date.now()-t<180000&&!(v&&v.v===to)){
     if(/vending|packageinstaller|gms/.test(focus())&&asked<4){ asked++; await sleep(1500); let s=screen(); shot('u2-question-'+asked); log(`  ${time()} the TV asks: ${s.all.join(' | ')}   focus: ${s.focus}`);
-      for(const want of [/more details/i,/install anyway/i]){ let found=want.test(s.focus); for(const k of ['DPAD_DOWN','DPAD_DOWN','DPAD_DOWN','DPAD_DOWN','DPAD_UP','DPAD_UP','DPAD_UP','DPAD_UP','DPAD_UP','DPAD_UP','DPAD_LEFT','DPAD_RIGHT']){ if(found) break; sh('shell','input','keyevent',k); keysUsed.push(k); await sleep(400); s=screen(); found=want.test(s.focus); } log(`   ${want}: ${found?'reached':'not reached'}, focus: ${s.focus}`); if(!found) break; sh('shell','input','keyevent','DPAD_CENTER'); keysUsed.push('OK'); await sleep(1500); if(/more/.test(String(want))){ s=screen(); shot('u3-more'); log('   now: '+s.all.join(' | ')+'   focus: '+s.focus); } }
-      log('   keys: '+keysUsed.join(' ')); }
+      for(const want of [/more details/i,/install anyway/i]){ let found=want.test(s.focus); for(const k of ['DPAD_DOWN','DPAD_DOWN','DPAD_DOWN','DPAD_DOWN','DPAD_UP','DPAD_UP','DPAD_UP','DPAD_UP','DPAD_UP','DPAD_UP','DPAD_LEFT','DPAD_RIGHT']){ if(found) break; await tap(k); await sleep(400); s=screen(); found=want.test(s.focus); } log(`   ${want}: ${found?'reached':'not reached'}, focus: ${s.focus}`); if(!found) break; await tap('DPAD_CENTER'); await sleep(1500); if(/more/.test(String(want))){ s=screen(); shot('u3-more'); log('   now: '+s.all.join(' | ')+'   focus: '+s.focus); } }
+      log('   pressed on the phone: '+keysUsed.join(', ')); }
     v=await hello(1);
   }
   const r=await Promise.race([up,sleep(200)]); ok(`version ${to} answers, with the same code`,v&&v.v===to,`${time()}  the TV asked ${asked} times  ${J(r)}  ${JSON.stringify(v)}`); return v;
