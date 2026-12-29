@@ -751,6 +751,17 @@ public final class RemoteService extends AccessibilityService implements Line.Li
         });
     }
 
+    /** The page of a channel cannot be shown any more: back to the board. With a note, nobody has told the phone about it yet. */
+    void gaveUp(String note) {
+        Opened o = opened;
+        if (o == null || o.channel.length() == 0) return;
+        if (note.length() > 0) again(o, "done", false, note, wantTrail);
+        turn++;
+        allow("", false);
+        quiet();
+        bring(false);
+    }
+
     /** The channel screen reports how it went. A report without a press behind it only updates the phone. */
     void liveSays(String id, boolean ok, String note, String how) {
         String n = note.length() > 300 ? note.substring(0, 300) : note;

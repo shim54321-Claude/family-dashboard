@@ -65,7 +65,8 @@ final class Live {
         this.box = box;
     }
 
-    boolean on() { return web != null || id.length() > 0; }
+    /** A channel has this screen, also when nothing of it is left to see. */
+    boolean on() { return channel.length() > 0; }
 
     void open(final String want, String cmd, Trail t) {
         stop("הוחלף בלחיצה אחרת");
@@ -94,7 +95,7 @@ final class Live {
                         if (mine != turn) return;
                         trail.mark("list");
                         String reason = trouble.length() > 0 ? "רשימת הערוצים לא נטענה. " + trouble : take(want, Long.MAX_VALUE);
-                        if (reason.length() > 0) end(false, reason);
+                        if (reason.length() > 0) end(reason);
                     }
                 });
             }
@@ -139,7 +140,7 @@ final class Live {
         try {
             w = web = new WebView(c);
         } catch (RuntimeException e) {
-            end(false, "אין בסטיק רכיב שמציג דפי אינטרנט");
+            end("אין בסטיק רכיב שמציג דפי אינטרנט");
             return;
         }
         w.setBackgroundColor(Color.BLACK);
@@ -182,7 +183,7 @@ final class Live {
             }
 
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-                if (r.isForMainFrame() && v == web) end(false, "הדף לא נפתח: " + e.getDescription());
+                if (r.isForMainFrame() && v == web) end("הדף לא נפתח: " + e.getDescription());
             }
 
             // Android closes the page itself when the memory runs out. The channel is loaded again, but not over and over
@@ -196,7 +197,7 @@ final class Live {
                 web = null;
                 box.removeView(v);
                 v.destroy();
-                if (often) { end(false, "דף השידור נסגר באמצע"); return true; }
+                if (often) { end("דף השידור נסגר כמה פעמים"); return true; }
                 id = "";
                 open(want, cmd, trail);
                 trail.mark("page closed by itself");
@@ -340,9 +341,13 @@ final class Live {
         if (s != null) s.liveSays(answered, ok, note, trail.toString());
     }
 
-    private void end(boolean ok, String note) {
-        state = ok ? state : "stuck";
-        done(ok, note);
+    private void end(String note) {
+        boolean told = id.length() > 0;
+        state = "stuck";
+        done(false, note);
+        // no page is left, only black: then the board is better
+        RemoteService s = RemoteService.live;
+        if (web == null && s != null) s.gaveUp(told ? "" : note);
     }
 
     private void closeWhole() {
