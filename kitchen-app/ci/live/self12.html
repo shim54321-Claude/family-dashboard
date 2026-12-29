@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>like 12: a page that starts by itself</title>
+<!-- What the real page does (seen in a browser in Israel, 29.12.2026): it starts by itself. Whoever plays its film directly before that, or presses the
+     middle of the picture while it comes up, leaves it paused for good, with the last picture on the screen. Its own "back to live" button always helps.
+     After the #: icon = it waits for a press on its Play button, pause = it stops by itself later, ad = an advert of the player in the middle -->
+<style>body{margin:0;background:#000;color:#fff;font:18px Arial}header{height:80px;background:#ff6a3d}#playerWrapper{position:relative;height:0;padding-top:56.25%}
+#idLiveContainerWrapper,#videoPlayer,#videoPlayer>*,#panel,.playIcon,.pauseAd{position:absolute;inset:0;width:100%;height:100%}.playIcon{display:grid;place-items:center;font-size:90px}
+#backToLiveButton{position:absolute;right:60px;bottom:90px}.pauseAd{background:#0a2a7a}.pauseAd button{position:absolute;right:60px;bottom:20px}.ima-ad-container{display:none}.feed{height:900px;background:#ff6a3d}</style>
+<div id="__next"><header>12+</header><main><section><div id="playerWrapper"><div id="idLiveContainerWrapper"><div id="videoPlayer" class="video-js"><video id="v" preload="auto" loop></video><div class="ima-ad-container" id="videoPlayer_ima-ad-container"></div></div>
+<div id="panel"></div><div id="backToLiveButton" hidden><button>חזרה לשידור החי</button></div><div class="playIcon">▶</div></div></div><div class="feed">עוד תוכניות</div></section></main></div>
+<script>
+const $=i=>document.getElementById(i), v=$('v'), how=location.hash.slice(1); let started=false, broken=false, inAd=false, mine=false, clicks=0, wrap=$('playerWrapper'); window.clicks=()=>clicks;
+const look=()=>{ $('backToLiveButton').hidden=!started&&!broken||!v.paused; };
+function go(){ mine=true; v.play().finally(()=>{ mine=false; look(); }); }
+function stop(ad){ v.pause(); look(); if(ad&&!wrap.querySelector('.pauseAd')){ const d=document.createElement('div'); d.className='pauseAd'; d.innerHTML='פרסומת<button>המשך צפייה</button>'; d.lastChild.onclick=()=>{ clicks++; d.remove(); broken=false; go(); }; wrap.append(d); } }
+function start(){ if(started) return; started=true; const i=document.querySelector('.playIcon'); if(i) i.remove(); go(); if(broken) setTimeout(()=>stop(false),200); }
+/* the ads part of the player: a play that did not come through the player is stopped, and nobody remembers to go on */
+v.addEventListener('play',()=>{ if(!mine&&(!started||broken)){ broken=true; setTimeout(()=>{ v.pause(); look(); },started?20:300); } });
+v.addEventListener('pause',look); v.addEventListener('playing',look);
+$('panel').onclick=()=>{ clicks++; if(!started&&!document.querySelector('.playIcon')) return; if(!v.paused) return stop(true); started=true; go(); if(broken) setTimeout(()=>stop(false),200); };
+$('backToLiveButton').firstChild.onclick=()=>{ clicks++; broken=false; started=true; const a=wrap.querySelector('.pauseAd'); if(a) a.remove(); go(); };
+document.querySelector('.playIcon').onclick=e=>{ e.stopPropagation(); clicks++; start(); };
+setTimeout(()=>{ v.src='a.webm'; },1500);
+if(how!=='icon') setTimeout(start,9000);
+if(how==='pause') setTimeout(()=>stop(true),24000);
+if(how==='ad') setTimeout(()=>{ inAd=true; v.pause(); const c=$('videoPlayer_ima-ad-container'); c.style.display='block'; setTimeout(()=>{ const a=document.createElement('video'); a.src='ad.webm'; a.autoplay=true; a.style.cssText='position:absolute;inset:0;width:100%;height:100%'; c.append(a); setTimeout(()=>{ a.remove(); c.style.display='none'; inAd=false; go(); },8000); },7000); },24000);
+</script>

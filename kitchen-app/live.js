@@ -6,7 +6,7 @@
 function shalat(a){
   'use strict';
   const D=document, W=window, H=D.documentElement, ch=a.ch||{}, ON='data-shalat-on', WAY='data-shalat-way', ROOT='data-shalat';
-  const S=W.__shalat||(W.__shalat={n:0,idle:0,still:0,loud:0,taps:0,tap:-9,v:null,t:-1,root:null,way:[],off:[],hosts:[],near:null,k:1,x:0,y:0,rep:''});
+  const S=W.__shalat||(W.__shalat={n:0,idle:0,still:0,loud:0,taps:0,tap:-9,back:-9,icon:0,v:null,t:-1,root:null,way:[],off:[],hosts:[],near:null,k:1,x:0,y:0,rep:''});
   S.n++;
   /* מה שבאמת רואים על המסך עכשיו */
   const V=W.visualViewport, seen=V?{x:V.offsetLeft,y:V.offsetTop,w:V.width,h:V.height}:{x:0,y:0,w:innerWidth,h:innerHeight};
@@ -117,11 +117,17 @@ function shalat(a){
     const r=e.getBoundingClientRect(); S.tap=S.n; S.taps++; S.mine=false;
     return say('tap',{x:(r.left+r.width/2-seen.x)/seen.w,y:(r.top+r.height/2-seen.y)/seen.h});
   }
+  const shown=e=>{ const r=box(e), c=getComputedStyle(e); return r.width>20&&r.height>8&&c.visibility!=='hidden'&&c.display!=='none'; };
   const VOICE=/(להשמעת|להפעלת|הפעל(ת|ה)?) ה?קול|ביטול ה?השתקה|(tap|click) (to|for) (unmute|sound)/i;
   function voice(root){
-    for(const e of root.querySelectorAll('*')) if(!e.childElementCount&&e.textContent.length<60&&VOICE.test(e.textContent)){
-      const r=box(e); if(r.width>20&&r.height>8&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none') return e;
-    }
+    for(const e of root.querySelectorAll('*')) if(!e.childElementCount&&e.textContent.length<60&&VOICE.test(e.textContent)&&shown(e)) return e;
+    return null;
+  }
+  /* שידור שנעצר: הלחצן של האתר עצמו, שגם קופץ לרגע הנוכחי */
+  const AGAIN=/^[\s▶►⏵]*(ל?חזרה לשידור( ה)?חי|ל?המשך צפייה|המשיכו לצפות)[\s▶►⏵]*$/;
+  function again(root){
+    const own=ch.again&&D.querySelector(ch.again); if(own&&shown(own)) return own;
+    for(const e of root.querySelectorAll('button,a,[role=button]')) if(e.textContent.length<40&&AGAIN.test(e.textContent)&&shown(e)) return e;
     return null;
   }
   const play=v=>{ const r=v.play(); if(r&&r.catch) r.catch(()=>{}); };
@@ -169,8 +175,19 @@ function shalat(a){
   S.loud=0; S.idle++;
   if(S.idle>=15&&H.hasAttribute(ON)){ S.keep=false; drop(); S.idle=0; return say('wait'); }
 
-  /* לחצן "הפעל" שמוכר לנו. הוא מופיע רק כשהנגן מוכן, ולכן לוחצים מיד. פעם בלחיצה של הדף ופעם בנגיעה */
+  /* פרסומת של הנגן עולה עכשיו מעל השידור: השידור עצמו עצור בכוונה */
+  const ad=D.querySelector('.ima-ad-container'); if(ad&&shown(ad)&&S.idle<20) return say('wait');
+  if(v&&v.paused&&S.idle>=2&&S.n-S.back>=6){ const e=again(p.root); if(e){ S.back=S.n; S.mine=false; e.click(); return say('wait'); } }
+
   S.begin=D.querySelector((ch.start?ch.start+',':'')+'.playkit-pre-playback-play-overlay');
+  /* דף שמתחיל לבד (ערוץ 12). הפעלה או נגיעה שלנו בזמן שהוא עולה מבלבלות את הנגן שלו, והתמונה נשארת קפואה.
+     לכן רק מחכים, ולוחצים על "הפעל" שלו רק אם הוא נשאר על המסך */
+  if(ch.self&&S.idle<30){
+    S.icon=S.begin&&shown(S.begin)?S.icon+1:0;
+    if(S.icon>=6&&S.n-S.tap>=8&&S.taps<6){ S.tap=S.n; S.taps++; S.begin.click(); }
+    return say('wait');
+  }
+  /* לחצן "הפעל" שמוכר לנו. הוא מופיע רק כשהנגן מוכן, ולכן לוחצים מיד. פעם בלחיצה של הדף ופעם בנגיעה */
   if(S.begin&&box(S.begin).width>20){
     if(S.taps>=8||S.n-S.tap<5) return say('wait');
     if(S.taps%2) return tap(S.begin,5,8);

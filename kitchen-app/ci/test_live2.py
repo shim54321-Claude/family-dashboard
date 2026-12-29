@@ -3,7 +3,7 @@ against pretend channel pages. Checks: it plays with sound, fills the screen, no
 import json, sys, threading, time, http.server, functools, os, io
 from playwright.sync_api import sync_playwright
 from PIL import Image
-ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT='/tmp/live2'; os.makedirs(OUT,exist_ok=True)
+ROOT='/home/claude/tv/repo/kitchen-app'; OUT='/tmp/live2'; os.makedirs(OUT,exist_ok=True)
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
     def handle(self):
@@ -15,8 +15,10 @@ JS=open(sys.argv[2] if len(sys.argv)>2 and sys.argv[2].endswith('.js') else ROOT
 slow=float(sys.argv[1]) if len(sys.argv)>1 else 1
 B='http://127.0.0.1:8123/'
 pages=[('kan',{'url':B+'kan.html'},14),('mako-frame',{'url':B+'mako.html'},20),('ad13',{'url':B+'ad13.html'},22),('slow13',{'url':B+'slow13.html','start':'.playkit-pre-playback-play-overlay'},45),('stall12',{'url':B+'stall12.html'},62),('none',{'url':B+'none.html'},30)]
+pages[-1:-1]=[('self12',{'url':B+'self12.html','self':True,'start':'.playIcon','again':'#backToLiveButton button'},40),('self12-icon',{'url':B+'self12.html#icon','self':True,'start':'.playIcon','again':'#backToLiveButton button'},45),('self12-pause',{'url':B+'self12.html#pause','self':True,'start':'.playIcon','again':'#backToLiveButton button'},60),('self12-ad',{'url':B+'self12.html#ad','self':True,'start':'.playIcon','again':'#backToLiveButton button'},60)]
 SOUND="[...document.querySelectorAll('video')].some(v=>!v.paused&&!v.muted&&v.readyState>1)&&!(window.stalled&&window.stalled())"
-only=[x for x in sys.argv[2:] if not x.endswith('.js')]; bad=0
+if 'bare' in sys.argv: pages=[(n,{'url':c['url']},t) for n,c,t in pages]   # as the list was before
+only=[x for x in sys.argv[2:] if not x.endswith('.js') and x!='bare']; bad=0
 with sync_playwright() as pw:
     b=pw.chromium.launch(args=['--autoplay-policy=no-user-gesture-required','--no-proxy-server'])
     for name,c,T in pages:
@@ -43,7 +45,7 @@ with sync_playwright() as pw:
         im=Image.open(io.BytesIO(pg.screenshot())).convert('RGB'); im.save(f'{OUT}/{name}.png')
         pink=sum(1 for p in im.resize((240,135)).get_flattened_data() if abs(p[0]-255)<9 and abs(p[1]-106)<9 and abs(p[2]-61)<9)/(240*135)
         clicks=pg.evaluate("window.clicks?window.clicks():null")
-        ok=(res is not None and still and fill and abs(fill[0])<8 and abs(fill[2]-960)<8 and pink<.002 and (clicks is None or clicks<=1)) if name!='none' else res is None
+        ok=(res is not None and still and fill and abs(fill[0])<8 and abs(fill[2]-960)<8 and pink<.002 and (clicks is None or clicks<=1+(name=='self12-pause'))) if name!='none' else res is None
         bad+=not ok or bool(er)
         cost.sort(); print('OK ' if ok else 'BAD',name.ljust(11),''.join(log),'| started',res,'| fill',fill,'| sound',still,'| other things seen %.1f%%'%(pink*100),'| presses',clicks,'| ms per look: middle %.0f, worst %.0f'%(cost[len(cost)//2],cost[-1]),'|',last.get('note','')[:200],er or '')
         pg.context.close()
