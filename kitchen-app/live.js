@@ -163,9 +163,10 @@ function shalat(a){
     const v=S.v, go=v.currentTime>S.t+.02; S.t=v.currentTime;
     if(go&&!v.muted){ S.still=0; if(due('alone',11)) alone(); else fit(S.root); return say('play'); }
     if(!go){                                                 /* מחכה לרשת. נגיעה עכשיו הייתה עוצרת אותו באמת */
-      const was=S.still; S.still+=dt;
-      if(past(was,S.still,16)||past(was,S.still,25)) nudge(v);
-      if(past(was,S.still,40)) try{ const k='shalat-again'; if(Date.now()-Number(sessionStorage.getItem(k)||0)>180000){ sessionStorage.setItem(k,Date.now()); location.reload(); } }catch(e){}
+      /* שידור שמת לא חוזר מדחיפה, רק מטעינה חדשה, והיא לוקחת עכשיו כ-5 שניות. בדקה הראשונה ממהרים יותר */
+      const was=S.still, soon=S.now<60; S.still+=dt;
+      if(soon?past(was,S.still,7):past(was,S.still,10)||past(was,S.still,18)) nudge(v);
+      if(past(was,S.still,a.music?40:soon?15:28)) try{ const k='shalat-again'; if(Date.now()-Number(sessionStorage.getItem(k)||0)>180000){ sessionStorage.setItem(k,Date.now()); location.reload(); } }catch(e){}
       return say(a.music?'play':'wait');
     }
   }
