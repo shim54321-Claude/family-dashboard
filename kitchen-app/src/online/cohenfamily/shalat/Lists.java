@@ -10,7 +10,40 @@ import org.json.JSONObject;
 /** The channels and the apps that the phone may open: live.json on the family's site. A new line there is enough, without a new installation. */
 final class Lists {
     private static volatile JSONObject last;
-    private static volatile long at, asked;
+    private static volatile String script;
+    private static volatile long at, scriptAt, asked;
+
+    /** A test copy of the app reads its list from the computer next to it, and the list changes all the time. */
+    private static boolean test() { return Store.BASE.startsWith("http:"); }
+
+    /** Both files are here, so a channel can open without waiting for the net. They are read again while a phone is connected. */
+    static boolean ready() {
+        long old = System.currentTimeMillis() - Math.min(at, scriptAt);
+        return last != null && script != null && old >= 0 && old < (test() ? 2500 : 86400000);
+    }
+
+    /** A number that can be changed from the family's site, without a new installation. */
+    static int rule(String name, int usual) {
+        JSONObject all = last, r = all == null ? null : all.optJSONObject("rules");
+        return r == null ? usual : r.optInt(name, usual);
+    }
+
+    static String text(String name) {
+        JSONObject all = last;
+        return all == null ? "" : all.optString(name);
+    }
+
+    /** live.js, the script that arranges a channel's page. The same as the list: not older than this, and the last good one without a connection. */
+    static String script(long age) throws IOException {
+        if (script != null && System.currentTimeMillis() - scriptAt < age) return script;
+        try {
+            script = Web.text(Store.BASE + "live.js");
+            scriptAt = System.currentTimeMillis();
+        } catch (IOException e) {
+            if (script == null) throw e;
+        }
+        return script;
+    }
 
     /** The list, not older than this. Without a connection the last good one is used. */
     static JSONObject get(long age) throws IOException {
@@ -35,13 +68,20 @@ final class Lists {
         return null;
     }
 
-    /** Reads the list again, but seldom, and not again and again while the site is not reachable. */
+    /** Off the line of the kiosk's requests, so nothing waits for the net. */
+    static void refreshSoon(java.util.concurrent.Executor on, final Context c) {
+        on.execute(new Runnable() { @Override public void run() { refresh(c); } });
+    }
+
+    /** Reads the list and the script again, but seldom, and not again and again while the site is not reachable. */
     static void refresh(Context c) {
-        int age = Store.BASE.startsWith("http:") ? 3000 : 600000;
+        int age = test() ? 1500 : 120000;
         if (System.currentTimeMillis() - asked < age) return;
         asked = System.currentTimeMillis();
         try {
-            allow(c, get(age).optJSONArray("kioskAllow"));
+            JSONObject l = get(age);
+            script(age);
+            allow(c, l.optJSONArray("kioskAllow"));
         } catch (IOException e) {
             // next time
         }

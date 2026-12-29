@@ -1,19 +1,23 @@
 /* מסדר את הדף הרשמי של הערוץ כך שהנגן שלו ממלא את המסך, ומפעיל את השידור.
-   האפליקציה שבסטיק מריצה את זה בתוך הדף פעם בשנייה, עד שהשידור רץ, ואז כל 4 שניות.
+   האפליקציה שבסטיק מריצה את זה בתוך הדף עד שהשידור רץ (גרסה 3 פעם בשנייה, גרסה 4 כמה פעמים בשנייה), ואז כל 4 שניות.
+   לכן כל הספירות כאן הן בשניות ולא במספר המבטים.
    אין כאן פריצה של שום דבר: אותו נגן, אותן פרסומות, ואותה לחיצה על "הפעל" שאדם היה לוחץ.
    הסטיק חלש, והדפים כבדים: כאן מודדים מעט, לא משנים עיצוב סתם, ולא נוגעים בשידור שרק מחכה לרשת.
-   התשובה: play = משודר, tap = לגעת במסך בנקודה x,y (חלק מהרוחב ומהגובה), wait = עוד לא. */
+   התשובה: play = משודר, tap = לגעת במסך בנקודה x,y (חלק מהרוחב ומהגובה), wait = עוד לא.
+   stage = עד לאן הדף הגיע, ו-how = מאילו אתרים הוא נבנה. שניהם רק כדי לדעת על מה הזמן הולך. */
 function shalat(a){
   'use strict';
   const D=document, W=window, H=D.documentElement, ch=a.ch||{}, ON='data-shalat-on', WAY='data-shalat-way', ROOT='data-shalat';
-  const S=W.__shalat||(W.__shalat={n:0,idle:0,still:0,loud:0,taps:0,tap:-9,back:-9,icon:0,v:null,t:-1,root:null,way:[],off:[],hosts:[],near:null,k:1,x:0,y:0,rep:''});
-  S.n++;
+  const S=W.__shalat||(W.__shalat={at:0,now:0,n:0,idle:0,still:0,loud:0,taps:0,tap:-99,back:-99,icon:0,lag:0,due:{deep:2},stage:'read',v:null,t:-1,root:null,way:[],off:[],hosts:[],near:null,k:1,x:0,y:0,rep:''});
+  /* כמה שניות עברו מהמבט הקודם */
+  const clock=performance.now()/1000, dt=S.n?Math.min(5,Math.max(.01,clock-S.at)):1; S.at=clock; S.now+=dt; S.n++;
+  const due=(what,every)=>S.now>=(S.due[what]||0)&&(S.due[what]=S.now+every,true), past=(was,is,x)=>was<x&&is>=x;
   /* מה שבאמת רואים על המסך עכשיו */
   const V=W.visualViewport, seen=V?{x:V.offsetLeft,y:V.offsetTop,w:V.width,h:V.height}:{x:0,y:0,w:innerWidth,h:innerHeight};
   /* המקום והגודל בדף עצמו, בלי ההגדלה שלנו. כך לא צריך לבטל אותה בכל מדידה */
   const box=e=>{ const r=e.getBoundingClientRect(); return {left:(r.left-S.x)/S.k,top:(r.top-S.y)/S.k,width:r.width/S.k,height:r.height/S.k}; };
   const size=e=>{ const r=box(e); return r.width>=200&&r.height>=110?r.width*r.height:0; };
-  const say=(s,more)=>{ if(s==='wait'&&(a.age>20000||S.n>25)){ if(!S.rep||S.n%5===0) S.rep=report(); }else S.rep=''; return JSON.stringify(Object.assign({s,note:S.rep},more)); };
+  const say=(s,more)=>{ if(s==='wait'&&(a.age>20000||S.now>25)){ if(!S.rep||due('rep',5)) S.rep=report(); }else S.rep=''; return JSON.stringify(Object.assign({s,note:S.rep,stage:s==='play'?s:S.stage},s==='play'&&a.tell?{how:parts()}:null,more)); };
 
   /* כל הסרטונים, גם במסגרות של אותו אתר וגם בתוך רכיבים סגורים. at = האלמנט שרואים בדף עצמו */
   function videos(){
@@ -24,7 +28,7 @@ function shalat(a){
     };
     add(D,null);
     /* מעבר על כל הדף רק כשלא נמצא כלום, ורק מדי פעם */
-    if(!out.length&&!S.hosts.length&&S.n%4===2) for(const e of D.querySelectorAll('*')) if(e.shadowRoot) S.hosts.push(e);
+    if(!out.length&&!S.hosts.length&&due('deep',4)) for(const e of D.querySelectorAll('*')) if(e.shadowRoot) S.hosts.push(e);
     for(const e of S.hosts) if(e.isConnected&&e.shadowRoot) add(e.shadowRoot,e);
     return out;
   }
@@ -36,7 +40,7 @@ function shalat(a){
     if(ch.player){ const e=D.querySelector(ch.player); if(e&&size(e)) return {root:e,v:(all.find(x=>e.contains(x.at))||{}).v||null}; }
     if(best) return {root:H.hasAttribute(ON)&&S.root&&S.root.contains(best.at)?S.root:whole(best.at),v:best.v};
     if(H.hasAttribute(ON)&&S.root&&size(S.root)) return {root:S.root,v:null};
-    if(!(S.near&&S.near.isConnected&&size(S.near))||S.n%4===0){
+    if(due('near',S.near&&S.near.isConnected&&size(S.near)?4:.9)){
       let b=null, bz=0;
       for(const e of D.querySelectorAll('iframe,[class*=player i],[id*=player i],[class*=video i],[id*=video i]')){
         const r=box(e), z=size(e), k=r.width/r.height;
@@ -97,7 +101,7 @@ function shalat(a){
       H.setAttribute(ON,'');
       if(!size(S.root)){ H.removeAttribute(ON); S.keep=true; return; }
     }
-    if(!S.off.length||S.n%4===0) for(const p of S.way) for(const e of p.children){
+    if(!S.off.length||due('off',10)) for(const p of S.way) for(const e of p.children){
       if(e.hasAttribute(WAY)||e===S.root||/^(STYLE|SCRIPT|LINK|TEMPLATE)$/.test(e.tagName)||getComputedStyle(e).display==='none') continue;
       e.style.setProperty('display','none','important'); S.off.push(e);
     }
@@ -111,10 +115,18 @@ function shalat(a){
     return [location.host+location.pathname.slice(0,40),Math.round(seen.w)+'x'+Math.round(seen.h)+(seen.x||seen.y?' מוזז '+Math.round(seen.x)+','+Math.round(seen.y):''),'סרטונים: '+(all.join(', ')||'אין'),frames.length&&'מסגרות: '+frames.join(', '),S.begin&&'נמצא לחצן הפעלה',S.taps&&'נגיעות: '+S.taps,text&&'כתוב: '+text].filter(Boolean).join(' · ');
   }
 
+  /* מאילו אתרים הדף הביא קבצים: כמה, וכמה זמן הם עבדו ברשת. רק השמות, בלי הכתובות */
+  function parts(){
+    try{
+      const all={}; for(const r of performance.getEntriesByType('resource')){ let h=''; try{ h=new URL(r.name).host; }catch(e){ continue; } const x=all[h]||(all[h]=[0,0]); x[0]++; x[1]=Math.max(x[1],r.responseEnd); }
+      return Object.entries(all).sort((x,y)=>y[1][0]-x[1][0]).slice(0,40).map(([h,x])=>h+' '+x[0]+'/'+(x[1]/1000).toFixed(1)).join(', ');
+    }catch(e){ return ''; }
+  }
+
   /* נגיעה אמיתית, לכל היותר פעם בכמה שניות: נגיעה כפולה הייתה עוצרת את מה שהראשונה הפעילה */
   function tap(e,gap,most){
-    if(S.taps>=most||S.n-S.tap<gap) return say('wait');
-    const r=e.getBoundingClientRect(); S.tap=S.n; S.taps++; S.mine=false;
+    if(S.taps>=most||S.now-S.tap<gap) return say('wait');
+    const r=e.getBoundingClientRect(); S.tap=S.now; S.taps++; S.mine=false;
     return say('tap',{x:(r.left+r.width/2-seen.x)/seen.w,y:(r.top+r.height/2-seen.y)/seen.h});
   }
   const shown=e=>{ const r=box(e), c=getComputedStyle(e); return r.width>20&&r.height>8&&c.visibility!=='hidden'&&c.display!=='none'; };
@@ -142,14 +154,18 @@ function shalat(a){
   }
 
   if(!D.body||D.readyState==='loading') return say('wait');
+  if(S.stage==='read') S.stage='parts';
+  /* כל עוד אין נגן בדף, חיפוש מלא רק פעם בשנייה: מדידות תכופות היו מאטות דף שעוד נבנה */
+  if(!S.v&&!S.root&&!D.querySelector('video'+(ch.start?','+ch.start:''))&&!due('full',.9)){ S.lag+=dt; return say('wait'); }
+  const step=dt+S.lag; S.lag=0;
   /* רץ, נשמע ובמקום: לא נוגעים בכלום, כדי לא להכביד על הסטיק */
   if(S.on&&S.root&&S.root.isConnected&&S.v&&S.v.isConnected&&!S.v.paused){
-    const v=S.v, go=v.currentTime>S.t+.1; S.t=v.currentTime;
-    if(go&&!v.muted){ S.still=0; if(S.n%3===0) alone(); else fit(S.root); return say('play'); }
+    const v=S.v, go=v.currentTime>S.t+.02; S.t=v.currentTime;
+    if(go&&!v.muted){ S.still=0; if(due('alone',11)) alone(); else fit(S.root); return say('play'); }
     if(!go){                                                 /* מחכה לרשת. נגיעה עכשיו הייתה עוצרת אותו באמת */
-      S.still++;
-      if(S.still===6||S.still===14) nudge(v);
-      if(S.still===28) try{ const k='shalat-again'; if(Date.now()-Number(sessionStorage.getItem(k)||0)>180000){ sessionStorage.setItem(k,Date.now()); location.reload(); } }catch(e){}
+      const was=S.still; S.still+=dt;
+      if(past(was,S.still,16)||past(was,S.still,25)) nudge(v);
+      if(past(was,S.still,40)) try{ const k='shalat-again'; if(Date.now()-Number(sessionStorage.getItem(k)||0)>180000){ sessionStorage.setItem(k,Date.now()); location.reload(); } }catch(e){}
       return say(a.music?'play':'wait');
     }
   }
@@ -159,11 +175,11 @@ function shalat(a){
   if(!p){                                                    /* אין נגן: משאירים את הדף כמו שהוא, קריא */
     if(S.root) drop();
     if(getComputedStyle(D.body).backgroundColor==='rgba(0, 0, 0, 0)') H.style.setProperty('background','#fff');
-    S.idle++; return say('wait');
+    S.idle+=step; return say('wait');
   }
-  mark(p.root); fit(p.root);
+  mark(p.root); fit(p.root); S.stage=!p.v?'frame':p.v.readyState>0?'stream':'player';
 
-  const v=p.v, moved=!!v&&v===S.v&&!v.paused&&v.currentTime>S.t+.1;
+  const v=p.v, moved=!!v&&v===S.v&&!v.paused&&v.currentTime>S.t+.02;
   S.v=v; S.t=v?v.currentTime:-1;
   if(moved){
     const e=!a.music&&voice(p.root);                         /* רץ בלי קול, והדף מבקש נגיעה */
@@ -171,31 +187,32 @@ function shalat(a){
     if(v.muted||v.volume<.5){ v.muted=false; v.volume=1; }
     if(!v.muted){ S.idle=S.still=S.taps=0; S.on=true; alone(); return say('play'); }
   }
-  if(a.music){ S.idle=0; if(++S.loud>2) alone(); return say('play'); }   /* נשמע קול מהדף: השידור, או פרסומת לפניו */
-  S.loud=0; S.idle++;
+  if(a.music){ S.idle=0; if((S.loud+=dt)>2) alone(); return say('play'); }   /* נשמע קול מהדף: השידור, או פרסומת לפניו */
+  const idle=S.idle; S.loud=0; S.idle+=step;
   if(S.idle>=15&&H.hasAttribute(ON)){ S.keep=false; drop(); S.idle=0; return say('wait'); }
 
   /* פרסומת של הנגן עולה עכשיו מעל השידור: השידור עצמו עצור בכוונה */
   const ad=D.querySelector('.ima-ad-container'); if(ad&&shown(ad)&&S.idle<20) return say('wait');
-  if(v&&v.paused&&S.idle>=2&&S.n-S.back>=6){ const e=again(p.root); if(e){ S.back=S.n; S.mine=false; e.click(); return say('wait'); } }
+  if(v&&v.paused&&S.idle>=2&&S.now-S.back>=6){ const e=again(p.root); if(e){ S.back=S.now; S.mine=false; e.click(); return say('wait'); } }
 
   S.begin=D.querySelector((ch.start?ch.start+',':'')+'.playkit-pre-playback-play-overlay');
   /* דף שמתחיל לבד (ערוץ 12). הפעלה או נגיעה שלנו בזמן שהוא עולה מבלבלות את הנגן שלו, והתמונה נשארת קפואה.
      לכן רק מחכים, ולוחצים על "הפעל" שלו רק אם הוא נשאר על המסך */
   if(ch.self&&S.idle<30){
-    S.icon=S.begin&&shown(S.begin)?S.icon+1:0;
-    if(S.icon>=6&&S.n-S.tap>=8&&S.taps<6){ S.tap=S.n; S.taps++; S.begin.click(); }
+    S.icon=S.begin&&shown(S.begin)?S.icon+dt:0;
+    if(S.icon>=6&&S.now-S.tap>=8&&S.taps<6){ S.tap=S.now; S.taps++; S.begin.click(); }
     return say('wait');
   }
   /* לחצן "הפעל" שמוכר לנו. הוא מופיע רק כשהנגן מוכן, ולכן לוחצים מיד. פעם בלחיצה של הדף ופעם בנגיעה */
   if(S.begin&&box(S.begin).width>20){
-    if(S.taps>=8||S.n-S.tap<5) return say('wait');
+    S.icon+=dt; if(S.taps>=8||S.now-S.tap<5||S.icon<.4) return say('wait');
     if(S.taps%2) return tap(S.begin,5,8);
-    S.tap=S.n; S.taps++; S.mine=false; S.begin.click(); return say('wait');
+    S.tap=S.now; S.taps++; S.mine=false; S.begin.click(); return say('wait');
   }
+  S.icon=0;
   /* כבר הופעל, והתמונה בדרך: לא נוגעים. S.mine = רק אנחנו ביקשנו לנגן, והנגן של האתר אולי עוד מחכה ללחיצה */
   if(v&&!v.paused&&S.idle<25&&(!S.mine||v.readyState>=2||v.buffered.length)) return say('wait');
-  if(v&&v.paused&&(v.currentSrc||v.srcObject)&&(S.idle===3||S.idle===12)){ S.mine=true; play(v); return say('wait'); }
+  if(v&&v.paused&&(v.currentSrc||v.srcObject)&&(past(idle,S.idle,3)||past(idle,S.idle,12))){ S.mine=true; play(v); return say('wait'); }
   if(S.idle>=(ch.start?25:5)) return tap(p.root,7,ch.start?8:5);   /* כמו לחיצה על "הפעל" באמצע הנגן */
   return say('wait');
 }

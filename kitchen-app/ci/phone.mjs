@@ -1,17 +1,17 @@
 // Plays the phone against the app on the emulated TV, over the real line. The code is scanned from the TV's picture.
-// First with the app that is on the stick today (version 1), then version 3 is installed over it. No channel is opened here.
+// First with the app that is on the stick today (version 3), then the new one is installed over it: with [final] it replaces itself from the family's site. No channel is opened here.
 import { chromium } from 'playwright-core';
-import { page, OUT, APP, T, L, ok, log, sh, sleep, shot, scan, open, join, say, hello, cmd, J, keys, clear, focus, dump, part, end } from './lib.mjs';
+import { page, OUT, APP, T, L, ok, log, sh, sleep, shot, scan, open, join, say, hello, cmd, J, keys, clear, focus, dump, part, end, replace } from './lib.mjs';
 const PAGE=process.env.PAGE||'https://g.cohen-family.online/kitchen-test/';
 async function phone(){ const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}); const c=await b.newContext({viewport:{width:390,height:700},deviceScaleFactor:2,hasTouch:true,isMobile:true,locale:'he-IL'}); const p=await c.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(String(e))); await p.goto(PAGE+'#h='+key); return {b,p,errs}; }
 
 const key=scan('1-scan'); ok('the code on the TV can be scanned',!!key); if(!key) process.exit(1);
-await join(key); let first=await hello(); ok('the app of today answers over the real line',first&&!first.v,JSON.stringify(first)); if(!first) process.exit(1);
-await part('today: version 1 on the stick, and the new phone page',async()=>{
-  const {b,p,errs}=await phone(); await p.waitForFunction(()=>/מחובר לסטיק/.test(document.getElementById('stateBig').textContent),null,{timeout:20000}); ok('page: says what waits for the next installation',/ההתקנה הבאה/.test(await p.innerText('#hint'))&&await p.isDisabled('[data-ch=kan11]')&&await p.isDisabled('[data-do=unlock]')); await p.tap('[data-do=netflix]'); await sleep(2500); ok('page: Netflix still opens',focus()==='com.netflix.ninja',focus()); await p.tap('[data-do=down]'); await sleep(500); await p.tap('[data-do=board]'); await sleep(2500); ok('page: and the board returns',focus()==='de.ozerov.fully',focus()); await p.screenshot({path:OUT+'/7a-page-v1.png',fullPage:true}); ok('page: no script errors',!errs.length,errs.join(' ')); await b.close();
+await join(key); let first=await hello(); ok('the app of today answers over the real line',first&&first.v===3,JSON.stringify(first)); if(!first) process.exit(1);
+await part('today: version 3 on the stick, and the new phone page',async()=>{
+  const {b,p,errs}=await phone(); await p.waitForFunction(()=>/מחובר לסטיק/.test(document.getElementById('stateBig').textContent),null,{timeout:20000}); await p.waitForSelector('#news:not([hidden])',{timeout:15000}).catch(()=>{}); ok('page: offers the new version, and everything of today is still on',await p.isVisible('#news')&&!await p.isDisabled('[data-ch=kan11]')&&!await p.isDisabled('[data-do=netflix]')); await p.tap('[data-do=netflix]'); await sleep(2500); ok('page: Netflix opens',focus()==='com.netflix.ninja',focus()); await p.tap('[data-do=down]'); await sleep(500); await p.tap('[data-do=kanbox]'); await sleep(4500); ok('page: from app to app by way of the board, which the page does for this version',focus()==='com.applicaster.il.ch1',focus()); await p.tap('[data-do=board]'); await sleep(2500); ok('page: and the board returns',focus()==='de.ozerov.fully',focus()); await p.screenshot({path:OUT+'/7a-page-v3.png',fullPage:true}); ok('page: no script errors',!errs.length,errs.join(' ')); await b.close();
 });
-await part('the installation of version 3 over it',async()=>{
-  log('  '+sh('install','-r',process.env.APK).trim().split('\n').pop()); sh('shell','appops','set',APP,'REQUEST_INSTALL_PACKAGES','allow'); const t=Date.now(); let v=null; while(Date.now()-t<60000&&!(v&&v.v)) v=await hello(1); ok('the same phone keeps working, without a new code',v&&v.v===3,`${((Date.now()-t)/1000).toFixed(1)} s ${JSON.stringify(v)}`); log('  '+dump()); first=v;
+await part('the new version over it',async()=>{
+  let v=null; if(process.env.FINAL) v=await replace(4); else{ log('  '+sh('install','-r',process.env.APK).trim().split('\n').pop()); const t=Date.now(); while(Date.now()-t<60000&&!(v&&v.v===4)) v=await hello(1); ok('the same phone keeps working, without a new code',v&&v.v===4,`${((Date.now()-t)/1000).toFixed(1)} s ${JSON.stringify(v)}`); } log('  '+dump()); first=v; sh('shell','monkey','-p','de.ozerov.fully','-c','android.intent.category.LAUNCHER','1'); await sleep(1500);
 });
 await part('keys and apps',async()=>{
   await sleep(1500); shot('2-phone-connected'); let a=await cmd('netflix'); ok('opens Netflix from the background',a&&a.ok,JSON.stringify(a)+' '+focus());

@@ -4,4 +4,8 @@
 {"id":"reshet13","name":"ערוץ 13","url":"http://127.0.0.1:8123/ad13.html"},
 {"id":"now14","name":"ערוץ 14","url":"http://127.0.0.1:8123/none.html"},
 {"id":"hinuchit","name":"כאן חינוכית","url":"http://127.0.0.1:8123/kan.html?stationId=4471"},
-{"id":"makan33","name":"מכאן 33","url":"http://127.0.0.1:8123/gone.html"}]}
+{"id":"makan33","name":"מכאן 33","url":"http://127.0.0.1:8123/gone.html"},
+{"id":"fat13","name":"כבד","url":"http://127.0.0.1:8123/heavy13.html","start":".playkit-pre-playback-play-overlay"},
+{"id":"lean13","name":"קל","url":"http://127.0.0.1:8123/heavy13.html","start":".playkit-pre-playback-play-overlay","skip":true},
+{"id":"bare13","name":"בלי תמונות","url":"http://127.0.0.1:8123/heavy13.html","start":".playkit-pre-playback-play-overlay","bare":true}],
+"skip":["no.such.site","127.0.0.1/feed/"],"rules":{"settle":6000,"again":2}}

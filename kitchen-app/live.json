@@ -1,9 +1,7 @@
 {
   "apps": [
     {"id": "disney", "name": "דיסני פלוס", "app": "com.disney.disneyplus"},
-    {"id": "hbomax", "name": "HBO Max", "app": "com.wbd.stream"},
-    {"id": "plus12", "name": "12 באפליקציה", "app": "com.keshet.mako.VODAndroidTV", "onair": true},
-    {"id": "plus13", "name": "13 באפליקציה", "app": "com.applicaster.iReshet", "onair": true}
+    {"id": "hbomax", "name": "HBO Max", "app": "com.wbd.stream"}
   ],
   "find": [
     {"id": "play", "app": "com.netflix.ninja", "intent": "intent://www.netflix.com/title/{q}?source=30#Intent;scheme=https;package=com.netflix.ninja;action=android.intent.action.VIEW;S.source=30;end"},
@@ -12,9 +10,19 @@
   ],
   "channels": [
     {"id": "kan11", "name": "כאן 11", "url": "https://www.kan.org.il/live/"},
-    {"id": "keshet12", "name": "ערוץ 12", "url": "https://www.mako.co.il/mako-vod-live-tv/VOD-6540b8dcb64fd31006.htm", "self": true, "start": ".playIcon", "again": "#backToLiveButton button", "wait": 90},
-    {"id": "reshet13", "name": "ערוץ 13", "url": "https://13tv.co.il/live/", "start": ".playkit-pre-playback-play-overlay", "wait": 90},
+    {"id": "keshet12", "name": "ערוץ 12", "url": "https://www.mako.co.il/mako-vod-live-tv/VOD-6540b8dcb64fd31006.htm", "self": true, "start": ".playIcon", "again": "#backToLiveButton button", "wait": 90, "skip": true},
+    {"id": "reshet13", "name": "ערוץ 13", "url": "https://13tv.co.il/live/", "start": ".playkit-pre-playback-play-overlay", "wait": 90, "skip": true},
     {"id": "now14", "name": "ערוץ 14", "url": "https://www.c14.co.il/live"},
     {"id": "hinuchit", "name": "כאן חינוכית", "url": "https://www.kan.org.il/live/?stationId=4471"}
+  ],
+  "rules": {"settle": 6000, "again": 2},
+  "skip": [
+    "taboola.com", "outbrain.com", "googletagmanager.com", "google-analytics.com", "analytics.google.com", "googletagservices.com", "securepubads.g.doubleclick.net/tag/",
+    "securepubads.g.doubleclick.net/pagead/", "stats.g.doubleclick.net", "pagead2.googlesyndication.com/pagead/js/", "tpc.googlesyndication.com",
+    "googleadservices.com", "adsafeprotected.com", "rubiconproject.com", "valuad.cloud", "criteo.com", "criteo.net", "adnxs.com", "pubmatic.com",
+    "openx.net", "casalemedia.com", "amazon-adsystem.com", "id5-sync.com", "33across.com", "sharethrough.com", "smartadserver.com", "teads.tv",
+    "3lift.com", "connect.facebook.net", "facebook.com", "clarity.ms", "hotjar.com", "chartbeat.com", "chartbeat.net", "scorecardresearch.com",
+    "onesignal.com", "gemius.pl", "browsiprod.com", "minute.ly", "vidazoo.com", "primis.tech", "ex.co", "playbuzz.com", "spot.im", "openweb.com",
+    "doubleverify.com", "moatads.com", "permutive.com", "permutive.app", "quantserve.com", "analytics.tiktok.com", "bat.bing.com"
   ]
 }

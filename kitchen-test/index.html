@@ -8,11 +8,12 @@
 <meta name="color-scheme" content="only light">
 <title>שלט בדיקה למטבח</title>
 <!-- ============================================================
-     שלט בדיקה למסך במטבח, גרסה 3 (28.12.2026). נפרד מהלוח, ולא משנה בו כלום.
+     שלט בדיקה למסך במטבח, גרסה 4 (29.12.2026). נפרד מהלוח, ולא משנה בו כלום.
      הדף הזה הוא רק השלט שבטלפון. מי שמבצע הוא האפליקציה "שלט המטבח" שבסטיק (התיקייה kitchen-app).
      הטלפון מתחבר אליה בסריקת הקוד שהיא מציגה. המפתח שאחרי # לא כתוב בקוד, ובלעדיו הדף לא עושה כלום.
      רשימת הערוצים: kitchen-app/live.json. אין גישה למסד הנתונים.
-     עם אפליקציה מגרסה 1 הערוצים, השחרור והקוד כבויים, וכל השאר עובד כמו קודם.
+     עם אפליקציה מגרסה 1 הערוצים, השחרור והקוד כבויים, וכל השאר עובד כמו קודם. עם גרסה 3 הכול עובד, חוץ ממה שחדש ב-4.
+     ?try=1 לפני ה-# מציג גם שורות של ניסיון מהרשימה (hidden), ואת השלבים של כל לחיצה.
      חיפוש בנטפליקס הוא בדיקה: השם נשלח לוויקינתונים, מאגר פתוח, ומשם מגיע מספר הסרט בנטפליקס.
      קוד היציאה מהקיוסק עובר מהטלפון לסטיק ולא נשמר ולא מוצג בשום מקום, גם לא ברשימת הלחיצות.
      ============================================================ -->
@@ -46,9 +47,6 @@ body{background:var(--bg);color:var(--ink);font:17px/1.45 var(--body);-webkit-te
 .keys .on{background:#DCEFE3;border-color:var(--ok);opacity:1!important}
 .keys button.back{grid-column:1/-1;min-height:70px;flex-direction:row;gap:14px;background:var(--ink);border-color:var(--ink);color:#fff;font-size:21px}
 .keys small{display:block;font:600 15px/1.3 var(--body)}
-.keys h2 small{display:inline-block;margin-inline-start:6px;padding:3px 10px;border-radius:99px;background:#FBEFD9;font-weight:700}
-.keys #air{grid-column:1/-1;min-height:70px;gap:2px;background:#FBEFD9;border-color:#E2A13B}
-.keys #air b{font-size:20px}
 .keys .half.gone{flex-direction:column;gap:1px}
 .keys .gone svg{display:none}
 .keys .gone::after{content:"לא מותקן בסטיק";font:600 15px/1.3 var(--body)}
@@ -129,8 +127,7 @@ body{background:var(--bg);color:var(--ink);font:17px/1.45 var(--body);-webkit-te
     <h2 id="appTitle">סרטים וסדרות</h2>
     <button type="button" class="half" data-do="netflix"><svg viewBox="0 0 40 40"><rect x="5" y="8" width="30" height="24" rx="3"/><path d="M12 8v24M28 8v24M5 16h7M5 24h7M28 16h7M28 24h7"/></svg>נטפליקס</button>
     <button type="button" class="half" data-do="kanbox"><svg viewBox="0 0 40 40"><path d="M20 5l14 7v16l-14 7-14-7V12zM6 12l14 7 14-7M20 19v16"/></svg>כאן BOX</button>
-    <h2 id="plusTitle" hidden>12 ו-13 באפליקציה שלהם <small>בדיקה</small></h2>
-    <button type="button" id="air" hidden><b></b><small></small></button>
+    <h2 id="tryTitle" hidden>לניסיון בלבד</h2>
     <div class="pad">
       <div class="side">
         <button type="button" data-do="volup" aria-label="קול חזק יותר"><svg viewBox="0 0 40 40"><path d="M5 16v8h6l9 7V9l-9 7zM31 14v12M25 20h12"/></svg>קול</button>
@@ -189,8 +186,10 @@ const NAMES={netflix:'נטפליקס',kanbox:'כאן BOX',volup:'קול חזק �
   up:'למעלה',down:'למטה',left:'שמאלה',right:'ימינה',ok:'OK',back:'אחורה',unlock:'שחרר מסך',code:'החלפת קוד היציאה',find:'חיפוש בנטפליקס',update:'עדכון האפליקציה'};
 const ARROWS=['up','down','left','right','ok'];
 const SINCE={live:2,app:2,unlock:2,update:2,code:3,find:3};                /* מאיזו גרסה האפליקציה שבסטיק יודעת כל דבר */
-const FRONT={'de.ozerov.fully':'board','com.netflix.ninja':'netflix','com.applicaster.il.ch1':'kanbox','online.cohenfamily.shalat':'helper'};
-const VIEWS={board:'הלוח',kanbox:'כאן BOX',netflix:'נטפליקס',helper:'מסך החיבור',other:'משהו אחר'};
+const FRONT={'de.ozerov.fully':'board','com.netflix.ninja':'netflix','com.applicaster.il.ch1':'kanbox','online.cohenfamily.shalat':'helper',
+  'com.google.android.apps.tv.launcherx':'tv','com.google.android.tvlauncher':'tv'};
+const VIEWS={board:'הלוח',kanbox:'כאן BOX',netflix:'נטפליקס',helper:'מסך החיבור',tv:'מסך הבית של הטלוויזיה',other:'משהו אחר'};
+const TRY=new URLSearchParams(location.search).has('try');
 const REPLACED='הוחלף בלחיצה אחרת';
 
 const $=id=>document.getElementById(id);
@@ -239,7 +238,7 @@ function startPhone(KEY){
   let line=null, beat=null, at=0, skew=0;                                 /* מה שהסטיק סיפר לאחרונה */
   let channels=[], apps=[], newest=0;
   const waiting=new Map();
-  let log=[], about='', life=0, turn=0, hiddenAt=0, trial=null, noted='';
+  let log=[], about='', life=0, turn=0, hiddenAt=0;
   try{ const s=JSON.parse(localStorage.getItem(LOG)||'null'); if(s&&Array.isArray(s.log)){ log=s.log; about=s.about||''; } }catch(e){}
   for(const g of log) if(open(g)){ g.bad+=open(g); g.why='הדף בטלפון נסגר לפני התשובה'; }
   function open(g){ return g.n-g.ok-g.bad-(g.skip||0); }
@@ -262,7 +261,8 @@ function startPhone(KEY){
 
   /* ---- לחיצה ---- */
   async function ask(name,arg,t0,text){
-    const quick=isNav(name), slow=name==='live'?((item(arg).wait||45)+15)*1000:name==='update'?150000:0;
+    /* גרסה 4 עוברת לבד דרך הלוח ומחכה שהקיוסק יעלה, ולפעמים זה לוקח */
+    const quick=isNav(name), slow=name==='live'?((item(arg).wait||45)+(version()>3?35:15))*1000:name==='update'?150000:version()>3&&(TV.includes(name)||name==='unlock')?45000:0;
     while(!up()){ if(performance.now()-t0>(quick?2500:10000)) return {ok:false,note:'הטלפון לא מחובר'}; await wait(80); }
     return new Promise(done=>{
       const id=rand(); let got=false;
@@ -270,7 +270,7 @@ function startPhone(KEY){
       waiting.set(id,a=>{
         if(a.step==='got') got=true;
         else if(a.step==='late') end({ok:false,note:'הגיע מאוחר מדי ולא בוצע'});
-        else if(a.step==='done') end({ok:!!a.ok,note:String(a.note||'').slice(0,name==='live'?320:120)});
+        else if(a.step==='done') end({ok:!!a.ok,note:String(a.note||'').slice(0,name==='live'?320:120),how:String(a.how||'').slice(0,2500)});
       });
       line.say('cmd',{id,name,...(arg?{arg}:{}),...(text?{text}:{}),exp:beat?Date.now()-skew+(quick?3000:10000):0});
       if(slow) setTimeout(()=>{ if(!got) end({ok:false,note:'אין תשובה'}); },12000);
@@ -282,41 +282,50 @@ function startPhone(KEY){
     });
   }
   const TV=['netflix','kanbox','app','find','live'];                                      /* מה שתופס את כל המסך */
+  const pack=(name,arg)=>name==='live'?'online.cohenfamily.shalat '+arg:(name==='app'?item(arg).app||'':name==='kanbox'?'com.applicaster.il.ch1':'com.netflix.ninja')+' ';
   async function press(name,arg='',text='',title=''){
     const t0=performance.now(), from=onScreen(), tag=name==='code'?name:name+arg, kind=isNav(name)?'nav':isVol(name)?'vol':tag;  /* הקוד עצמו לא נרשם */
     let g=log[0];
     if(!(g&&(kind==='nav'||kind==='vol')&&g.kind===kind&&g.from===from&&Date.now()-g.t<30000))
       log.unshift(g={kind,title:title||named(name,arg),from,where:viewName(from),at:new Date().toTimeString().slice(0,8),n:0,ok:0,bad:0,sum:0,max:0,note:'',why:''});
-    g.n++; g.title=title||named(name,arg); g.key=tag; g.t=Date.now(); keep(); paint();
+    g.n++; g.title=title||named(name,arg); g.key=tag; g.t=Date.now(); if(TV.includes(name)) g.pack=pack(name,arg); keep(); paint();
     const opens=['netflix','kanbox','app','find','board','live','back'].includes(name), mine=opens?++turn:0;
-    if(opens&&name!=='back'){ trial=name==='app'&&item(arg).onair?g:null; noted=''; paint(); }
-    /* מאפליקציה לאפליקציה עוברים דרך הלוח. ישר מאחת לשנייה הזיכרון של הסטיק נגמר, הקיוסק נסגר ועולה מחדש, והלוח קופץ מעל מה שנפתח */
-    if(TV.includes(name)&&fresh()&&beat.locked!==false&&version()>=3&&from&&from!=='board'&&from!==name&&from!==name+':'+arg&&!(name==='find'&&from==='netflix')&&!(name==='live'&&from.startsWith('live:'))) await ask('board','',t0,'');
-    const r=await ask(name,arg,t0,text), ms=performance.now()-t0;
+    /* מאפליקציה לאפליקציה עוברים דרך הלוח. ישר מאחת לשנייה הזיכרון של הסטיק נגמר, הקיוסק נסגר ועולה מחדש, והלוח קופץ מעל מה שנפתח.
+       גרסה 4 עושה את זה בעצמה */
+    if(TV.includes(name)&&fresh()&&beat.locked!==false&&version()===3&&from&&from!=='board'&&from!==name&&from!==name+':'+arg&&!(name==='find'&&from==='netflix')&&!(name==='live'&&from.startsWith('live:'))) await ask('board','',t0,'');
+    const r=await ask(name,arg,t0,text), ms=performance.now()-t0; if(r.how) g.how=r.how;
     if(r.ok){ g.ok++; g.sum+=ms; g.max=Math.max(g.max,ms); g.note=r.note; if(r.away) g.away=1; }
     else if(r.note===REPLACED) g.skip=(g.skip||0)+1;
     else{ g.bad++; g.why=r.note; }
-    if(!r.ok&&trial===g) trial=null;
     /* אפליקציה שנפתחה והלוח קפץ חזרה מעליה: ככה זה נראה כשהקיוסק נעול ולא מרשה אותה */
-    if(r.ok&&TV.includes(name)) wait(5000).then(()=>{ if(mine===turn&&onScreen()==='board'){ g.ok--; g.bad++; g.why='נפתח, ואז הלוח חזר לבד'; if(trial===g) trial=null; keep(); paint(); } });
+    if(r.ok&&TV.includes(name)) wait(5000).then(()=>{ if(mine===turn&&onScreen()==='board'&&!g.back){ g.ok--; g.bad++; g.why='נפתח, ואז הלוח חזר לבד'; keep(); paint(); } });
     keep(); paint(); return {...r,g};
+  }
+
+  /* משהו שנפתח מהטלפון נסגר לבד, והאפליקציה שבסטיק פותחת אותו שוב. same = הלוח חזר כי מישהו לחץ ליד הטלוויזיה */
+  function again(a){
+    const g=log.find(x=>x.pack===String(a.app)+' '+String(a.live||'')); if(!g||Date.now()-g.t>6*3600000) return;
+    if(a.how) g.how=((g.how?g.how+' | ':'')+a.step+': '+String(a.how)).slice(0,4000);
+    if(a.step==='wait'){ g.back=1; g.backAt=Date.now(); }else if(a.step==='done') g.back=a.ok?2:3;
+    keep(); paint();
   }
 
   /* ---- מה מוצג ---- */
   const title=g=>g.n===1?g.title:g.n+(g.kind==='nav'?' לחיצות בחיצים':' לחיצות בקול');
   function outcome(g){
     if(open(g)>0) return ['מחכה…',''];
+    if(g.back===1&&Date.now()-g.backAt<90000) return ['נסגר לבד, פותח שוב…',''];
     if(g.n===1) return g.skip?[REPLACED,'']:g.ok?[(g.note?g.note+', ':'')+(g.away?'הטלפון לא ראה מתי':sec(g.sum)),'good']:[g.why.split(' · ')[0],'bad'];
     return g.bad?[g.bad+' לא עבדו','bad']:[(g.kind==='vol'&&g.note?g.note+', ':'')+sec(g.sum/g.ok)+' בממוצע','good'];
   }
-  const detail=g=>[g.air&&'השידור החי עלה אחרי '+sec(g.air), g.saw&&'בטלוויזיה נפתח '+g.saw, g.n>1&&g.bad&&g.why, g.n>1&&g.ok&&'הכי איטית '+sec(g.max), 'על המסך: '+g.where, g.n===1&&g.bad&&g.why.split(' · ').slice(1).join(' · ')].filter(Boolean).join(' · ');
+  const detail=g=>[g.back===2&&'נסגר לבד ונפתח שוב לבד', g.back===3&&'נסגר לבד ולא נפתח שוב', g.saw&&'בטלוויזיה נפתח '+g.saw, g.n>1&&g.bad&&g.why, g.n>1&&g.ok&&'הכי איטית '+sec(g.max), 'על המסך: '+g.where, g.n===1&&g.bad&&g.why.split(' · ').slice(1).join(' · ')].filter(Boolean).join(' · ');
   function hint(){
     if(!fresh()) return '';
     if(version()<3) return 'הלחצנים האפורים יידלקו אחרי ההתקנה הבאה מהמחשב. כל השאר עובד כרגיל.';
     if(beat.kiosk==='none') return 'סיסמת הקיוסק לא הוקלדה בהתקנה. לכן כשהמסך נעול, נטפליקס והערוצים ייסגרו לבד, ואי אפשר לנעול או לשחרר מכאן.';
     if(beat.kiosk==='wrong') return 'סיסמת הקיוסק שהוקלדה בהתקנה לא נכונה. מריצים שוב את קובץ ההתקנה מהמחשב ומקלידים אותה מחדש.';
     if(beat.kiosk==='silent') return 'הקיוסק לא עונה לאפליקציה, אז הנעילה והפתיחה דרכו לא עובדות כרגע.';
-    return beat.locked===false?'המסך משוחרר, ואפשר לצאת מהלוח עם השלט הפיזי. כשגומרים, לוחצים על "חזרה ללוח" והמסך ננעל.':'';
+    return beat.locked!==false?'':version()>3?'המסך משוחרר. ממסך הבית של הטלוויזיה אפשר לפתוח הכול עם השלט הפיזי או עם החיצים כאן. כשגומרים, לוחצים על "חזרה ללוח" והמסך ננעל.':'המסך משוחרר. כשגומרים, לוחצים על "חזרה ללוח" והמסך ננעל.';
   }
   function paint(){
     const view=onScreen(), live=view.startsWith('live:'), v=version(), gone=beat&&Array.isArray(beat.gone)?beat.gone:[], st=live?{opening:', נפתח…',stuck:', השידור לא רץ'}[beat.liveState]||'':'';
@@ -331,13 +340,11 @@ function startPhone(KEY){
       if(arg){ const on=view.split(':')[1]===arg; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }
       const none=gone.includes(arg||n); b.classList.toggle('gone',none);
       b.disabled=none||(SINCE[n]||0)>v?true
-        :n==='unlock'?beat.kiosk==='none'||beat.locked===false
+        :n==='unlock'?beat.kiosk==='none'||beat.locked===false&&(v<4||view!=='board')
         :n==='update'?log.some(g=>g.key==='update'&&open(g)>0)
         :isNav(n)?view==='board'||live&&(n!=='ok'||beat.liveState==='playing')
         :n==='back'?view==='board':false;
     }
-    $('air').hidden=!trial&&!noted; $('air').firstElementChild.textContent=trial?'השידור החי עלה':noted;
-    $('air').lastElementChild.textContent=trial?'לחץ ברגע שרואים אותו. עברו '+Math.round((Date.now()-trial.t)/1000)+' שניות':'אפשר לבדוק את הבא';
     $('find').hidden=v<SINCE.find||gone.includes('netflix');
     $('news').hidden=!(v>1&&newest>v);
     $('newsText').textContent=log.some(g=>g.key==='update'&&open(g)>0)?'מתקין. אם מופיעה שאלה על המסך, בוחרים בה להתקין עם החיצים ו-OK':'יש גרסה חדשה לאפליקציה שבסטיק';
@@ -345,7 +352,7 @@ function startPhone(KEY){
     $('res').hidden=!log.length;
     $('log').replaceChildren(...log.slice(0,12).map(g=>{
       const li=document.createElement('li'), b=document.createElement('b'), r=document.createElement('span'), s=document.createElement('span'), [x,c]=outcome(g);
-      b.textContent=title(g); r.textContent=x; r.className='r '+c; s.textContent=detail(g); li.append(b,r,s); return li;
+      b.textContent=title(g); r.textContent=x; r.className='r '+c; s.textContent=detail(g)+(TRY&&g.how?' · '+g.how:''); li.append(b,r,s); return li;
     }));
   }
 
@@ -357,9 +364,11 @@ function startPhone(KEY){
     if(l&&Array.isArray(l.channels)&&JSON.stringify([l.channels,l.apps||[]])!==JSON.stringify([channels,apps])){
       channels=l.channels; apps=l.apps||[]; for(const b of $('keys').querySelectorAll('[data-ch]')) b.remove();
       const key=(c,cls)=>{ const b=document.createElement('button'); b.type='button'; b.className=cls; b.dataset.do=c.url?'live':'app'; b.dataset.ch=c.id; b.textContent=c.name; return b; };
-      $('appTitle').before(...channels.map(c=>key(c,'ch'))); $('plusTitle').before(...apps.filter(c=>!c.onair).map(c=>key(c,'half'))); $('air').before(...apps.filter(c=>c.onair).map(c=>key(c,'half')));
+      const seen=c=>!c.hidden;
+      $('appTitle').before(...channels.filter(seen).map(c=>key(c,'ch'))); $('tryTitle').before(...apps.filter(seen).map(c=>key(c,'half')));
+      if(TRY) $('tryTitle').after(...[...channels,...apps].filter(c=>c.hidden).map(c=>key(c,'half')));
     }
-    $('chTitle').hidden=!channels.length; $('plusTitle').hidden=!apps.some(c=>c.onair); paint();
+    $('chTitle').hidden=!channels.length; $('tryTitle').hidden=!TRY||![...channels,...apps].some(c=>c.hidden); paint();
   }
 
   /* ---- הלחצנים: חיצים וקול מגיבים מיד במגע, וחוזרים על עצמם כשמחזיקים ---- */
@@ -375,12 +384,6 @@ function startPhone(KEY){
   $('keys').addEventListener('pointerout',e=>{ if(e.target.closest('button')) release(); });
   $('keys').addEventListener('contextmenu',e=>e.preventDefault());
   $('phone').addEventListener('click',e=>{ const b=e.target.closest('[data-do]'), n=b&&b.dataset.do; if(b&&(!e.detail||!(isNav(n)||isVol(n)))) press(n,b.dataset.ch); });
-
-  /* ---- בדיקה: כמה זמן עובר מהלחיצה עד שרואים שידור חי, כשהערוץ נפתח באפליקציה שלו ---- */
-  $('air').addEventListener('click',()=>{
-    if(!trial) return; const said=noted='נרשם: '+sec(trial.air=Date.now()-trial.t); trial=null; keep(); paint();
-    setTimeout(()=>{ if(noted===said){ noted=''; paint(); } },6000);
-  });
 
   /* ---- קוד היציאה מהקיוסק ---- */
   const easy=c=>/^(\d)\1+$/.test(c)||'01234567890'.includes(c)||'09876543210'.includes(c);
@@ -425,7 +428,7 @@ function startPhone(KEY){
 
   $('copy').addEventListener('click',async()=>{
     const text=['בדיקת המסך במטבח, '+new Date().toLocaleDateString('he-IL'),about&&'השלט: '+about,beat&&version()>1&&'הקיוסק: '+beat.kiosk+', '+(beat.locked==null?'לא ידוע':beat.locked?'נעול':'משוחרר')]
-      .concat(log.slice().reverse().map((g,i)=>(i+1)+'. '+g.at+' '+title(g)+' ('+detail(g)+'): '+outcome(g)[0])).filter(Boolean).join('\n');
+      .concat(log.slice().reverse().map((g,i)=>(i+1)+'. '+g.at+' '+title(g)+' ('+detail(g)+'): '+outcome(g)[0]+(g.how?' ['+g.how+']':''))).filter(Boolean).join('\n');
     let ok=false; try{ await navigator.clipboard.writeText(text); ok=true; }catch(e){}
     if(ok){ $('copy').textContent='הועתק. אפשר להדביק בשיחה'; setTimeout(()=>{ $('copy').textContent='להעתיק את התוצאות'; },2500); }
     else{ $('dump').hidden=false; $('dump').value=text; $('dump').focus(); $('dump').select(); }
@@ -440,7 +443,8 @@ function startPhone(KEY){
     await connect(); if(mine!==life) return;
     line=makeLine('kitchen-tv-'+KEY,{
       beat(b){ beat=b; at=Date.now(); skew=Date.now()-Number(b.t||Date.now()); if(b.about) about=String(b.about).slice(0,120); paint(); },
-      ack(a){ if(beat) at=Date.now(); const w=waiting.get(a.id); if(w) w(a); }
+      ack(a){ if(beat) at=Date.now(); const w=waiting.get(a.id); if(w) w(a); },
+      again
     },on=>{ if(on) hello(); paint(); });
     line.join();
   }
